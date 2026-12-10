@@ -6,3 +6,5 @@
 5. Code ke baad Golden Test chalao.
 6. Fail ho to fix karo, naya Feature mat shuru karo.
 7. Kaam khatam hone par CHANGELOG update karo.
+6. Commit karte waqt Format follow karo: [STORY-XXX] type: message
+   Example: [STORY-102] feat: enquiry list banaya
