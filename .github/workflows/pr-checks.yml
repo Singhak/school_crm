@@ -1,0 +1,19 @@
+name: PR Checks - Guardrail + Eval
+on:
+  pull_request:
+    branches: [develop, main]
+
+jobs:
+  guardrail-and-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Guardrail Check
+        run: node scripts/guardrail-check.js
+      - name: Eval Check
+        run: node scripts/eval-check.js
+      - name: Unit Test
+        run: npm test

@@ -1,0 +1,24 @@
+{
+  "name": "school-crm",
+  "version": "1.0.0",
+  "description": "School CRM - Web First + PWA - AIDLC",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node src/index.js",
+    "start": "node src/index.js",
+    "test": "npm run test:unit",
+    "test:unit": "echo 'Unit tests - abhi skeleton hai, Feature ke saath test aayega'",
+    "eval": "node scripts/eval-check.js",
+    "guardrail": "node scripts/guardrail-check.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "mongoose": "^8.0.0",
+    "jsonwebtoken": "^9.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.0"
+  }
+}
