@@ -17,6 +17,7 @@ import AttendanceLedger from './pages/AttendanceLedger';
 import TeacherList from './pages/TeacherList';
 import TeacherProfile from './pages/TeacherProfile';
 import TeacherAssign from './pages/TeacherAssign';
+import TeacherAttendance from './pages/TeacherAttendance';
 import Timetable from './pages/Timetable';
 import {
   BarChartIcon,
@@ -36,6 +37,12 @@ const NAV_ITEMS = [
   { id: 'enquiries', label: 'Enquiry List', title: 'Enquiry List', Icon: ClipboardListIcon },
   { id: 'students', label: 'Student List', title: 'Student List', Icon: UsersIcon },
   { id: 'teachers', label: 'Teacher List', title: 'Teacher Management', Icon: UsersIcon },
+  {
+    id: 'teacher-attendance',
+    label: 'Teacher Attendance',
+    title: 'Teacher Attendance',
+    Icon: CalendarIcon,
+  },
   { id: 'teacher-assign', label: 'Class Assign', title: 'Class-Subject Assign', Icon: LayersIcon },
   { id: 'timetable', label: 'Timetable', title: 'Weekly Timetable', Icon: CalendarIcon },
   { id: 'attendance', label: 'Attendance', title: 'Mark Daily Attendance', Icon: CalendarIcon },
@@ -228,6 +235,8 @@ export default function App() {
               <FeeReport />
             ) : activeTab === 'teacher-assign' ? (
               <TeacherAssign onOpenTimetable={() => handleSelectTab('timetable')} />
+            ) : activeTab === 'teacher-attendance' ? (
+              <TeacherAttendance />
             ) : activeTab === 'timetable' ? (
               <Timetable onGoToAssign={() => handleSelectTab('teacher-assign')} />
             ) : activeTab === 'teachers' ? (

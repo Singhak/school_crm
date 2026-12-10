@@ -127,3 +127,26 @@ export async function deleteAssign(id) {
   });
   return parseResponse(res);
 }
+
+export async function getTeacherAttendance({ date = '' } = {}) {
+  const params = new URLSearchParams();
+  if (date && date.trim()) params.set('date', date.trim());
+
+  const query = params.toString();
+  const url = query ? `${TEACHERS_API}/attendance?${query}` : `${TEACHERS_API}/attendance`;
+
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function markTeacherAttendance(payload) {
+  const res = await safeFetch(`${TEACHERS_API}/attendance/mark`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
