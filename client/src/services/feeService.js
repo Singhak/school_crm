@@ -14,7 +14,7 @@ function getAuthHeaders() {
 
 async function safeFetch(url, options) {
   try {
-    return await safeFetch(url, options);
+    return await fetch(url, options);
   } catch {
     throw new Error('Server se connect nahi ho pa raha. Server chal raha hai? Check karo');
   }
@@ -184,6 +184,46 @@ export async function getClassWiseFeeReport({ from = '', to = '' } = {}) {
 
 export async function getModeWiseFeeReport({ from = '', to = '' } = {}) {
   const res = await safeFetch(`${API_BASE}/fees/report/mode-wise${buildDateRangeQuery({ from, to })}`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getLedger(studentId) {
+  const res = await safeFetch(
+    `${API_BASE}/students/${encodeURIComponent(studentId)}/fees/ledger`,
+    {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    }
+  );
+  return parseResponse(res);
+}
+
+export async function getReceipt(id) {
+  return getReceiptById(id);
+}
+
+export async function createCorrection(payload) {
+  const res = await safeFetch(`${API_BASE}/fees/correction`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function getCorrectionHistory(studentId = '') {
+  const params = new URLSearchParams();
+  if (studentId && String(studentId).trim()) {
+    params.set('studentId', String(studentId).trim());
+  }
+  const query = params.toString();
+  const url = query
+    ? `${API_BASE}/fees/correction/history?${query}`
+    : `${API_BASE}/fees/correction/history`;
+  const res = await safeFetch(url, {
     method: 'GET',
     headers: getAuthHeaders(),
   });

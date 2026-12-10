@@ -69,7 +69,52 @@ function validateFeeCollectInput(body = {}, { dueAmount } = {}) {
   };
 }
 
+function validateCorrectionInput(body = {}) {
+  const errors = [];
+
+  const originalReceiptNo = cleanString(
+    body.originalReceiptNo ? String(body.originalReceiptNo) : body.receiptNo ? String(body.receiptNo) : ''
+  );
+  const rawAmount =
+    body.correctionAmount !== undefined ? body.correctionAmount : body.amountPaid;
+  const correctionAmount = Number(rawAmount);
+  const reason = cleanString(body.reason);
+  const remark = cleanString(body.remark);
+
+  if (!reason) {
+    errors.push('Reason required for correction');
+  }
+
+  if (!originalReceiptNo) {
+    errors.push('Original Receipt No zaroori hai');
+  }
+
+  if (
+    rawAmount === undefined ||
+    rawAmount === null ||
+    rawAmount === '' ||
+    !Number.isFinite(correctionAmount) ||
+    correctionAmount >= 0
+  ) {
+    errors.push('Correction amount negative hona chahiye (e.g. -500)');
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    sanitized: {
+      originalReceiptNo,
+      correctionAmount: Number.isFinite(correctionAmount)
+        ? Math.round(correctionAmount * 100) / 100
+        : 0,
+      reason,
+      remark,
+    },
+  };
+}
+
 module.exports = {
   validateFeeCollectInput,
+  validateCorrectionInput,
   normalizePaymentMode,
 };

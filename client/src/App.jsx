@@ -6,6 +6,7 @@ import StudentList from './pages/StudentList';
 import FeeStructure from './pages/FeeStructure';
 import FeeCollect from './pages/FeeCollect';
 import FeeDueList from './pages/FeeDueList';
+import FeeLedger from './pages/FeeLedger';
 import FeeReport from './pages/FeeReport';
 import {
   BarChartIcon,
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { id: 'students', label: 'Student List', title: 'Student List', Icon: UsersIcon },
   { id: 'fees', label: 'Fee Structure', title: 'Fee Structure', Icon: LayersIcon },
   { id: 'fee-collect', label: 'Fee Collect', title: 'Fee Collect', Icon: WalletIcon },
+  { id: 'fee-ledger', label: 'Fee Ledger', title: 'Fee Ledger', Icon: ClipboardListIcon },
   { id: 'fee-due', label: 'Due List', title: 'Fee Due List & Reminders', Icon: BellIcon },
   { id: 'fee-report', label: 'Reports', title: 'Fee Collection Report', Icon: BarChartIcon },
 ];
@@ -134,6 +136,8 @@ export default function App() {
               <FeeStructure />
             ) : activeTab === 'fee-collect' ? (
               <FeeCollect />
+            ) : activeTab === 'fee-ledger' ? (
+              <FeeLedger />
             ) : activeTab === 'fee-due' ? (
               <FeeDueList />
             ) : activeTab === 'fee-report' ? (

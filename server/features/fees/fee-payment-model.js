@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const PAYMENT_MODES = ['Cash', 'UPI', 'Card'];
+const PAYMENT_TYPES = ['payment', 'correction'];
 
 const feePaymentSchema = new mongoose.Schema(
   {
@@ -14,10 +15,23 @@ const feePaymentSchema = new mongoose.Schema(
       ref: 'FeeStructure',
       default: null,
     },
+    type: {
+      type: String,
+      enum: PAYMENT_TYPES,
+      default: 'payment',
+    },
     amountPaid: {
       type: Number,
       required: [true, 'Amount chahiye'],
-      min: [0.01, 'Amount 0 se zyada hona chahiye'],
+      validate: {
+        validator(val) {
+          if (this.type === 'correction') {
+            return Number.isFinite(val) && val !== 0;
+          }
+          return Number.isFinite(val) && val > 0;
+        },
+        message: 'Amount sahi nahi hai',
+      },
     },
     paymentMode: {
       type: String,
@@ -29,6 +43,16 @@ const feePaymentSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Receipt No chahiye'],
       unique: true,
+      trim: true,
+    },
+    linkedReceiptNo: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    reason: {
+      type: String,
+      default: '',
       trim: true,
     },
     paymentDate: {
@@ -45,6 +69,15 @@ const feePaymentSchema = new mongoose.Schema(
       default: '',
       trim: true,
     },
+    correctedBy: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    correctedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     collection: 'fee_payments',
@@ -60,4 +93,5 @@ const FeePayment =
 module.exports = {
   FeePayment,
   PAYMENT_MODES,
+  PAYMENT_TYPES,
 };

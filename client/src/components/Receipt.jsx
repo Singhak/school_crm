@@ -17,7 +17,7 @@ function formatDate(dateVal) {
   });
 }
 
-export default function Receipt({ receipt, onClose }) {
+export default function Receipt({ receipt, onClose, isReprint = false }) {
   if (!receipt) return null;
 
   const student = receipt.student || {};
@@ -29,9 +29,19 @@ export default function Receipt({ receipt, onClose }) {
     >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 pb-4 mb-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
-            Fee Payment Receipt
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
+              Fee Payment Receipt
+            </p>
+            {isReprint ? (
+              <span
+                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200"
+                data-testid="reprint-mark"
+              >
+                Reprint
+              </span>
+            ) : null}
+          </div>
           <h2 className="text-xl font-bold text-slate-900 mt-0.5">
             {receipt.schoolName || 'School CRM Academy'}
           </h2>
