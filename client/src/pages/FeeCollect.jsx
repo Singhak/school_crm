@@ -1,12 +1,22 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Receipt from '../components/Receipt';
+import ReportCard from '../components/ReportCard';
+import {
+  AlertCircleIcon,
+  CheckCircleIcon,
+  ClipboardListIcon,
+  RefreshIcon,
+  SearchIcon,
+  UsersIcon,
+  WalletIcon,
+} from '../components/Icons';
 import { collectFee, getReceiptById, getStudentFees } from '../services/feeService';
 import { getStudents } from '../services/studentService';
 
 const PAYMENT_MODES = ['Cash', 'UPI', 'Card'];
 
 const INPUT_CLASS =
-  'w-full h-[44px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
+  'w-full h-[44px] rounded-[10px] border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
 
 const LABEL_CLASS = 'block text-sm font-medium text-slate-700 mb-1';
 
@@ -167,9 +177,27 @@ export default function FeeCollect() {
     }
   }
 
+  const statTotalFee = feeDetail ? formatCurrency(feeDetail.totalFee) : '₹0';
+  const statPaid = feeDetail ? formatCurrency(feeDetail.paidAmount) : '₹0';
+  const statDue = feeDetail ? formatCurrency(feeDetail.dueAmount) : '₹0';
+  const statPayments = feeDetail && Array.isArray(feeDetail.payments)
+    ? feeDetail.payments.length
+    : students.length;
+  const statPaymentsLabel = feeDetail ? 'Payments' : 'Students Listed';
+
   return (
     <div className="space-y-6">
-      <div className="print:hidden bg-white rounded-xl border border-slate-200 shadow-sm p-4 md:p-6">
+      <section
+        className="print:hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+        aria-label="Fee Collect Stats"
+      >
+        <ReportCard label="Total Fee" value={statTotalFee} Icon={WalletIcon} />
+        <ReportCard label="Paid" value={statPaid} Icon={CheckCircleIcon} />
+        <ReportCard label="Due" value={statDue} Icon={AlertCircleIcon} />
+        <ReportCard label={statPaymentsLabel} value={statPayments} Icon={ClipboardListIcon} />
+      </section>
+
+      <div className="print:hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
         <div className="border-b border-slate-200 pb-4 mb-5">
           <h2 className="text-lg font-semibold text-slate-900">Fee Collect</h2>
           <p className="text-sm text-slate-500 mt-0.5">
@@ -182,21 +210,24 @@ export default function FeeCollect() {
             <label htmlFor="fee-student-search" className={LABEL_CLASS}>
               Student Search (Naam / Admission No)
             </label>
-            <input
-              id="fee-student-search"
-              type="text"
-              className={INPUT_CLASS}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Student naam ya ADM-2026-001 likhein"
-            />
+            <div className="relative">
+              <SearchIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="fee-student-search"
+                type="text"
+                className={`${INPUT_CLASS} pl-10`}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Student naam ya ADM-2026-001 likhein"
+              />
+            </div>
           </div>
 
           <div className="flex items-end">
             <button
               type="submit"
               disabled={searching}
-              className="w-full md:w-auto h-[44px] px-6 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-50"
+              className="w-full md:w-auto h-[44px] px-6 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-50"
             >
               {searching ? 'Searching...' : 'Search Student'}
             </button>
@@ -204,16 +235,47 @@ export default function FeeCollect() {
         </form>
 
         {searchError ? (
-          <div className="bg-red-100 text-red-600 px-4 py-3 rounded-lg mb-4 text-sm" role="alert">
-            {searchError}
+          <div
+            className="bg-red-50 border border-red-200 rounded-2xl p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            role="alert"
+          >
+            <div>
+              <p className="text-sm font-semibold text-red-700">{searchError}</p>
+              <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => searchStudents(searchTerm)}
+              className="h-[44px] px-4 rounded-[10px] bg-white border border-red-200 text-red-700 hover:bg-red-100 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            >
+              <RefreshIcon className="w-4 h-4" />
+              <span>Retry</span>
+            </button>
           </div>
         ) : null}
 
         {searching ? (
           <p className="text-sm text-slate-500 py-4">Students load ho rahe hain...</p>
         ) : students.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 p-6 text-center">
-            <p className="text-sm text-slate-500">Koi Student nahi mila</p>
+          <div className="rounded-2xl border border-slate-200 py-10 px-4 text-center">
+            <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto mb-3">
+              <UsersIcon className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-slate-900">Koi Student nahi mila</h3>
+            <p className="text-sm text-slate-500 mt-1">
+              Naam ya Admission No check karo ya search reset karo.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                searchStudents('');
+              }}
+              className="mt-4 h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
+            >
+              <RefreshIcon className="w-4 h-4" />
+              <span>Reset Search</span>
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -225,10 +287,10 @@ export default function FeeCollect() {
                   key={id}
                   type="button"
                   onClick={() => handleSelectStudent(student)}
-                  className={`text-left p-4 rounded-xl border transition-colors cursor-pointer ${
+                  className={`text-left p-4 rounded-2xl border transition-all duration-200 cursor-pointer ${
                     isSelected
-                      ? 'border-blue-700 bg-blue-50'
-                      : 'border-slate-200 bg-white hover:bg-slate-50'
+                      ? 'border-blue-700 bg-blue-50 shadow-sm'
+                      : 'border-slate-200 bg-white shadow-sm hover:shadow-md hover:border-blue-200'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -250,12 +312,26 @@ export default function FeeCollect() {
       </div>
 
       {selectedStudentId ? (
-        <div className="print:hidden bg-white rounded-xl border border-slate-200 shadow-sm p-4 md:p-6">
+        <div className="print:hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
           {loadingFeeDetail ? (
             <p className="text-sm text-slate-500 py-4">Student fee detail load ho rahi hai...</p>
           ) : feeDetailError ? (
-            <div className="bg-red-100 text-red-600 px-4 py-3 rounded-lg text-sm" role="alert">
-              {feeDetailError}
+            <div
+              className="bg-red-50 border border-red-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              role="alert"
+            >
+              <div>
+                <p className="text-sm font-semibold text-red-700">{feeDetailError}</p>
+                <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => loadStudentFeeDetail(selectedStudentId)}
+                className="h-[44px] px-4 rounded-[10px] bg-white border border-red-200 text-red-700 hover:bg-red-100 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+              >
+                <RefreshIcon className="w-4 h-4" />
+                <span>Retry</span>
+              </button>
             </div>
           ) : feeDetail ? (
             <div className="space-y-6">

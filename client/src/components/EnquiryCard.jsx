@@ -53,8 +53,10 @@ export default function EnquiryCard({ enquiry, onFollowupClick, onConvertClick }
 
   return (
     <article
-      className={`rounded-xl border shadow-sm p-4 flex flex-col justify-between gap-3 ${
-        overdue ? 'border-red-600 bg-red-50' : 'border-slate-200 bg-white'
+      className={`rounded-2xl border shadow-sm hover:shadow-md transition-all duration-200 p-5 flex flex-col justify-between gap-3 ${
+        overdue
+          ? 'border-red-600 bg-red-50'
+          : 'border-slate-200 bg-white hover:border-blue-200'
       }`}
       data-testid="enquiry-card"
     >
@@ -92,7 +94,7 @@ export default function EnquiryCard({ enquiry, onFollowupClick, onConvertClick }
         {onConvertClick ? (
           <button
             type="button"
-            className="w-full md:w-auto h-[44px] px-4 rounded-lg bg-white border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            className="w-full md:w-auto h-[44px] px-4 rounded-[10px] bg-white border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
             onClick={() => onConvertClick(enquiry)}
             disabled={isAdmitted}
           >
@@ -101,7 +103,7 @@ export default function EnquiryCard({ enquiry, onFollowupClick, onConvertClick }
         ) : null}
         <button
           type="button"
-          className="w-full md:w-auto h-[44px] px-4 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer transition-colors"
+          className="w-full md:w-auto h-[44px] px-4 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer transition-colors"
           onClick={() => onFollowupClick(enquiry)}
         >
           Follow-up
