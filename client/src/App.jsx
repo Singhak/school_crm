@@ -3,6 +3,7 @@ import EnquiryList from './pages/EnquiryList';
 import StudentDetail from './pages/StudentDetail';
 import StudentEdit from './pages/StudentEdit';
 import StudentList from './pages/StudentList';
+import FeeStructure from './pages/FeeStructure';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('enquiries');
@@ -49,6 +50,17 @@ export default function App() {
             >
               Student List
             </button>
+            <button
+              type="button"
+              className={`h-[44px] px-4 rounded-lg text-sm font-semibold cursor-pointer transition-colors ${
+                activeTab === 'fees'
+                  ? 'bg-blue-700 hover:bg-blue-800 text-white'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+              }`}
+              onClick={() => setActiveTab('fees')}
+            >
+              Fee Structure
+            </button>
           </nav>
         </div>
       </header>
@@ -56,6 +68,8 @@ export default function App() {
       <div className="max-w-[1200px] mx-auto p-4 md:p-6">
         {activeTab === 'enquiries' ? (
           <EnquiryList hideHeader />
+        ) : activeTab === 'fees' ? (
+          <FeeStructure />
         ) : editingStudent ? (
           <StudentEdit
             student={editingStudent}
