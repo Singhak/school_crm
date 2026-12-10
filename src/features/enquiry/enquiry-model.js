@@ -1,7 +1,8 @@
 const mongoose = require('mongoose');
 
 const ENQUIRY_SOURCES = ['Walk-in', 'Phone', 'WhatsApp', 'Website', 'Referral', 'Banner'];
-const ENQUIRY_STATUSES = ['new', 'followup', 'visited', 'admitted', 'lost', 'not_interested'];
+const ENQUIRY_STATUSES = ['new', 'followup', 'visited', 'admitted', 'lost', 'rejected', 'not_interested'];
+const LOST_REASONS = ['Fees Zyada', 'Distance', 'Seat Nahi', 'Dusre School Me Gaya', 'Phone Nahi Utha'];
 const ENQUIRY_GENDERS = ['Male', 'Female', 'Other'];
 
 const enquirySchema = new mongoose.Schema(
@@ -70,6 +71,15 @@ const enquirySchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    next_followup_date: {
+      type: Date,
+      default: null,
+    },
+    followup_remark: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     lost_reason: {
       type: String,
       default: '',
@@ -94,4 +104,5 @@ module.exports = {
   ENQUIRY_SOURCES,
   ENQUIRY_STATUSES,
   ENQUIRY_GENDERS,
+  LOST_REASONS,
 };

@@ -10,7 +10,7 @@ const auditLogSchema = new mongoose.Schema(
     action: {
       type: String,
       required: true,
-      enum: ['enquiry_created', 'enquiry_converted', 'student_created'],
+      enum: ['enquiry_created', 'enquiry_followup_updated', 'enquiry_converted', 'student_created'],
     },
     table_name: {
       type: String,
