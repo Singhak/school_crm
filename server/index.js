@@ -8,6 +8,11 @@ const connectDB = require('./config/db');
 const enquiryRoutes = require('./features/enquiry/enquiry-routes');
 const admissionRoutes = require('./features/admission/admission-routes');
 const studentRoutes = require('./features/student/student-routes');
+const feeStructureRoutes = require('./features/fees/fee-structure-routes');
+const feePaymentRoutes = require('./features/fees/fee-payment-routes');
+const feeReminderRoutes = require('./features/fees/fee-reminder-routes');
+const feeReportRoutes = require('./features/fees/fee-report-routes');
+const attendanceRoutes = require('./features/attendance/attendance-routes');
 
 const app = express();
 app.use(
@@ -25,6 +30,11 @@ app.get('/api/health', (req, res) => {
 app.use('/api/enquiries', enquiryRoutes);
 app.use('/api/admissions', admissionRoutes);
 app.use('/api/students', studentRoutes);
+app.use('/api/fees/structure', feeStructureRoutes);
+app.use('/api', feePaymentRoutes);
+app.use('/api', feeReminderRoutes);
+app.use('/api', feeReportRoutes);
+app.use('/api/attendance', attendanceRoutes);
 
 const PORT = process.env.PORT || 5000;
 if (require.main === module) {

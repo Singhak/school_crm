@@ -1,6 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import EnquiryCard from '../components/EnquiryCard';
+import ReportCard from '../components/ReportCard';
 import SearchBar from '../components/SearchBar';
+import {
+  AlertCircleIcon,
+  CheckCircleIcon,
+  ClipboardListIcon,
+  RefreshIcon,
+  UsersIcon,
+} from '../components/Icons';
 import AdmissionForm from './AdmissionForm';
 import { getEnquiries, updateEnquiryFollowup } from '../services/enquiryService';
 
@@ -152,6 +160,24 @@ export default function EnquiryList({ hideHeader = false } = {}) {
 
   const showLostReason = modalStatus === 'lost' || modalStatus === 'rejected';
 
+  const totalCount = enquiries.length;
+  const newCount = enquiries.filter(
+    (item) => String(item.status || 'new').toLowerCase() === 'new'
+  ).length;
+  const followupCount = enquiries.filter((item) =>
+    ['followup', 'visited'].includes(String(item.status || '').toLowerCase())
+  ).length;
+  const admittedCount = enquiries.filter(
+    (item) => String(item.status || '').toLowerCase() === 'admitted'
+  ).length;
+
+  function handleResetFilters() {
+    setSearch('');
+    setStatus('');
+    setFollowup('');
+    setCustomDate('');
+  }
+
   return (
     <div className={hideHeader ? 'text-slate-900' : 'min-h-screen bg-slate-50 text-slate-900'}>
       {!hideHeader ? (
@@ -166,6 +192,16 @@ export default function EnquiryList({ hideHeader = false } = {}) {
       ) : null}
 
       <main className={hideHeader ? '' : 'max-w-[1200px] mx-auto p-4 md:p-6'}>
+        <section
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-5"
+          aria-label="Enquiry Stats"
+        >
+          <ReportCard label="Total Enquiries" value={totalCount} Icon={ClipboardListIcon} />
+          <ReportCard label="New" value={newCount} Icon={UsersIcon} />
+          <ReportCard label="Follow-up" value={followupCount} Icon={AlertCircleIcon} />
+          <ReportCard label="Admitted" value={admittedCount} Icon={CheckCircleIcon} />
+        </section>
+
         <SearchBar
           search={search}
           onSearchChange={setSearch}
@@ -187,19 +223,49 @@ export default function EnquiryList({ hideHeader = false } = {}) {
         ) : null}
 
         {error ? (
-          <div className="bg-red-100 text-red-800 px-4 py-3 rounded-lg mb-4 text-sm" role="alert">
-            {error}
+          <div
+            className="bg-red-50 border border-red-200 rounded-2xl p-5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            role="alert"
+          >
+            <div>
+              <p className="text-sm font-semibold text-red-700">{error}</p>
+              <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+            </div>
+            <button
+              type="button"
+              onClick={loadEnquiries}
+              className="h-[44px] px-4 rounded-[10px] bg-white border border-red-200 text-red-700 hover:bg-red-100 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            >
+              <RefreshIcon className="w-4 h-4" />
+              <span>Retry</span>
+            </button>
           </div>
         ) : null}
 
         {loading ? (
           <p className="text-center text-slate-500 py-8 text-sm">Loading enquiries...</p>
         ) : enquiries.length === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-8 text-center">
-            <p className="text-slate-500 text-sm">Koi Enquiry nahi mili</p>
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm py-12 px-4 text-center">
+            <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto mb-3">
+              <ClipboardListIcon className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-slate-900">Koi Enquiry nahi mili</h3>
+            <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+              Filter badlo ya refresh karke dobara check karo.
+            </p>
+            <button
+              type="button"
+              onClick={search || status || followup || customDate ? handleResetFilters : loadEnquiries}
+              className="mt-4 h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
+            >
+              <RefreshIcon className="w-4 h-4" />
+              <span>
+                {search || status || followup || customDate ? 'Reset Filters' : 'Refresh'}
+              </span>
+            </button>
           </div>
         ) : (
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="Enquiry List">
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-5" aria-label="Enquiry List">
             {enquiries.map((enquiry) => (
               <EnquiryCard
                 key={enquiry._id || enquiry.id}

@@ -1,0 +1,265 @@
+const { Student } = require('../student/student-model');
+const { Attendance } = require('./attendance-model');
+const { resolveEffectiveAttendance } = require('./attendance-utils');
+const {
+  formatDateYMD,
+  getTodayDateOnly,
+  isFutureDate,
+  normalizeDateOnly,
+  validateMarkAttendance,
+} = require('./attendance-validator');
+
+function buildStats(records) {
+  const total = records.length;
+  let present = 0;
+  let absent = 0;
+  let late = 0;
+
+  for (const r of records) {
+    if (r.status === 'Present') present += 1;
+    else if (r.status === 'Absent') absent += 1;
+    else if (r.status === 'Late') late += 1;
+  }
+
+  return { total, present, absent, late };
+}
+
+function createAttendanceController({
+  AttendanceModel = Attendance,
+  StudentModel = Student,
+} = {}) {
+  async function getClassList(req, res) {
+    try {
+      const className = String(req.query.class || req.query.className || '').trim();
+      const distinctClasses = await StudentModel.distinct('class_name', { status: 'active' });
+      const classes = distinctClasses
+        .map((c) => String(c || '').trim())
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+      if (!className) {
+        return res.status(200).json({
+          success: true,
+          data: [],
+          classes,
+          message: 'Class list',
+        });
+      }
+
+      const students = await StudentModel.find({
+        class_name: className,
+        status: 'active',
+      }).sort({ roll_no: 1, student_name: 1 });
+
+      return res.status(200).json({
+        success: true,
+        data: students,
+        classes,
+        message: 'Class student list',
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Class list lane me error aaya',
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Class list lane me error aaya',
+        },
+      });
+    }
+  }
+
+  async function getAttendance(req, res) {
+    try {
+      const className = String(req.query.class || req.query.className || '').trim();
+      const rawDate = req.query.date;
+      const targetDate = rawDate ? normalizeDateOnly(rawDate) : getTodayDateOnly();
+
+      if (!targetDate) {
+        return res.status(400).json({
+          success: false,
+          message: 'Sahi date select karo',
+          error: { code: 'INVALID_DATE', message: 'Sahi date select karo' },
+        });
+      }
+
+      if (!className) {
+        return res.status(200).json({
+          success: true,
+          data: {
+            className: '',
+            date: formatDateYMD(targetDate),
+            alreadyMarked: false,
+            records: [],
+            stats: { total: 0, present: 0, absent: 0, late: 0 },
+          },
+          message: 'Class select karo',
+        });
+      }
+
+      const students = await StudentModel.find({
+        class_name: className,
+        status: 'active',
+      }).sort({ roll_no: 1, student_name: 1 });
+
+      const studentIds = students.map((s) => s._id);
+      const rawExistingAttendance = studentIds.length
+        ? await AttendanceModel.find({
+            className,
+            date: targetDate,
+            studentId: { $in: studentIds },
+          })
+        : [];
+      const existingAttendance = resolveEffectiveAttendance(rawExistingAttendance);
+
+      const existingMap = new Map();
+      for (const att of existingAttendance) {
+        existingMap.set(String(att.studentId), att);
+      }
+
+      const alreadyMarked = existingAttendance.length > 0;
+      const records = students.map((student) => {
+        const saved = existingMap.get(String(student._id));
+        return {
+          studentId: student._id,
+          student_name: student.student_name,
+          admission_no: student.admission_no,
+          roll_no: student.roll_no || '',
+          section: student.section || '',
+          class_name: student.class_name,
+          status: saved ? saved.status : 'Present',
+          saved: Boolean(saved),
+          markedBy: saved ? saved.markedBy : null,
+          markedAt: saved ? saved.markedAt : null,
+        };
+      });
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          className,
+          date: formatDateYMD(targetDate),
+          alreadyMarked,
+          records,
+          stats: buildStats(records),
+        },
+        message: 'Attendance list',
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Attendance lane me error aaya',
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Attendance lane me error aaya',
+        },
+      });
+    }
+  }
+
+  async function markAttendance(req, res) {
+    try {
+      const { valid, errors, sanitized } = validateMarkAttendance(req.body || {});
+      if (!valid) {
+        const msg = errors[0];
+        const code = isFutureDate(normalizeDateOnly((req.body || {}).date))
+          ? 'FUTURE_DATE'
+          : 'VALIDATION_ERROR';
+        return res.status(400).json({
+          success: false,
+          message: msg,
+          error: {
+            code,
+            message: msg,
+            details: errors,
+          },
+        });
+      }
+
+      const { className, date, dateStr, records } = sanitized;
+      const studentIds = records.map((r) => r.studentId);
+
+      const existingClassRecord = await AttendanceModel.findOne({ className, date });
+      if (existingClassRecord) {
+        return res.status(409).json({
+          success: false,
+          message: 'Is Class ki Attendance aaj ho chuki hai',
+          error: {
+            code: 'DUPLICATE_ATTENDANCE',
+            message: 'Is Class ki Attendance aaj ho chuki hai',
+          },
+        });
+      }
+
+      const existingStudentRecord = await AttendanceModel.findOne({
+        studentId: { $in: studentIds },
+        date,
+      });
+      if (existingStudentRecord) {
+        return res.status(409).json({
+          success: false,
+          message: 'Is Class ki Attendance aaj ho chuki hai',
+          error: {
+            code: 'DUPLICATE_ATTENDANCE',
+            message: 'Is Class ki Attendance aaj ho chuki hai',
+          },
+        });
+      }
+
+      const markedBy =
+        (req.user && (req.user.name || req.user.email || req.user.role || req.user.id)) ||
+        'Teacher';
+      const now = new Date();
+
+      const docs = records.map((r) => ({
+        studentId: r.studentId,
+        className,
+        date,
+        status: r.status,
+        markedBy: String(markedBy),
+        markedAt: now,
+      }));
+
+      const saved = await AttendanceModel.insertMany(docs);
+
+      return res.status(201).json({
+        success: true,
+        message: 'Attendance save ho gayi',
+        data: {
+          className,
+          date: dateStr,
+          count: saved.length,
+          records: saved,
+          stats: buildStats(saved),
+        },
+      });
+    } catch (err) {
+      if (err && err.code === 11000) {
+        return res.status(409).json({
+          success: false,
+          message: 'Is Class ki Attendance aaj ho chuki hai',
+          error: {
+            code: 'DUPLICATE_ATTENDANCE',
+            message: 'Is Class ki Attendance aaj ho chuki hai',
+          },
+        });
+      }
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Attendance save karne me error aaya',
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Attendance save karne me error aaya',
+        },
+      });
+    }
+  }
+
+  return {
+    getClassList,
+    getAttendance,
+    markAttendance,
+  };
+}
+
+module.exports = { createAttendanceController };
