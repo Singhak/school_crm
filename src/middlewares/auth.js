@@ -1,21 +1,49 @@
-// Auth Middleware - Day 1 Skeleton
+const jwt = require('jsonwebtoken');
+
+const JWT_SECRET = process.env.JWT_SECRET || 'change-this-in-production';
+
+// Auth Middleware
 // Har API par Role Check hoga, sirf UI par nahi. Ye Guardrail hai.
-// Feature Branch me isko use karna hai, dobara nahi banana hai.
 function authCheck(req, res, next) {
-  // Day 1 me sirf skeleton hai, JWT check Feature Branch ke saath poora hoga.
-  // Agar token nahi hai to 401 do.
-  const token = req.headers.authorization;
-  if (!token) {
-    return res.status(401).json({ success: false, error: { code: 'NO_TOKEN', message: 'Login chahiye' } });
+  const authHeader = req.headers.authorization;
+  if (!authHeader) {
+    return res.status(401).json({
+      success: false,
+      error: { code: 'NO_TOKEN', message: 'Login chahiye' },
+    });
   }
-  next();
+
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : authHeader.trim();
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      error: { code: 'NO_TOKEN', message: 'Login chahiye' },
+    });
+  }
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = decoded;
+    return next();
+  } catch (err) {
+    return res.status(401).json({
+      success: false,
+      error: { code: 'INVALID_TOKEN', message: 'Token invalid ya expire ho gaya hai' },
+    });
+  }
 }
 
 function roleCheck(allowedRoles) {
+  const normalizedAllowed = allowedRoles.map((r) => String(r).toLowerCase());
   return (req, res, next) => {
-    // req.user.role check hoga yahan
-    // Agar role allowed nahi hai to 403 do.
-    next();
+    const userRole = req.user && req.user.role ? String(req.user.role).toLowerCase() : '';
+    if (!normalizedAllowed.includes(userRole)) {
+      return res.status(403).json({
+        success: false,
+        error: { code: 'FORBIDDEN', message: 'Is kaam ki permission nahi hai' },
+      });
+    }
+    return next();
   };
 }
 
