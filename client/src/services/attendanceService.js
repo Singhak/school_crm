@@ -194,3 +194,55 @@ export async function rejectLeave(id, { reason, approvedBy } = {}) {
   });
   return parseResponse(res);
 }
+
+export async function getLedger(studentId) {
+  const params = new URLSearchParams();
+  if (studentId) params.set('studentId', String(studentId).trim());
+  const url = `${ATTENDANCE_API}/ledger?${params.toString()}`;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function createCorrection({
+  studentId,
+  date,
+  attendanceId,
+  linkedAttendanceId,
+  newStatus,
+  reason,
+  correctedBy,
+} = {}) {
+  const res = await safeFetch(`${ATTENDANCE_API}/correction`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify({
+      studentId,
+      date,
+      attendanceId,
+      linkedAttendanceId,
+      newStatus,
+      reason,
+      correctedBy,
+    }),
+  });
+  return parseResponse(res);
+}
+
+export async function getCorrectionHistory(studentId = '') {
+  const params = new URLSearchParams();
+  if (studentId && String(studentId).trim()) {
+    params.set('studentId', String(studentId).trim());
+  }
+  const query = params.toString();
+  const url = query
+    ? `${ATTENDANCE_API}/correction/history?${query}`
+    : `${ATTENDANCE_API}/correction/history`;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}

@@ -33,7 +33,91 @@ function formatDateTime(dateVal) {
   });
 }
 
-export default function LedgerRow({ entry, onReprint, onCorrect, reprintingId }) {
+const ATTENDANCE_STATUS_BADGES = {
+  Present: 'bg-green-100 text-green-800',
+  Absent: 'bg-red-100 text-red-800',
+  Late: 'bg-amber-100 text-amber-800',
+  Leave: 'bg-blue-100 text-blue-800',
+};
+
+function AttendanceStatusBadge({ status }) {
+  const cls = ATTENDANCE_STATUS_BADGES[status] || 'bg-slate-100 text-slate-700';
+  return (
+    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${cls}`}>
+      {status || '-'}
+    </span>
+  );
+}
+
+function AttendanceLedgerRow({ entry, onCorrect }) {
+  const isCorrection = entry.type === 'correction';
+
+  return (
+    <tr
+      className={`border-b border-slate-100 transition-colors ${
+        isCorrection ? 'bg-amber-50/40 hover:bg-amber-50/70' : 'bg-white hover:bg-slate-50'
+      }`}
+      data-testid="attendance-ledger-row"
+    >
+      <td className="px-4 py-3.5 text-sm font-medium text-slate-900 whitespace-nowrap">
+        {formatDate(entry.date)}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm whitespace-nowrap">
+        <AttendanceStatusBadge status={entry.originalStatus} />
+      </td>
+
+      <td className="px-4 py-3.5 text-sm whitespace-nowrap">
+        <AttendanceStatusBadge status={entry.newStatus || entry.status} />
+      </td>
+
+      <td className="px-4 py-3.5 text-sm whitespace-nowrap">
+        {isCorrection ? (
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+            Correction
+          </span>
+        ) : (
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+            Original
+          </span>
+        )}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm text-slate-700 min-w-[180px]">
+        {isCorrection ? (entry.reason || '-') : 'Daily Attendance'}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm text-slate-700 whitespace-nowrap">
+        {isCorrection ? (entry.correctedBy || 'Admin') : (entry.markedBy || 'Teacher')}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm text-slate-600 whitespace-nowrap">
+        {formatDateTime(isCorrection ? entry.correctedAt : entry.markedAt)}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm whitespace-nowrap">
+        {!isCorrection ? (
+          <button
+            type="button"
+            onClick={() => onCorrect(entry)}
+            className="h-[36px] px-3 rounded-[10px] bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer transition-colors"
+            data-testid="attendance-correction-btn"
+          >
+            Correction
+          </button>
+        ) : (
+          <span className="text-xs text-slate-400">Audit Entry</span>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+export default function LedgerRow({ variant = 'fee', entry, onReprint, onCorrect, reprintingId }) {
+  if (variant === 'attendance') {
+    return <AttendanceLedgerRow entry={entry} onCorrect={onCorrect} />;
+  }
+
   const isCorrection = entry.type === 'correction';
   const isReprinting = reprintingId === (entry._id || entry.receiptNo);
 

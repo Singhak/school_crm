@@ -4,6 +4,7 @@ const { createAttendanceController } = require('./attendance-controller');
 const { createAttendanceReportController } = require('./attendance-report-controller');
 const { createAttendanceReminderController } = require('./attendance-reminder-controller');
 const { createLeaveController } = require('./leave-controller');
+const { createAttendanceCorrectionController } = require('./attendance-correction-controller');
 
 function createAttendanceRouter(deps) {
   const router = express.Router();
@@ -11,6 +12,7 @@ function createAttendanceRouter(deps) {
   const reportController = createAttendanceReportController(deps);
   const reminderController = createAttendanceReminderController(deps);
   const leaveController = createLeaveController(deps);
+  const correctionController = createAttendanceCorrectionController(deps);
   const allowedRoles = ['admin', 'principal', 'teacher'];
 
   router.get('/', authCheck, roleCheck(allowedRoles), controller.getAttendance);
@@ -36,6 +38,23 @@ function createAttendanceRouter(deps) {
   router.get('/leave', authCheck, roleCheck(allowedRoles), leaveController.getLeaves);
   router.put('/leave/:id/approve', authCheck, roleCheck(allowedRoles), leaveController.approveLeave);
   router.put('/leave/:id/reject', authCheck, roleCheck(allowedRoles), leaveController.rejectLeave);
+
+  router.get('/ledger', authCheck, roleCheck(allowedRoles), correctionController.getLedger);
+  router.post(
+    '/correction',
+    authCheck,
+    roleCheck(allowedRoles),
+    correctionController.createCorrection
+  );
+  router.get(
+    '/correction/history',
+    authCheck,
+    roleCheck(allowedRoles),
+    correctionController.getCorrectionHistory
+  );
+
+  router.delete('/', authCheck, roleCheck(allowedRoles), correctionController.blockDeleteAttendance);
+  router.delete('/:id', authCheck, roleCheck(allowedRoles), correctionController.blockDeleteAttendance);
 
   return router;
 }

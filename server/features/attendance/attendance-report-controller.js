@@ -1,5 +1,6 @@
 const { Student } = require('../student/student-model');
 const { Attendance } = require('./attendance-model');
+const { resolveEffectiveAttendance } = require('./attendance-utils');
 const {
   formatDateYMD,
   getTodayDateOnly,
@@ -120,10 +121,12 @@ function createAttendanceReportController({
       };
       if (className) periodFilter.className = className;
 
-      const [todayRecords, periodRecords] = await Promise.all([
+      const [rawTodayRecords, rawPeriodRecords] = await Promise.all([
         AttendanceModel.find(todayFilter),
         AttendanceModel.find(periodFilter),
       ]);
+      const todayRecords = resolveEffectiveAttendance(rawTodayRecords);
+      const periodRecords = resolveEffectiveAttendance(rawPeriodRecords);
 
       let presentToday = 0;
       let absentToday = 0;
@@ -234,7 +237,8 @@ function createAttendanceReportController({
       if (className) periodFilter.className = className;
       if (studentId) periodFilter.studentId = studentId;
 
-      const attendanceRecords = await AttendanceModel.find(periodFilter);
+      const rawAttendanceRecords = await AttendanceModel.find(periodFilter);
+      const attendanceRecords = resolveEffectiveAttendance(rawAttendanceRecords);
 
       if (attendanceRecords.length === 0) {
         return res.status(200).json({
@@ -344,10 +348,11 @@ function createAttendanceReportController({
       };
       if (className) periodFilter.className = className;
 
-      const [students, attendanceRecords] = await Promise.all([
+      const [students, rawAttendanceRecords] = await Promise.all([
         StudentModel.find(studentFilter).sort({ class_name: 1 }),
         AttendanceModel.find(periodFilter),
       ]);
+      const attendanceRecords = resolveEffectiveAttendance(rawAttendanceRecords);
 
       const classMap = new Map();
 
@@ -434,7 +439,8 @@ function createAttendanceReportController({
       const filter = { date: targetDate };
       if (className) filter.className = className;
 
-      const attendanceRecords = await AttendanceModel.find(filter);
+      const rawAttendanceRecords = await AttendanceModel.find(filter);
+      const attendanceRecords = resolveEffectiveAttendance(rawAttendanceRecords);
 
       const studentFilter = { status: 'active' };
       if (className) studentFilter.class_name = className;

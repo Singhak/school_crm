@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const ATTENDANCE_STATUSES = ['Present', 'Absent', 'Late', 'Leave'];
+const ATTENDANCE_TYPES = ['original', 'correction'];
 
 const attendanceSchema = new mongoose.Schema(
   {
@@ -24,6 +25,26 @@ const attendanceSchema = new mongoose.Schema(
       required: [true, 'Attendance status chahiye'],
       default: 'Present',
     },
+    type: {
+      type: String,
+      enum: ATTENDANCE_TYPES,
+      default: 'original',
+    },
+    linkedAttendanceId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Attendance',
+      default: null,
+    },
+    originalStatus: {
+      type: String,
+      enum: [...ATTENDANCE_STATUSES, null],
+      default: null,
+    },
+    reason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     markedBy: {
       type: String,
       required: [true, 'Marked by chahiye'],
@@ -34,6 +55,15 @@ const attendanceSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    correctedBy: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    correctedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     collection: 'attendances',
@@ -41,7 +71,12 @@ const attendanceSchema = new mongoose.Schema(
   }
 );
 
-attendanceSchema.index({ studentId: 1, date: 1 }, { unique: true });
+attendanceSchema.index(
+  { studentId: 1, date: 1 },
+  { unique: true, partialFilterExpression: { type: 'original' } }
+);
+attendanceSchema.index({ studentId: 1, date: 1, type: 1 });
+attendanceSchema.index({ linkedAttendanceId: 1 });
 attendanceSchema.index({ className: 1, date: 1 });
 
 const Attendance =
@@ -50,4 +85,5 @@ const Attendance =
 module.exports = {
   Attendance,
   ATTENDANCE_STATUSES,
+  ATTENDANCE_TYPES,
 };
