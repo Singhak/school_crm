@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import AdmissionCard from '../components/AdmissionCard';
+import StudentCard from '../components/StudentCard';
 import { getStudents } from '../services/studentService';
 
 const INPUT_CLASS =
@@ -7,7 +7,7 @@ const INPUT_CLASS =
 
 const LABEL_CLASS = 'block text-sm font-medium text-slate-700 mb-1';
 
-export default function StudentList({ onGoToEnquiries }) {
+export default function StudentList({ onGoToEnquiries, onSelectStudent }) {
   const [students, setStudents] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -71,7 +71,11 @@ export default function StudentList({ onGoToEnquiries }) {
       ) : (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="Student List">
           {students.map((student) => (
-            <AdmissionCard key={student._id || student.id} student={student} />
+            <StudentCard
+              key={student._id || student.id}
+              student={student}
+              onSelect={onSelectStudent}
+            />
           ))}
         </section>
       )}

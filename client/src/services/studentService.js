@@ -1,5 +1,6 @@
 const API_ORIGIN = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
 const STUDENTS_API = `${API_ORIGIN.replace(/\/$/, '')}/students`;
+const ADMISSIONS_API = `${API_ORIGIN.replace(/\/$/, '')}/admissions`;
 
 function getAuthHeaders() {
   const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : '';
@@ -38,6 +39,31 @@ export async function getStudents({ search = '', class_name = '', section = '', 
   const url = query ? `${STUDENTS_API}?${query}` : STUDENTS_API;
 
   const res = await fetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getStudentById(id) {
+  const res = await fetch(`${STUDENTS_API}/${encodeURIComponent(id)}`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function updateStudent(id, payload) {
+  const res = await fetch(`${STUDENTS_API}/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function getAdmissionSlip(admissionId) {
+  const res = await fetch(`${ADMISSIONS_API}/${encodeURIComponent(admissionId)}/slip`, {
     method: 'GET',
     headers: getAuthHeaders(),
   });

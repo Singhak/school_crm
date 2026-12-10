@@ -226,9 +226,80 @@ function createAdmissionController({
     }
   }
 
+  async function getAdmissionSlip(req, res) {
+    try {
+      const { id } = req.params;
+      let query = AdmissionModel.findById(id);
+      if (query && typeof query.populate === 'function') {
+        query = query.populate('studentId');
+      }
+      const admission = await query;
+
+      if (!admission) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Admission nahi mila',
+          },
+        });
+      }
+
+      let student =
+        admission.studentId && typeof admission.studentId === 'object' && admission.studentId.student_name
+          ? admission.studentId
+          : null;
+
+      if (!student && admission.studentId && StudentModel && typeof StudentModel.findById === 'function') {
+        student = await StudentModel.findById(admission.studentId);
+      }
+
+      const slipData = {
+        school_name: process.env.SCHOOL_NAME || 'School CRM Academy',
+        admission_id: admission._id,
+        student_id: (student && student._id) || admission.studentId,
+        admission_no: admission.admission_no,
+        admission_date: admission.admission_date,
+        student_name: (student && student.student_name) || '',
+        parent_name: (student && student.parent_name) || '',
+        mobile: (student && student.mobile) || '',
+        address: (student && student.address) || '',
+        class_name: (student && student.class_name) || admission.class_name,
+        section: (student && student.section) || admission.section,
+        roll_no: (student && student.roll_no) || admission.roll_no || '',
+        fee_plan: admission.fee_plan || '',
+        status: admission.status,
+      };
+
+      return res.status(200).json({
+        success: true,
+        data: slipData,
+        message: 'Admission slip data',
+      });
+    } catch (err) {
+      if (err && err.name === 'CastError') {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'INVALID_ID',
+            message: 'Admission ID sahi nahi hai',
+          },
+        });
+      }
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Admission slip lane me error aaya',
+        },
+      });
+    }
+  }
+
   return {
     convertFromEnquiry,
     getAdmissionById,
+    getAdmissionSlip,
   };
 }
 

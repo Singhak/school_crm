@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {
   validateStudentQuery,
   validateStudentInput,
+  validateStudentUpdate,
 } = require('../../server/features/student/student-validator');
 
 test('validateStudentQuery sanitizes search and filters', () => {
@@ -43,5 +44,34 @@ test('validateStudentInput validates required student fields', () => {
   assert.equal(invalid.valid, false);
   assert.ok(invalid.errors.includes('Student Naam chahiye'));
   assert.ok(invalid.errors.includes('Section chahiye'));
+  assert.ok(invalid.errors.includes('Mobile 10 digit ka hona chahiye'));
+});
+
+test('validateStudentUpdate validates name, class, section, mobile, and address', () => {
+  const valid = validateStudentUpdate({
+    student_name: ' Riya Verma ',
+    class_name: ' Class 2 ',
+    section: ' B ',
+    mobile: '9876543210',
+    address: ' Sector 15, Noida ',
+  });
+  assert.equal(valid.valid, true);
+  assert.deepEqual(valid.sanitized, {
+    student_name: 'Riya Verma',
+    class_name: 'Class 2',
+    section: 'B',
+    mobile: '9876543210',
+    address: 'Sector 15, Noida',
+  });
+
+  const invalid = validateStudentUpdate({
+    student_name: '',
+    class_name: '',
+    section: 'A',
+    mobile: '12345',
+  });
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.errors.includes('Student Naam chahiye'));
+  assert.ok(invalid.errors.includes('Class chahiye'));
   assert.ok(invalid.errors.includes('Mobile 10 digit ka hona chahiye'));
 });

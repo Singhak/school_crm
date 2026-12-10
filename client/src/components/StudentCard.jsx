@@ -1,0 +1,57 @@
+import React from 'react';
+
+export default function StudentCard({ student, onSelect }) {
+  const statusKey = String(student.status || 'active').toLowerCase();
+  const isActive = statusKey === 'active';
+  const statusLabel = isActive ? 'Active' : 'Left';
+  const statusBadgeClass = isActive
+    ? 'bg-green-100 text-green-800'
+    : 'bg-red-100 text-red-800';
+
+  function handleKeyDown(e) {
+    if ((e.key === 'Enter' || e.key === ' ') && onSelect) {
+      e.preventDefault();
+      onSelect(student);
+    }
+  }
+
+  return (
+    <article
+      className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-3 cursor-pointer hover:border-blue-700 transition-colors"
+      data-testid="student-card"
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelect && onSelect(student)}
+      onKeyDown={handleKeyDown}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-base font-bold text-slate-900">{student.student_name}</h3>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Class: {student.class_name} - Section {student.section}
+            {student.roll_no ? ` | Roll No: ${student.roll_no}` : ''}
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <span className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 whitespace-nowrap">
+            {student.admission_no}
+          </span>
+          <span
+            className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${statusBadgeClass}`}
+          >
+            {statusLabel}
+          </span>
+        </div>
+      </div>
+
+      <div className="space-y-1 text-sm text-slate-500">
+        <p>
+          <span className="font-medium text-slate-700">Parent:</span> {student.parent_name}
+        </p>
+        <p>
+          <span className="font-medium text-slate-700">Mobile:</span> {student.mobile}
+        </p>
+      </div>
+    </article>
+  );
+}

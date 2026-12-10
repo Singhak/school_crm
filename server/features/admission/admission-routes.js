@@ -12,6 +12,7 @@ function createAdmissionRouter(deps) {
     roleCheck(['admin', 'principal']),
     controller.convertFromEnquiry
   );
+  router.get('/:id/slip', authCheck, roleCheck(['admin', 'principal']), controller.getAdmissionSlip);
   router.get('/:id', authCheck, roleCheck(['admin', 'principal']), controller.getAdmissionById);
 
   return router;

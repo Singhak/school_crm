@@ -7,6 +7,8 @@ function createStudentRouter(deps) {
   const controller = createStudentController(deps);
 
   router.get('/', authCheck, roleCheck(['admin', 'principal']), controller.listStudents);
+  router.get('/:id', authCheck, roleCheck(['admin', 'principal']), controller.getStudentById);
+  router.put('/:id', authCheck, roleCheck(['admin', 'principal']), controller.updateStudent);
 
   return router;
 }

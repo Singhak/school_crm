@@ -1,7 +1,11 @@
 const { Student } = require('./student-model');
-const { validateStudentQuery } = require('./student-validator');
+const { Admission } = require('../admission/admission-model');
+const { validateStudentQuery, validateStudentUpdate } = require('./student-validator');
 
-function createStudentController({ StudentModel = Student } = {}) {
+function createStudentController({
+  StudentModel = Student,
+  AdmissionModel = Admission,
+} = {}) {
   async function listStudents(req, res) {
     try {
       const { valid, errors, sanitized } = validateStudentQuery(req.query || {});
@@ -59,8 +63,119 @@ function createStudentController({ StudentModel = Student } = {}) {
     }
   }
 
+  async function getStudentById(req, res) {
+    try {
+      const { id } = req.params;
+      const student = await StudentModel.findById(id);
+
+      if (!student) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Student nahi mila',
+          },
+        });
+      }
+
+      let admission = null;
+      if (AdmissionModel) {
+        if (student.admissionId && typeof AdmissionModel.findById === 'function') {
+          admission = await AdmissionModel.findById(student.admissionId);
+        }
+        if (!admission && typeof AdmissionModel.findOne === 'function') {
+          admission = await AdmissionModel.findOne({ studentId: student._id || id });
+        }
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          student,
+          admission,
+        },
+        message: 'Student detail',
+      });
+    } catch (err) {
+      if (err && err.name === 'CastError') {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'INVALID_ID',
+            message: 'Student ID sahi nahi hai',
+          },
+        });
+      }
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Student detail lane me error aaya',
+        },
+      });
+    }
+  }
+
+  async function updateStudent(req, res) {
+    try {
+      const { id } = req.params;
+      const { valid, errors, sanitized } = validateStudentUpdate(req.body || {});
+      if (!valid) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: errors[0],
+            details: errors,
+          },
+        });
+      }
+
+      const updated = await StudentModel.findByIdAndUpdate(
+        id,
+        { $set: sanitized },
+        { new: true, runValidators: true }
+      );
+
+      if (!updated) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Student nahi mila',
+          },
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: updated,
+        message: 'Student update ho gaya',
+      });
+    } catch (err) {
+      if (err && err.name === 'CastError') {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'INVALID_ID',
+            message: 'Student ID sahi nahi hai',
+          },
+        });
+      }
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Student update karne me error aaya',
+        },
+      });
+    }
+  }
+
   return {
     listStudents,
+    getStudentById,
+    updateStudent,
   };
 }
 

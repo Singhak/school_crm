@@ -65,7 +65,53 @@ function validateStudentInput(body = {}) {
   };
 }
 
+function validateStudentUpdate(body = {}) {
+  const errors = [];
+  const studentName = cleanString(body.student_name);
+  const mobile = cleanString(body.mobile);
+  const className = cleanString(body.class_name);
+  const section = cleanString(body.section);
+  const address = cleanString(body.address);
+  const hasParentName = Object.prototype.hasOwnProperty.call(body, 'parent_name');
+  const parentName = cleanString(body.parent_name);
+  const hasStatus = Object.prototype.hasOwnProperty.call(body, 'status');
+  const status = cleanString(body.status).toLowerCase();
+
+  if (!studentName) errors.push('Student Naam chahiye');
+  if (!className) errors.push('Class chahiye');
+  if (!section) errors.push('Section chahiye');
+  if (!mobile || !/^\d{10}$/.test(mobile)) errors.push('Mobile 10 digit ka hona chahiye');
+  if (hasParentName && !parentName) errors.push('Parent Naam chahiye');
+  if (hasStatus && !STUDENT_STATUSES.includes(status)) {
+    errors.push('Status active ya inactive hona chahiye');
+  }
+
+  const sanitized = {
+    student_name: studentName,
+    class_name: className,
+    section,
+    mobile,
+    address,
+  };
+
+  if (hasParentName) sanitized.parent_name = parentName;
+  if (Object.prototype.hasOwnProperty.call(body, 'guardian_name')) {
+    sanitized.guardian_name = cleanString(body.guardian_name);
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'roll_no')) {
+    sanitized.roll_no = cleanString(body.roll_no);
+  }
+  if (hasStatus) sanitized.status = status;
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    sanitized,
+  };
+}
+
 module.exports = {
   validateStudentQuery,
   validateStudentInput,
+  validateStudentUpdate,
 };
