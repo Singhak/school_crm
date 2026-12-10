@@ -22,6 +22,11 @@ const auditLogSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    warning: {
+      type: String,
+      default: '',
+      trim: true,
+    },
   },
   {
     collection: 'audit_logs',

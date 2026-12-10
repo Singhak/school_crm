@@ -17,6 +17,25 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
         });
       }
 
+      const existingEnquiry = await EnquiryModel.findOne({ mobile: sanitized.mobile });
+      const confirmDuplicate = Boolean(req.body && req.body.confirm_duplicate === true);
+
+      if (existingEnquiry && !confirmDuplicate) {
+        return res.status(409).json({
+          success: false,
+          warning: true,
+          error: {
+            code: 'DUPLICATE_MOBILE_WARNING',
+            message: 'Ye no pehle se hai, phir bhi banana hai kya?',
+          },
+        });
+      }
+
+      const duplicateWarning = existingEnquiry ? 'Ye no pehle se hai' : '';
+      if (duplicateWarning) {
+        console.warn(`[DUPLICATE_MOBILE_WARNING] mobile=${sanitized.mobile}`);
+      }
+
       const enquiry = await EnquiryModel.create({
         ...sanitized,
         status: 'new',
@@ -28,13 +47,19 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
         action: 'enquiry_created',
         table_name: 'enquiries',
         record_id: String(enquiry._id || enquiry.id),
+        warning: duplicateWarning,
       });
 
-      return res.status(201).json({
+      const responseBody = {
         success: true,
         data: enquiry,
         message: 'Enquiry save ho gayi',
-      });
+      };
+      if (duplicateWarning) {
+        responseBody.warning = duplicateWarning;
+      }
+
+      return res.status(201).json(responseBody);
     } catch (err) {
       return res.status(500).json({
         success: false,

@@ -11,6 +11,13 @@ const JWT_SECRET = process.env.JWT_SECRET || 'change-this-in-production';
 
 function createInMemoryEnquiryModel(store) {
   return {
+    async findOne(query = {}) {
+      return (
+        store.find((item) =>
+          Object.entries(query).every(([key, val]) => item[key] === val)
+        ) || null
+      );
+    },
     async create(doc) {
       const saved = {
         _id: String(store.length + 1),
@@ -133,7 +140,40 @@ test('Enquiry API + Golden Test 4 (Sahi Enquiry)', async (t) => {
     assert.equal(res.body.error.code, 'FORBIDDEN');
   });
 
-  await t.test('rejects 9 digit mobile with 400', async () => {
+  await t.test('Golden Test 1: rejects missing followup_date with 400 and does not save', async () => {
+    const res = await request(server, 'POST', '/api/enquiries', {
+      token: adminToken,
+      body: {
+        student_name: 'Kiran',
+        class_seeking: 'Class 3',
+        parent_name: 'Suresh',
+        mobile: '9876543210',
+        source: 'Walk-in',
+      },
+    });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.success, false);
+    assert.equal(res.body.error.message, 'Follow-up Date chahiye');
+  });
+
+  await t.test('rejects past followup_date with 400', async () => {
+    const res = await request(server, 'POST', '/api/enquiries', {
+      token: adminToken,
+      body: {
+        student_name: 'Kiran',
+        class_seeking: 'Class 3',
+        parent_name: 'Suresh',
+        mobile: '9876543210',
+        source: 'Walk-in',
+        followup_date: '2020-01-01',
+      },
+    });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.success, false);
+    assert.equal(res.body.error.message, 'Follow-up Date aaj se pehle ki nahi ho sakti');
+  });
+
+  await t.test('Golden Test 2: rejects 9 digit mobile with 400', async () => {
     const res = await request(server, 'POST', '/api/enquiries', {
       token: adminToken,
       body: {
@@ -142,6 +182,7 @@ test('Enquiry API + Golden Test 4 (Sahi Enquiry)', async (t) => {
         parent_name: 'Suresh',
         mobile: '987654321',
         source: 'Walk-in',
+        followup_date: '2026-12-15',
       },
     });
     assert.equal(res.status, 400);
@@ -182,6 +223,45 @@ test('Enquiry API + Golden Test 4 (Sahi Enquiry)', async (t) => {
     assert.equal(listRes.body.data.length, 1);
     assert.equal(listRes.body.data[0].student_name, 'Rohan Sharma');
     assert.ok(String(listRes.body.data[0].followup_date).startsWith('2026-12-15'));
+  });
+
+  await t.test('Golden Test 3: duplicate mobile returns warning and saves with warning log when confirmed', async () => {
+    const dupRes = await request(server, 'POST', '/api/enquiries', {
+      token: adminToken,
+      body: {
+        student_name: 'Meera Sharma',
+        class_seeking: 'Class 2',
+        parent_name: 'Vikram Sharma',
+        mobile: '9876543210',
+        source: 'Phone',
+        followup_date: '2026-12-16',
+      },
+    });
+
+    assert.equal(dupRes.status, 409);
+    assert.equal(dupRes.body.success, false);
+    assert.equal(dupRes.body.warning, true);
+    assert.equal(dupRes.body.error.code, 'DUPLICATE_MOBILE_WARNING');
+    assert.ok(dupRes.body.error.message.includes('Ye no pehle se hai'));
+
+    const confirmedRes = await request(server, 'POST', '/api/enquiries', {
+      token: adminToken,
+      body: {
+        student_name: 'Meera Sharma',
+        class_seeking: 'Class 2',
+        parent_name: 'Vikram Sharma',
+        mobile: '9876543210',
+        source: 'Phone',
+        followup_date: '2026-12-16',
+        confirm_duplicate: true,
+      },
+    });
+
+    assert.equal(confirmedRes.status, 201);
+    assert.equal(confirmedRes.body.success, true);
+    assert.equal(confirmedRes.body.warning, 'Ye no pehle se hai');
+    assert.equal(auditStore.length, 2);
+    assert.equal(auditStore[1].warning, 'Ye no pehle se hai');
   });
 
   await t.test('UI serves Enquiry Form with all required fields', async () => {

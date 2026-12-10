@@ -68,7 +68,7 @@ const enquirySchema = new mongoose.Schema(
     },
     followup_date: {
       type: Date,
-      default: null,
+      required: [true, 'Follow-up Date chahiye'],
     },
     lost_reason: {
       type: String,

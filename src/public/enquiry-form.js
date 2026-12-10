@@ -33,6 +33,14 @@ function formatDate(value) {
   return d.toISOString().slice(0, 10);
 }
 
+function getTodayDateString() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 function validateFormPayload(data) {
   if (!data.student_name) return 'Student Naam chahiye';
   if (!data.class_seeking) return 'Class Seeking chahiye';
@@ -43,6 +51,10 @@ function validateFormPayload(data) {
     return 'WhatsApp No 10 digit ka hona chahiye';
   }
   if (!data.source) return 'Source chahiye';
+  if (!data.followup_date) return 'Follow-up Date chahiye';
+  if (data.followup_date < getTodayDateString()) {
+    return 'Follow-up Date aaj se pehle ki nahi ho sakti';
+  }
   return null;
 }
 
@@ -125,6 +137,19 @@ resetBtn.addEventListener('click', () => {
 searchInput.addEventListener('input', fetchEnquiries);
 statusFilter.addEventListener('change', fetchEnquiries);
 
+async function submitEnquiry(payload, token) {
+  const res = await fetch('/api/enquiries', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+  const body = await res.json();
+  return { res, body };
+}
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   hideAlert(formAlert);
@@ -151,22 +176,26 @@ form.addEventListener('submit', async (e) => {
   saveBtn.disabled = true;
 
   try {
-    const res = await fetch('/api/enquiries', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(payload),
-    });
-    const body = await res.json();
+    let { res, body } = await submitEnquiry(payload, token);
+
+    if (res.status === 409 && body.error?.code === 'DUPLICATE_MOBILE_WARNING') {
+      const proceed = window.confirm(body.error.message);
+      if (!proceed) {
+        showAlert(formAlert, body.error.message, 'error');
+        saveBtn.disabled = false;
+        return;
+      }
+      ({ res, body } = await submitEnquiry({ ...payload, confirm_duplicate: true }, token));
+    }
+
     if (!res.ok || !body.success) {
       showAlert(formAlert, body.error?.message || 'Enquiry save nahi ho payi', 'error');
       saveBtn.disabled = false;
       return;
     }
 
-    showAlert(formAlert, body.message || 'Enquiry save ho gayi', 'success');
+    const msg = body.warning ? `${body.message} (Warning: ${body.warning})` : body.message || 'Enquiry save ho gayi';
+    showAlert(formAlert, msg, 'success');
     form.reset();
     await fetchEnquiries();
   } catch (err) {
@@ -176,5 +205,9 @@ form.addEventListener('submit', async (e) => {
 });
 
 // Initialize
+const followupDateInput = document.getElementById('followup_date');
+if (followupDateInput) {
+  followupDateInput.min = getTodayDateString();
+}
 authTokenInput.value = getAuthToken();
 fetchEnquiries();

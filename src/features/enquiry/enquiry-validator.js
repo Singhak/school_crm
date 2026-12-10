@@ -6,6 +6,14 @@ function cleanString(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+function getTodayDateString() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 function validateEnquiryInput(payload = {}) {
   const errors = [];
 
@@ -56,15 +64,22 @@ function validateEnquiryInput(payload = {}) {
     }
   }
 
-  // Follow-up Date ka mandatory/past-date rule agle task (TASK-101-2) me hai.
-  // Is task me agar date di gayi hai to save hogi.
   let followup_date = null;
-  if (followupDateRaw) {
+  if (!followupDateRaw) {
+    errors.push('Follow-up Date chahiye');
+  } else {
     const parsedFollowup = new Date(followupDateRaw);
     if (Number.isNaN(parsedFollowup.getTime())) {
       errors.push('Follow-up Date sahi format me nahi hai');
     } else {
-      followup_date = parsedFollowup;
+      const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(followupDateRaw)
+        ? followupDateRaw
+        : parsedFollowup.toISOString().slice(0, 10);
+      if (dateOnly < getTodayDateString()) {
+        errors.push('Follow-up Date aaj se pehle ki nahi ho sakti');
+      } else {
+        followup_date = parsedFollowup;
+      }
     }
   }
 
