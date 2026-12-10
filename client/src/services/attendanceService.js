@@ -152,3 +152,45 @@ export async function getAbsent({ date = '', className = '', search = '' } = {})
   });
   return parseResponse(res);
 }
+
+export async function applyLeave({ studentId, fromDate, toDate, reason, appliedBy } = {}) {
+  const res = await safeFetch(`${ATTENDANCE_API}/leave`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ studentId, fromDate, toDate, reason, appliedBy }),
+  });
+  return parseResponse(res);
+}
+
+export async function getLeaves({ studentId = '', status = '' } = {}) {
+  const params = new URLSearchParams();
+  if (studentId && studentId.trim()) params.set('studentId', studentId.trim());
+  if (status && status.trim()) params.set('status', status.trim());
+
+  const query = params.toString();
+  const url = query ? `${ATTENDANCE_API}/leave?${query}` : `${ATTENDANCE_API}/leave`;
+
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function approveLeave(id, { approvedBy } = {}) {
+  const res = await safeFetch(`${ATTENDANCE_API}/leave/${encodeURIComponent(id)}/approve`, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ approvedBy }),
+  });
+  return parseResponse(res);
+}
+
+export async function rejectLeave(id, { reason, approvedBy } = {}) {
+  const res = await safeFetch(`${ATTENDANCE_API}/leave/${encodeURIComponent(id)}/reject`, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ reason, approvedBy }),
+  });
+  return parseResponse(res);
+}
