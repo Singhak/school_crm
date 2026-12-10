@@ -9,6 +9,7 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD: admin123
+    # Used by server/ via MONGODB_URI in root .env
 
 volumes:
   mongo_data:
