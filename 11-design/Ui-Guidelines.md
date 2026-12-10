@@ -139,3 +139,68 @@ Ye file `11-design/` me hai, dono alag folder hain, isliye takrayenge nahi.
 Agent wali file ko mat chhedo, Design wali file ko Agent padhega.
 
 Prompt me hamesha `11-design/ui-guidelines.md` likhna hai, `06-design` mat likhna.
+
+
+---
+
+# V2 - Premium Update - Iske Baad Se Yahi Follow Hoga
+
+## Kyu Basic Lag Raha Tha
+
+Pehli guideline me sirf color tha, layout nahi tha. Isliye Agent ne simple top buttons + white box bana diya. Ab se layout bhi fixed hai.
+
+## Premium Layout - Ab Aisa Dikhega
+
+### 1. Sidebar Layout - Top Buttons Nahi
+- Left Sidebar hamesha rahegi: Width 260px Desktop par, Mobile par hide + Hamburger
+- Sidebar me: Logo upar - School CRM, uske neeche Menu: Dashboard, Enquiry List, Student List, Fee Structure, Fee Collect, Due List, Reports
+- Active Menu ka Background: bg-blue-700, Text White, Radius 10px
+- Sidebar Background: White, Border Right: border-slate-200
+- Topbar: Height 64px, White, usme Page Title left, Search + Profile right
+- Content: bg-slate-100, Padding 24px, Max Width 1280px, Cards me Gap 20px
+
+### 2. Stats Cards - Har List Page Ke Upar 4 Card
+Har List page ke upar ye 4 card hone chahiye, warna page khaali lagega:
+- Total Enquiries / Total Students / Total Collection / Due Amount
+- Card: bg-white, rounded-2xl (16px), shadow-sm, border-slate-200, padding 20px
+- Card me: Label 13px text-slate-500, Value 28px Bold text-slate-900, Icon 40px circle bg-blue-50
+- Example: Enquiry List par - Total, New, Follow-up, Admitted
+
+### 3. Search / Filter Card - Premium
+- Card: bg-white, rounded-2xl, shadow-sm, padding 20px
+- Input: Height 44px, Radius 10px, Border slate-200, Focus Blue Ring, Icon left me Search icon
+- Select: Same size, Arrow icon right
+- Filter Button: Primary Blue, Height 44px, Radius 10px
+- Reset Button: Ghost, text-slate-600
+
+### 4. Table / Card List - Khali Nahi Lagega
+- Empty State me sirf text mat likho: Icon + Title + Subtitle + Button
+- Example: Icon Circle, "Koi Enquiry nahi mili", "Nayi Enquiry add karo", Button - Nayi Enquiry
+- List Card: Hover par shadow-md + border-blue-200, Transition 200ms
+- Status Badge: Pill shape, Radius Full, Padding 4px 12px, Font 12px Semi-Bold
+
+### 5. Spacing + Shadow System
+- Page Padding: 24px Desktop, 16px Mobile
+- Card Gap: 20px
+- Section Gap: 24px
+- Shadow: shadow-sm for Card, shadow-md for Hover, shadow-lg for Modal
+- Radius: Button 10px, Input 10px, Card 16px, Badge Full
+
+### 6. Icons - Bina Icon Ke UI Basic Lagta Hai
+- Har Menu me Icon hoga: Dashboard, Enquiry, Student, Fees, Due, Report
+- Har Input me Left Icon hoga: Search, Calendar, Filter
+- Icon Library: Lucide Icons, Size 18px, Color slate-500
+
+### 7. Failed To Fetch - Ye UI Ki Galti Nahi Hai
+- Ye Backend ki galti hai: Server nahi chal raha ya API URL galat hai
+- UI me Error ko aise dikhao: Red Box + Retry Button + "Server chal raha hai? Check karo" text
+- Khali page mat dikhao, Error ke saath Retry Button do
+
+## Agent Ke Liye Naya Prompt Line
+
+```
+UI Guideline: 11-design/ui-guidelines.md V2 Premium follow karo
+Layout: Sidebar 260px + Topbar 64px, Top Buttons mat banao
+Har List Page par upar 4 Stats Card banao
+Har Input me Icon hoga, Har Card me Shadow + Radius 16px hoga
+Empty State me Icon + Title + Button hoga, sirf text nahi
