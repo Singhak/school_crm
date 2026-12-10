@@ -78,3 +78,52 @@ export async function updateTeacher(id, payload) {
   });
   return parseResponse(res);
 }
+
+export async function assignTeacher(payload) {
+  const res = await safeFetch(`${TEACHERS_API}/assign`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function getAssigns({ teacherId = '', className = '', day = '' } = {}) {
+  const params = new URLSearchParams();
+  if (teacherId && teacherId.trim()) params.set('teacherId', teacherId.trim());
+  if (className && className.trim()) params.set('class', className.trim());
+  if (day && day.trim()) params.set('day', day.trim());
+
+  const query = params.toString();
+  const url = query ? `${TEACHERS_API}/assign?${query}` : `${TEACHERS_API}/assign`;
+
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getTimetable({ className = '', day = '', teacherId = '' } = {}) {
+  const params = new URLSearchParams();
+  if (className && className.trim()) params.set('class', className.trim());
+  if (day && day.trim()) params.set('day', day.trim());
+  if (teacherId && teacherId.trim()) params.set('teacherId', teacherId.trim());
+
+  const query = params.toString();
+  const url = query ? `${TEACHERS_API}/timetable?${query}` : `${TEACHERS_API}/timetable`;
+
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function deleteAssign(id) {
+  const res = await safeFetch(`${TEACHERS_API}/assign/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
