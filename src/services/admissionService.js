@@ -1,0 +1,60 @@
+const ADMISSIONS_API = '/api/admissions';
+const STUDENTS_API = '/api/students';
+
+function getAuthHeaders() {
+  const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : '';
+  const headers = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+async function parseResponse(res) {
+  const json = await res.json().catch(() => null);
+  if (!res.ok || (json && json.success === false)) {
+    const message =
+      (json && json.error && json.error.message) ||
+      (json && json.message) ||
+      `Request failed (${res.status})`;
+    const error = new Error(message);
+    error.status = res.status;
+    error.code = json && json.error ? json.error.code : 'REQUEST_ERROR';
+    throw error;
+  }
+  return json;
+}
+
+export async function convertEnquiryToAdmission(enquiryId, payload) {
+  const res = await fetch(`${ADMISSIONS_API}/from-enquiry/${encodeURIComponent(enquiryId)}`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function getAdmissionById(id) {
+  const res = await fetch(`${ADMISSIONS_API}/${encodeURIComponent(id)}`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getStudents({ search = '' } = {}) {
+  const params = new URLSearchParams();
+  if (search && search.trim()) {
+    params.set('search', search.trim());
+  }
+  const query = params.toString();
+  const url = query ? `${STUDENTS_API}?${query}` : STUDENTS_API;
+
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}

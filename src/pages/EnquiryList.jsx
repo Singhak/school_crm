@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import EnquiryCard from '../components/EnquiryCard';
 import SearchBar from '../components/SearchBar';
+import AdmissionForm from './AdmissionForm';
 import { getEnquiries, updateEnquiryFollowup } from '../services/enquiryService';
 
 const LOST_REASONS = [
@@ -24,10 +25,11 @@ function getTodayDateString() {
   return `${y}-${m}-${d}`;
 }
 
-export default function EnquiryList() {
+export default function EnquiryList({ hideHeader = false } = {}) {
   const [enquiries, setEnquiries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -35,6 +37,7 @@ export default function EnquiryList() {
   const [customDate, setCustomDate] = useState('');
 
   const [activeEnquiry, setActiveEnquiry] = useState(null);
+  const [admissionEnquiry, setAdmissionEnquiry] = useState(null);
   const [modalStatus, setModalStatus] = useState('followup');
   const [nextFollowupDate, setNextFollowupDate] = useState('');
   const [followupRemark, setFollowupRemark] = useState('');
@@ -131,20 +134,38 @@ export default function EnquiryList() {
     }
   }
 
+  function openAdmissionForm(enquiry) {
+    setSuccessMessage('');
+    setAdmissionEnquiry(enquiry);
+  }
+
+  async function handleAdmissionSuccess(data) {
+    const admissionNo = data && data.admission ? data.admission.admission_no : '';
+    setAdmissionEnquiry(null);
+    setSuccessMessage(
+      admissionNo
+        ? `Admission save ho gaya (${admissionNo})`
+        : 'Admission save ho gaya'
+    );
+    await loadEnquiries();
+  }
+
   const showLostReason = modalStatus === 'lost' || modalStatus === 'rejected';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="bg-white border-b border-slate-200 h-16 flex items-center px-4 md:px-6">
-        <div className="w-full max-w-[1200px] mx-auto flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-slate-900">Enquiry List &amp; Follow-up</h1>
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-            Admissions
-          </span>
-        </div>
-      </header>
+    <div className={hideHeader ? 'text-slate-900' : 'min-h-screen bg-slate-50 text-slate-900'}>
+      {!hideHeader ? (
+        <header className="bg-white border-b border-slate-200 h-16 flex items-center px-4 md:px-6">
+          <div className="w-full max-w-[1200px] mx-auto flex items-center justify-between">
+            <h1 className="text-2xl font-bold text-slate-900">Enquiry List &amp; Follow-up</h1>
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+              Admissions
+            </span>
+          </div>
+        </header>
+      ) : null}
 
-      <main className="max-w-[1200px] mx-auto p-4 md:p-6">
+      <main className={hideHeader ? '' : 'max-w-[1200px] mx-auto p-4 md:p-6'}>
         <SearchBar
           search={search}
           onSearchChange={setSearch}
@@ -155,6 +176,15 @@ export default function EnquiryList() {
           customDate={customDate}
           onCustomDateChange={setCustomDate}
         />
+
+        {successMessage ? (
+          <div
+            className="bg-green-100 text-green-800 px-4 py-3 rounded-lg mb-4 text-sm font-medium"
+            role="status"
+          >
+            {successMessage}
+          </div>
+        ) : null}
 
         {error ? (
           <div className="bg-red-100 text-red-800 px-4 py-3 rounded-lg mb-4 text-sm" role="alert">
@@ -175,11 +205,29 @@ export default function EnquiryList() {
                 key={enquiry._id || enquiry.id}
                 enquiry={enquiry}
                 onFollowupClick={openFollowupModal}
+                onConvertClick={openAdmissionForm}
               />
             ))}
           </section>
         )}
       </main>
+
+      {admissionEnquiry ? (
+        <div
+          className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admission Form"
+        >
+          <div className="w-full max-w-3xl my-8">
+            <AdmissionForm
+              enquiry={admissionEnquiry}
+              onSuccess={handleAdmissionSuccess}
+              onCancel={() => setAdmissionEnquiry(null)}
+            />
+          </div>
+        </div>
+      ) : null}
 
       {activeEnquiry ? (
         <div

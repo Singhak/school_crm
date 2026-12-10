@@ -43,12 +43,13 @@ export function isEnquiryOverdue(enquiry) {
   return new Date(dateVal) < startOfToday;
 }
 
-export default function EnquiryCard({ enquiry, onFollowupClick }) {
+export default function EnquiryCard({ enquiry, onFollowupClick, onConvertClick }) {
   const overdue = isEnquiryOverdue(enquiry);
   const statusKey = String(enquiry.status || 'new').toLowerCase();
   const statusLabel = STATUS_LABELS[statusKey] || enquiry.status;
   const badgeClass = STATUS_CLASSES[statusKey] || 'bg-slate-100 text-slate-700';
   const followupDate = enquiry.next_followup_date || enquiry.followup_date;
+  const isAdmitted = statusKey === 'admitted';
 
   return (
     <article
@@ -87,7 +88,17 @@ export default function EnquiryCard({ enquiry, onFollowupClick }) {
         ) : null}
       </div>
 
-      <div className="flex justify-end pt-1">
+      <div className="flex flex-col md:flex-row justify-end gap-2 pt-1">
+        {onConvertClick ? (
+          <button
+            type="button"
+            className="w-full md:w-auto h-[44px] px-4 rounded-lg bg-white border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            onClick={() => onConvertClick(enquiry)}
+            disabled={isAdmitted}
+          >
+            {isAdmitted ? 'Admitted' : 'Convert To Admission'}
+          </button>
+        ) : null}
         <button
           type="button"
           className="w-full md:w-auto h-[44px] px-4 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer transition-colors"
