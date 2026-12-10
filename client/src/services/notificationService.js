@@ -14,7 +14,7 @@ function getAuthHeaders() {
 
 async function safeFetch(url, options) {
   try {
-    return await safeFetch(url, options);
+    return await fetch(url, options);
   } catch {
     throw new Error('Server se connect nahi ho pa raha. Server chal raha hai? Check karo');
   }
@@ -62,6 +62,40 @@ export async function getReminderHistory(studentId = '') {
   const url = query
     ? `${API_BASE}/fees/reminder/history?${query}`
     : `${API_BASE}/fees/reminder/history`;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function sendAlert(studentId, payload = {}) {
+  const res = await safeFetch(`${API_BASE}/attendance/notify/${encodeURIComponent(studentId)}`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function sendBulkAlert(payload = {}) {
+  const res = await safeFetch(`${API_BASE}/attendance/notify/bulk`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function getAlertHistory(studentId = '') {
+  const params = new URLSearchParams();
+  if (studentId && String(studentId).trim()) {
+    params.set('studentId', String(studentId).trim());
+  }
+  const query = params.toString();
+  const url = query
+    ? `${API_BASE}/attendance/notify/history?${query}`
+    : `${API_BASE}/attendance/notify/history`;
   const res = await safeFetch(url, {
     method: 'GET',
     headers: getAuthHeaders(),

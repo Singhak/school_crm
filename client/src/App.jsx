@@ -11,6 +11,7 @@ import FeeLedger from './pages/FeeLedger';
 import FeeReport from './pages/FeeReport';
 import AttendanceMark from './pages/AttendanceMark';
 import AttendanceReport from './pages/AttendanceReport';
+import AbsentList from './pages/AbsentList';
 import {
   BarChartIcon,
   BellIcon,
@@ -34,6 +35,12 @@ const NAV_ITEMS = [
     label: 'Attendance Report',
     title: 'Attendance Report',
     Icon: BarChartIcon,
+  },
+  {
+    id: 'absent-alerts',
+    label: 'Absent Alerts',
+    title: 'Absent Notification - WhatsApp',
+    Icon: BellIcon,
   },
   { id: 'fees', label: 'Fee Structure', title: 'Fee Structure', Icon: LayersIcon },
   { id: 'fee-collect', label: 'Fee Collect', title: 'Fee Collect', Icon: WalletIcon },
@@ -178,6 +185,8 @@ export default function App() {
               <AttendanceMark />
             ) : activeTab === 'attendance-report' ? (
               <AttendanceReport />
+            ) : activeTab === 'absent-alerts' ? (
+              <AbsentList />
             ) : activeTab === 'fees' ? (
               <FeeStructure />
             ) : activeTab === 'fee-collect' ? (
