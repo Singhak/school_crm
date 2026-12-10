@@ -1,5 +1,6 @@
 const { Student } = require('../student/student-model');
 const { Attendance } = require('./attendance-model');
+const { resolveEffectiveAttendance } = require('./attendance-utils');
 const {
   formatDateYMD,
   getTodayDateOnly,
@@ -102,13 +103,14 @@ function createAttendanceController({
       }).sort({ roll_no: 1, student_name: 1 });
 
       const studentIds = students.map((s) => s._id);
-      const existingAttendance = studentIds.length
+      const rawExistingAttendance = studentIds.length
         ? await AttendanceModel.find({
             className,
             date: targetDate,
             studentId: { $in: studentIds },
           })
         : [];
+      const existingAttendance = resolveEffectiveAttendance(rawExistingAttendance);
 
       const existingMap = new Map();
       for (const att of existingAttendance) {

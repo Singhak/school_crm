@@ -13,6 +13,7 @@ import AttendanceMark from './pages/AttendanceMark';
 import AttendanceReport from './pages/AttendanceReport';
 import AbsentList from './pages/AbsentList';
 import LeaveList from './pages/LeaveList';
+import AttendanceLedger from './pages/AttendanceLedger';
 import {
   BarChartIcon,
   BellIcon,
@@ -47,6 +48,12 @@ const NAV_ITEMS = [
     id: 'leave-management',
     label: 'Leave Requests',
     title: 'Leave Application & Approval',
+    Icon: ClipboardListIcon,
+  },
+  {
+    id: 'attendance-ledger',
+    label: 'Attendance Ledger',
+    title: 'Attendance Ledger & Correction',
     Icon: ClipboardListIcon,
   },
   { id: 'fees', label: 'Fee Structure', title: 'Fee Structure', Icon: LayersIcon },
@@ -196,6 +203,8 @@ export default function App() {
               <AbsentList />
             ) : activeTab === 'leave-management' ? (
               <LeaveList />
+            ) : activeTab === 'attendance-ledger' ? (
+              <AttendanceLedger />
             ) : activeTab === 'fees' ? (
               <FeeStructure />
             ) : activeTab === 'fee-collect' ? (
