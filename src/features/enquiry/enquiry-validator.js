@@ -1,4 +1,4 @@
-const { ENQUIRY_SOURCES, ENQUIRY_GENDERS } = require('./enquiry-model');
+const { ENQUIRY_SOURCES, ENQUIRY_GENDERS, ENQUIRY_STATUSES } = require('./enquiry-model');
 
 const TEN_DIGIT_REGEX = /^\d{10}$/;
 
@@ -88,7 +88,93 @@ function validateEnquiryInput(payload = {}) {
   };
 }
 
+function getLocalDateString(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getUtcDayBounds(dateStr) {
+  const start = new Date(`${dateStr}T00:00:00.000Z`);
+  const end = new Date(`${dateStr}T23:59:59.999Z`);
+  return { start, end };
+}
+
+function validateFollowupInput(payload = {}, { now = new Date() } = {}) {
+  const errors = [];
+
+  const rawRemark =
+    payload.followup_remark !== undefined
+      ? payload.followup_remark
+      : payload.followUpRemark !== undefined
+        ? payload.followUpRemark
+        : payload.remark;
+  const followup_remark = cleanString(rawRemark);
+
+  if (!followup_remark) {
+    errors.push('Follow-up Remark chahiye');
+  }
+
+  const rawStatus = payload.status !== undefined ? cleanString(payload.status) : '';
+  if (rawStatus && !ENQUIRY_STATUSES.includes(rawStatus)) {
+    errors.push('Status sahi nahi hai');
+  }
+
+  const rawLostReason =
+    payload.lost_reason !== undefined ? payload.lost_reason : payload.lostReason;
+  const lost_reason = cleanString(rawLostReason);
+  if ((rawStatus === 'lost' || rawStatus === 'rejected') && !lost_reason) {
+    errors.push('Lost Reason chahiye');
+  }
+
+  const rawNextDate =
+    payload.next_followup_date !== undefined
+      ? payload.next_followup_date
+      : payload.nextFollowUpDate !== undefined
+        ? payload.nextFollowUpDate
+        : payload.followup_date !== undefined
+          ? payload.followup_date
+          : payload.followUpDate;
+  const nextDateStr = cleanString(rawNextDate);
+
+  let next_followup_date = null;
+  if (nextDateStr) {
+    const parsed = new Date(nextDateStr);
+    if (Number.isNaN(parsed.getTime())) {
+      errors.push('Next Follow-up Date sahi format me nahi hai');
+    } else {
+      const todayStr = getLocalDateString(now);
+      const { start: startOfToday } = getUtcDayBounds(todayStr);
+      if (parsed < startOfToday) {
+        errors.push('Follow-up Date aaj se pehle ki nahi ho sakti');
+      } else {
+        next_followup_date = parsed;
+      }
+    }
+  }
+
+  const rawAssignedTo =
+    payload.assigned_to !== undefined ? payload.assigned_to : payload.assignedTo;
+  const assigned_to = rawAssignedTo !== undefined ? cleanString(rawAssignedTo) : undefined;
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    sanitized: {
+      followup_remark,
+      status: rawStatus || undefined,
+      lost_reason: lost_reason || undefined,
+      next_followup_date,
+      assigned_to,
+    },
+  };
+}
+
 module.exports = {
   validateEnquiryInput,
+  validateFollowupInput,
+  getLocalDateString,
+  getUtcDayBounds,
   TEN_DIGIT_REGEX,
 };
