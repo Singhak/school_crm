@@ -14,7 +14,7 @@ function getAuthHeaders() {
 
 async function safeFetch(url, options) {
   try {
-    return await safeFetch(url, options);
+    return await fetch(url, options);
   } catch {
     throw new Error('Server se connect nahi ho pa raha. Server chal raha hai? Check karo');
   }

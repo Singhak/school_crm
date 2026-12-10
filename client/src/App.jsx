@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Dashboard from './pages/Dashboard';
 import EnquiryList from './pages/EnquiryList';
 import StudentDetail from './pages/StudentDetail';
 import StudentEdit from './pages/StudentEdit';
@@ -11,13 +12,16 @@ import {
   BarChartIcon,
   BellIcon,
   ClipboardListIcon,
+  HomeIcon,
   LayersIcon,
   MenuIcon,
+  SearchIcon,
   UsersIcon,
   WalletIcon,
 } from './components/Icons';
 
 const NAV_ITEMS = [
+  { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', Icon: HomeIcon },
   { id: 'enquiries', label: 'Enquiry List', title: 'Enquiry List', Icon: ClipboardListIcon },
   { id: 'students', label: 'Student List', title: 'Student List', Icon: UsersIcon },
   { id: 'fees', label: 'Fee Structure', title: 'Fee Structure', Icon: LayersIcon },
@@ -31,6 +35,7 @@ export default function App() {
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [editingStudent, setEditingStudent] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [topbarSearch, setTopbarSearch] = useState('');
 
   const currentNav = NAV_ITEMS.find((item) => item.id === activeTab) || NAV_ITEMS[0];
 
@@ -119,17 +124,44 @@ export default function App() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-              Admin
-            </span>
+          <div className="flex items-center gap-3">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (activeTab === 'dashboard' || activeTab === 'fees' || activeTab === 'fee-report') {
+                  handleSelectTab('enquiries');
+                }
+              }}
+              className="hidden sm:block relative w-56 md:w-64"
+            >
+              <SearchIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={topbarSearch}
+                onChange={(e) => setTopbarSearch(e.target.value)}
+                placeholder="Search..."
+                aria-label="Topbar Search"
+                className="w-full h-[40px] rounded-[10px] border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
+              />
+            </form>
+
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200">
+              <span className="w-6 h-6 rounded-full bg-blue-700 text-white text-xs font-bold flex items-center justify-center">
+                A
+              </span>
+              <span className="hidden sm:inline text-xs font-semibold text-slate-700">
+                Admin
+              </span>
+            </div>
           </div>
         </header>
 
         <main className="flex-1 p-4 md:p-6">
           <div className="max-w-[1280px] mx-auto">
-            {activeTab === 'enquiries' ? (
-              <EnquiryList hideHeader />
+            {activeTab === 'dashboard' ? (
+              <Dashboard onNavigate={handleSelectTab} />
+            ) : activeTab === 'enquiries' ? (
+              <EnquiryList hideHeader externalSearch={topbarSearch} />
             ) : activeTab === 'fees' ? (
               <FeeStructure />
             ) : activeTab === 'fee-collect' ? (

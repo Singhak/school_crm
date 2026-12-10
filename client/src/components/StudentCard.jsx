@@ -17,7 +17,7 @@ export default function StudentCard({ student, onSelect }) {
 
   return (
     <article
-      className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-3 cursor-pointer hover:border-blue-700 transition-colors"
+      className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-200 transition-all duration-200 p-5 flex flex-col justify-between gap-3 cursor-pointer"
       data-testid="student-card"
       role="button"
       tabIndex={0}
