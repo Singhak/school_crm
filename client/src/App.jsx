@@ -10,6 +10,7 @@ import FeeDueList from './pages/FeeDueList';
 import FeeLedger from './pages/FeeLedger';
 import FeeReport from './pages/FeeReport';
 import AttendanceMark from './pages/AttendanceMark';
+import AttendanceReport from './pages/AttendanceReport';
 import {
   BarChartIcon,
   BellIcon,
@@ -28,6 +29,12 @@ const NAV_ITEMS = [
   { id: 'enquiries', label: 'Enquiry List', title: 'Enquiry List', Icon: ClipboardListIcon },
   { id: 'students', label: 'Student List', title: 'Student List', Icon: UsersIcon },
   { id: 'attendance', label: 'Attendance', title: 'Mark Daily Attendance', Icon: CalendarIcon },
+  {
+    id: 'attendance-report',
+    label: 'Attendance Report',
+    title: 'Attendance Report',
+    Icon: BarChartIcon,
+  },
   { id: 'fees', label: 'Fee Structure', title: 'Fee Structure', Icon: LayersIcon },
   { id: 'fee-collect', label: 'Fee Collect', title: 'Fee Collect', Icon: WalletIcon },
   { id: 'fee-ledger', label: 'Fee Ledger', title: 'Fee Ledger', Icon: ClipboardListIcon },
@@ -169,6 +176,8 @@ export default function App() {
               <EnquiryList hideHeader externalSearch={topbarSearch} />
             ) : activeTab === 'attendance' ? (
               <AttendanceMark />
+            ) : activeTab === 'attendance-report' ? (
+              <AttendanceReport />
             ) : activeTab === 'fees' ? (
               <FeeStructure />
             ) : activeTab === 'fee-collect' ? (

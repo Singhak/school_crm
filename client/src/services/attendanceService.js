@@ -75,3 +75,64 @@ export async function markAttendance({ className, date, records }) {
   });
   return parseResponse(res);
 }
+
+function buildReportQuery({ className = '', month = '', from = '', to = '', studentId = '', date = '' } = {}) {
+  const params = new URLSearchParams();
+  if (className && className.trim()) params.set('class', className.trim());
+  if (month && month.trim()) params.set('month', month.trim());
+  if (from && from.trim()) params.set('from', from.trim());
+  if (to && to.trim()) params.set('to', to.trim());
+  if (studentId && studentId.trim()) params.set('studentId', studentId.trim());
+  if (date && date.trim()) params.set('date', date.trim());
+  return params.toString();
+}
+
+export async function getReportSummary({ className = '', month = '', from = '', to = '' } = {}) {
+  const query = buildReportQuery({ className, month, from, to });
+  const url = query ? `${ATTENDANCE_API}/report/summary?${query}` : `${ATTENDANCE_API}/report/summary`;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getStudentWise({
+  studentId = '',
+  className = '',
+  month = '',
+  from = '',
+  to = '',
+} = {}) {
+  const query = buildReportQuery({ studentId, className, month, from, to });
+  const url = query
+    ? `${ATTENDANCE_API}/report/student-wise?${query}`
+    : `${ATTENDANCE_API}/report/student-wise`;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getClassWise({ className = '', month = '', from = '', to = '' } = {}) {
+  const query = buildReportQuery({ className, month, from, to });
+  const url = query
+    ? `${ATTENDANCE_API}/report/class-wise?${query}`
+    : `${ATTENDANCE_API}/report/class-wise`;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getDailyReport({ date = '', className = '' } = {}) {
+  const query = buildReportQuery({ date, className });
+  const url = query ? `${ATTENDANCE_API}/report/daily?${query}` : `${ATTENDANCE_API}/report/daily`;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
