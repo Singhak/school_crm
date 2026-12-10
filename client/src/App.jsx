@@ -9,9 +9,11 @@ import FeeCollect from './pages/FeeCollect';
 import FeeDueList from './pages/FeeDueList';
 import FeeLedger from './pages/FeeLedger';
 import FeeReport from './pages/FeeReport';
+import AttendanceMark from './pages/AttendanceMark';
 import {
   BarChartIcon,
   BellIcon,
+  CalendarIcon,
   ClipboardListIcon,
   HomeIcon,
   LayersIcon,
@@ -25,6 +27,7 @@ const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', Icon: HomeIcon },
   { id: 'enquiries', label: 'Enquiry List', title: 'Enquiry List', Icon: ClipboardListIcon },
   { id: 'students', label: 'Student List', title: 'Student List', Icon: UsersIcon },
+  { id: 'attendance', label: 'Attendance', title: 'Mark Daily Attendance', Icon: CalendarIcon },
   { id: 'fees', label: 'Fee Structure', title: 'Fee Structure', Icon: LayersIcon },
   { id: 'fee-collect', label: 'Fee Collect', title: 'Fee Collect', Icon: WalletIcon },
   { id: 'fee-ledger', label: 'Fee Ledger', title: 'Fee Ledger', Icon: ClipboardListIcon },
@@ -164,6 +167,8 @@ export default function App() {
               <Dashboard onNavigate={handleSelectTab} />
             ) : activeTab === 'enquiries' ? (
               <EnquiryList hideHeader externalSearch={topbarSearch} />
+            ) : activeTab === 'attendance' ? (
+              <AttendanceMark />
             ) : activeTab === 'fees' ? (
               <FeeStructure />
             ) : activeTab === 'fee-collect' ? (
