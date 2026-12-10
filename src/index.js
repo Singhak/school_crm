@@ -5,6 +5,8 @@ const cors = require('cors');
 require('dotenv').config();
 const connectDB = require('./config/db');
 const enquiryRoutes = require('./features/enquiry/enquiry-routes');
+const admissionRoutes = require('./features/admission/admission-routes');
+const studentRoutes = require('./features/student/student-routes');
 
 const app = express();
 app.use(cors());
@@ -16,6 +18,8 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/enquiries', enquiryRoutes);
+app.use('/api/admissions', admissionRoutes);
+app.use('/api/students', studentRoutes);
 
 const PORT = process.env.PORT || 5000;
 if (require.main === module) {
