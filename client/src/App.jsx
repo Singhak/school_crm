@@ -18,6 +18,7 @@ import TeacherList from './pages/TeacherList';
 import TeacherProfile from './pages/TeacherProfile';
 import TeacherAssign from './pages/TeacherAssign';
 import Timetable from './pages/Timetable';
+import TeacherLeave from './pages/TeacherLeave';
 import {
   BarChartIcon,
   BellIcon,
@@ -38,6 +39,7 @@ const NAV_ITEMS = [
   { id: 'teachers', label: 'Teacher List', title: 'Teacher Management', Icon: UsersIcon },
   { id: 'teacher-assign', label: 'Class Assign', title: 'Class-Subject Assign', Icon: LayersIcon },
   { id: 'timetable', label: 'Timetable', title: 'Weekly Timetable', Icon: CalendarIcon },
+  { id: 'teacher-leave', label: 'Teacher Leave', title: 'Teacher Leave & Approval', Icon: ClipboardListIcon },
   { id: 'attendance', label: 'Attendance', title: 'Mark Daily Attendance', Icon: CalendarIcon },
   {
     id: 'attendance-report',
@@ -230,6 +232,8 @@ export default function App() {
               <TeacherAssign onOpenTimetable={() => handleSelectTab('timetable')} />
             ) : activeTab === 'timetable' ? (
               <Timetable onGoToAssign={() => handleSelectTab('teacher-assign')} />
+            ) : activeTab === 'teacher-leave' ? (
+              <TeacherLeave />
             ) : activeTab === 'teachers' ? (
               selectedTeacherId ? (
                 <TeacherProfile

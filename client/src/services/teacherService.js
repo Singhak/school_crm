@@ -127,3 +127,45 @@ export async function deleteAssign(id) {
   });
   return parseResponse(res);
 }
+
+export async function applyTeacherLeave(payload) {
+  const res = await safeFetch(`${TEACHERS_API}/leave`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function getTeacherLeaves({ teacherId = '', status = '' } = {}) {
+  const params = new URLSearchParams();
+  if (teacherId && teacherId.trim()) params.set('teacherId', teacherId.trim());
+  if (status && status.trim()) params.set('status', status.trim());
+
+  const query = params.toString();
+  const url = query ? `${TEACHERS_API}/leave?${query}` : `${TEACHERS_API}/leave`;
+
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function approveTeacherLeave(id, payload = {}) {
+  const res = await safeFetch(`${TEACHERS_API}/leave/${encodeURIComponent(id)}/approve`, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function rejectTeacherLeave(id, payload) {
+  const res = await safeFetch(`${TEACHERS_API}/leave/${encodeURIComponent(id)}/reject`, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
