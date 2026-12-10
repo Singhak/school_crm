@@ -131,3 +131,53 @@ export async function getDueFees({ className = '', minDue = '', search = '' } = 
   });
   return parseResponse(res);
 }
+
+function buildDateRangeQuery({ from = '', to = '' } = {}) {
+  const params = new URLSearchParams();
+  if (from && String(from).trim()) {
+    params.set('from', String(from).trim());
+  }
+  if (to && String(to).trim()) {
+    params.set('to', String(to).trim());
+  }
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
+export async function getFeeReportSummary({ from = '', to = '' } = {}) {
+  const res = await fetch(`${API_BASE}/fees/report/summary${buildDateRangeQuery({ from, to })}`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getDailyFeeReport(date = '') {
+  const params = new URLSearchParams();
+  if (date && String(date).trim()) {
+    params.set('date', String(date).trim());
+  }
+  const query = params.toString();
+  const url = query ? `${API_BASE}/fees/report/daily?${query}` : `${API_BASE}/fees/report/daily`;
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getClassWiseFeeReport({ from = '', to = '' } = {}) {
+  const res = await fetch(`${API_BASE}/fees/report/class-wise${buildDateRangeQuery({ from, to })}`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getModeWiseFeeReport({ from = '', to = '' } = {}) {
+  const res = await fetch(`${API_BASE}/fees/report/mode-wise${buildDateRangeQuery({ from, to })}`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}

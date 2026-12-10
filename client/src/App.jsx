@@ -6,6 +6,7 @@ import StudentList from './pages/StudentList';
 import FeeStructure from './pages/FeeStructure';
 import FeeCollect from './pages/FeeCollect';
 import FeeDueList from './pages/FeeDueList';
+import FeeReport from './pages/FeeReport';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('enquiries');
@@ -85,6 +86,17 @@ export default function App() {
             >
               Due List
             </button>
+            <button
+              type="button"
+              className={`h-[44px] px-4 rounded-lg text-sm font-semibold cursor-pointer transition-colors ${
+                activeTab === 'fee-report'
+                  ? 'bg-blue-700 hover:bg-blue-800 text-white'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+              }`}
+              onClick={() => setActiveTab('fee-report')}
+            >
+              Fee Report
+            </button>
           </nav>
         </div>
       </header>
@@ -98,6 +110,8 @@ export default function App() {
           <FeeCollect />
         ) : activeTab === 'fee-due' ? (
           <FeeDueList />
+        ) : activeTab === 'fee-report' ? (
+          <FeeReport />
         ) : editingStudent ? (
           <StudentEdit
             student={editingStudent}
