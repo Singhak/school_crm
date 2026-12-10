@@ -14,6 +14,11 @@ import AttendanceReport from './pages/AttendanceReport';
 import AbsentList from './pages/AbsentList';
 import LeaveList from './pages/LeaveList';
 import AttendanceLedger from './pages/AttendanceLedger';
+import TeacherList from './pages/TeacherList';
+import TeacherProfile from './pages/TeacherProfile';
+import TeacherAssign from './pages/TeacherAssign';
+import TeacherAttendance from './pages/TeacherAttendance';
+import Timetable from './pages/Timetable';
 import {
   BarChartIcon,
   BellIcon,
@@ -31,6 +36,15 @@ const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', Icon: HomeIcon },
   { id: 'enquiries', label: 'Enquiry List', title: 'Enquiry List', Icon: ClipboardListIcon },
   { id: 'students', label: 'Student List', title: 'Student List', Icon: UsersIcon },
+  { id: 'teachers', label: 'Teacher List', title: 'Teacher Management', Icon: UsersIcon },
+  {
+    id: 'teacher-attendance',
+    label: 'Teacher Attendance',
+    title: 'Teacher Attendance',
+    Icon: CalendarIcon,
+  },
+  { id: 'teacher-assign', label: 'Class Assign', title: 'Class-Subject Assign', Icon: LayersIcon },
+  { id: 'timetable', label: 'Timetable', title: 'Weekly Timetable', Icon: CalendarIcon },
   { id: 'attendance', label: 'Attendance', title: 'Mark Daily Attendance', Icon: CalendarIcon },
   {
     id: 'attendance-report',
@@ -67,6 +81,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('enquiries');
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [editingStudent, setEditingStudent] = useState(null);
+  const [selectedTeacherId, setSelectedTeacherId] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [topbarSearch, setTopbarSearch] = useState('');
 
@@ -78,6 +93,9 @@ export default function App() {
     if (tabId === 'students') {
       setSelectedStudentId(null);
       setEditingStudent(null);
+    }
+    if (tabId === 'teachers') {
+      setSelectedTeacherId(null);
     }
   }
 
@@ -215,6 +233,23 @@ export default function App() {
               <FeeDueList />
             ) : activeTab === 'fee-report' ? (
               <FeeReport />
+            ) : activeTab === 'teacher-assign' ? (
+              <TeacherAssign onOpenTimetable={() => handleSelectTab('timetable')} />
+            ) : activeTab === 'teacher-attendance' ? (
+              <TeacherAttendance />
+            ) : activeTab === 'timetable' ? (
+              <Timetable onGoToAssign={() => handleSelectTab('teacher-assign')} />
+            ) : activeTab === 'teachers' ? (
+              selectedTeacherId ? (
+                <TeacherProfile
+                  teacherId={selectedTeacherId}
+                  onBack={() => setSelectedTeacherId(null)}
+                />
+              ) : (
+                <TeacherList
+                  onSelectTeacher={(teacher) => setSelectedTeacherId(teacher._id || teacher.id)}
+                />
+              )
             ) : editingStudent ? (
               <StudentEdit
                 student={editingStudent}
