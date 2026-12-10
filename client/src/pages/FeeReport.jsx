@@ -1,6 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ReportCard from '../components/ReportCard';
 import {
+  AlertCircleIcon,
+  CalendarIcon,
+  CheckCircleIcon,
+  RefreshIcon,
+  UsersIcon,
+  WalletIcon,
+} from '../components/Icons';
+import {
   getClassWiseFeeReport,
   getDailyFeeReport,
   getFeeReportSummary,
@@ -8,7 +16,7 @@ import {
 } from '../services/feeService';
 
 const INPUT_CLASS =
-  'w-full h-[44px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
+  'w-full h-[44px] rounded-[10px] border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
 
 const LABEL_CLASS = 'block text-sm font-medium text-slate-700 mb-1';
 
@@ -103,7 +111,7 @@ export default function FeeReport() {
         }
       );
     } catch (err) {
-      setLoadError(err.message || 'Fee report lane me error aaya');
+      setLoadError(err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo');
     } finally {
       setLoading(false);
     }
@@ -135,7 +143,7 @@ export default function FeeReport() {
   return (
     <section className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-slate-900">Fee Collection Report</h2>
+        <h2 className="text-xl font-bold text-slate-900">Fee Collection Report</h2>
         <p className="text-sm text-slate-500 mt-1">
           Total collection, due summary, class-wise aur payment mode-wise report
         </p>
@@ -143,33 +151,43 @@ export default function FeeReport() {
 
       <form
         onSubmit={handleApplyFilter}
-        className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 md:p-6 space-y-4"
+        className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label htmlFor="report-from-date" className={LABEL_CLASS}>
               From Date
             </label>
-            <input
-              id="report-from-date"
-              type="date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className={INPUT_CLASS}
-            />
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                <CalendarIcon className="w-[18px] h-[18px]" />
+              </span>
+              <input
+                id="report-from-date"
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
           </div>
 
           <div>
             <label htmlFor="report-to-date" className={LABEL_CLASS}>
               To Date
             </label>
-            <input
-              id="report-to-date"
-              type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className={INPUT_CLASS}
-            />
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                <CalendarIcon className="w-[18px] h-[18px]" />
+              </span>
+              <input
+                id="report-to-date"
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
           </div>
         </div>
 
@@ -179,17 +197,11 @@ export default function FeeReport() {
           </p>
         ) : null}
 
-        {loadError ? (
-          <p className="text-xs font-medium text-red-600" role="alert">
-            {loadError}
-          </p>
-        ) : null}
-
         <div className="flex flex-col sm:flex-row gap-3">
           <button
             type="submit"
             disabled={loading}
-            className="w-full sm:w-auto h-[44px] px-5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-full sm:w-auto h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {loading ? 'Load ho raha hai...' : 'Report Dekho'}
           </button>
@@ -197,20 +209,46 @@ export default function FeeReport() {
             type="button"
             disabled={loading}
             onClick={handleResetFilter}
-            className="w-full sm:w-auto h-[44px] px-5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-semibold cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto h-[44px] px-5 rounded-[10px] text-slate-600 hover:bg-slate-50 text-sm font-semibold cursor-pointer disabled:opacity-50"
           >
             Reset Filter
           </button>
         </div>
       </form>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {loadError ? (
+        <div
+          className="bg-red-50 rounded-2xl border border-red-200 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+          role="alert"
+        >
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+              <AlertCircleIcon className="w-[18px] h-[18px]" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-red-600">{loadError}</p>
+              <p className="text-xs text-slate-500 mt-0.5">Server chal raha hai? Check karo</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => loadReports({ from: fromDate, to: toDate, date: dailyDate })}
+            className="h-[44px] px-4 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+          >
+            <RefreshIcon className="w-[18px] h-[18px]" />
+            <span>Retry</span>
+          </button>
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         <ReportCard
           title="Total Collection"
           value={formatCurrency(summary.totalCollection)}
           subtitle={`${summary.paymentCount || 0} payments received`}
           badge="Collected"
           tone="primary"
+          Icon={WalletIcon}
         />
         <ReportCard
           title="Total Due"
@@ -218,6 +256,7 @@ export default function FeeReport() {
           subtitle={`Total Students: ${summary.totalStudents || 0}`}
           badge="Pending"
           tone="amber"
+          Icon={UsersIcon}
         />
         <ReportCard
           title="Paid Students"
@@ -225,6 +264,7 @@ export default function FeeReport() {
           subtitle="Full fee jama ho chuki hai"
           badge="Paid"
           tone="green"
+          Icon={CheckCircleIcon}
         />
         <ReportCard
           title="Due Students"
@@ -232,12 +272,13 @@ export default function FeeReport() {
           subtitle="Fee abhi baki hai"
           badge="Due"
           tone="red"
+          Icon={AlertCircleIcon}
         />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
             <h3 className="text-lg font-semibold text-slate-900">Class-wise Collection</h3>
             <span className="text-xs font-medium text-slate-500">
               {classWise.length} classes
@@ -281,8 +322,8 @@ export default function FeeReport() {
           )}
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
             <h3 className="text-lg font-semibold text-slate-900">Mode-wise Collection</h3>
             <span className="text-xs font-medium text-slate-500">Cash / UPI / Card</span>
           </div>
@@ -321,8 +362,8 @@ export default function FeeReport() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <h3 className="text-lg font-semibold text-slate-900">Aaj ki Collection</h3>
             <p className="text-xs text-slate-500">
@@ -334,17 +375,22 @@ export default function FeeReport() {
             <label htmlFor="report-daily-date" className="text-sm font-medium text-slate-700">
               Date:
             </label>
-            <input
-              id="report-daily-date"
-              type="date"
-              value={dailyDate}
-              onChange={(e) => {
-                const next = e.target.value;
-                setDailyDate(next);
-                loadReports({ from: fromDate, to: toDate, date: next });
-              }}
-              className="h-[44px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
-            />
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                <CalendarIcon className="w-[18px] h-[18px]" />
+              </span>
+              <input
+                id="report-daily-date"
+                type="date"
+                value={dailyDate}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setDailyDate(next);
+                  loadReports({ from: fromDate, to: toDate, date: next });
+                }}
+                className="h-[44px] rounded-[10px] border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
+              />
+            </div>
           </div>
         </div>
 

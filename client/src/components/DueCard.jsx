@@ -1,4 +1,5 @@
 import React from 'react';
+import { BellIcon, CheckCircleIcon } from './Icons';
 
 function formatCurrency(amount) {
   const num = Number(amount);
@@ -25,11 +26,12 @@ export default function DueCard({
   errorMessage = '',
 }) {
   const studentId = item.studentId || item._id;
-  const isDisabled = isSending || Boolean(item.remindedToday) || Boolean(successMessage);
+  const isReminded = Boolean(item.remindedToday) || Boolean(successMessage);
+  const isDisabled = isSending || isReminded;
 
   return (
     <article
-      className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-4"
+      className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-200 transition-all duration-200 p-5 flex flex-col justify-between gap-4"
       data-testid="due-card"
     >
       <div className="flex items-start justify-between gap-3">
@@ -43,12 +45,12 @@ export default function DueCard({
           <p className="text-sm text-slate-500 mt-0.5">Mobile: {item.mobile || '-'}</p>
         </div>
 
-        <span className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 whitespace-nowrap">
+        <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 whitespace-nowrap">
           Due: {formatCurrency(item.dueAmount)}
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 rounded-lg bg-slate-50 border border-slate-200 p-3 text-sm">
+      <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 border border-slate-200 p-3 text-sm">
         <div>
           <p className="text-xs text-slate-500">Total Fee</p>
           <p className="font-semibold text-slate-900">{formatCurrency(item.totalFee)}</p>
@@ -63,22 +65,30 @@ export default function DueCard({
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1 border-t border-slate-100">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-slate-100">
         <p className="text-xs text-slate-500">
-          Last Reminder: <span className="font-medium text-slate-700">{formatDate(item.lastReminderDate)}</span>
+          Last Reminder:{' '}
+          <span className="font-medium text-slate-700">{formatDate(item.lastReminderDate)}</span>
         </p>
 
         <button
           type="button"
           disabled={isDisabled}
           onClick={() => onSendReminder && onSendReminder(studentId)}
-          className="w-full sm:w-auto h-[44px] px-4 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="w-full sm:w-auto h-[44px] px-4 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
-          {isSending
-            ? 'Bhej rahe hain...'
-            : item.remindedToday || successMessage
-              ? 'Reminder Sent'
-              : 'Reminder Bhejo'}
+          {isReminded ? (
+            <CheckCircleIcon className="w-[18px] h-[18px]" />
+          ) : (
+            <BellIcon className="w-[18px] h-[18px]" />
+          )}
+          <span>
+            {isSending
+              ? 'Bhej rahe hain...'
+              : isReminded
+                ? 'Reminder bhej diya'
+                : 'Reminder Bhejo'}
+          </span>
         </button>
       </div>
 

@@ -12,6 +12,14 @@ function getAuthHeaders() {
   return headers;
 }
 
+async function safeFetch(url, options) {
+  try {
+    return await safeFetch(url, options);
+  } catch {
+    throw new Error('Server se connect nahi ho pa raha. Server chal raha hai? Check karo');
+  }
+}
+
 async function parseResponse(res) {
   const json = await res.json().catch(() => null);
   if (!res.ok || (json && json.success === false)) {
@@ -28,7 +36,7 @@ async function parseResponse(res) {
 }
 
 export async function sendFeeReminder(studentId, payload = {}) {
-  const res = await fetch(`${API_BASE}/fees/reminder/${encodeURIComponent(studentId)}`, {
+  const res = await safeFetch(`${API_BASE}/fees/reminder/${encodeURIComponent(studentId)}`, {
     method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
@@ -37,7 +45,7 @@ export async function sendFeeReminder(studentId, payload = {}) {
 }
 
 export async function sendBulkFeeReminder(payload = {}) {
-  const res = await fetch(`${API_BASE}/fees/reminder/bulk`, {
+  const res = await safeFetch(`${API_BASE}/fees/reminder/bulk`, {
     method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
@@ -54,7 +62,7 @@ export async function getReminderHistory(studentId = '') {
   const url = query
     ? `${API_BASE}/fees/reminder/history?${query}`
     : `${API_BASE}/fees/reminder/history`;
-  const res = await fetch(url, {
+  const res = await safeFetch(url, {
     method: 'GET',
     headers: getAuthHeaders(),
   });

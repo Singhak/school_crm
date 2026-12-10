@@ -12,6 +12,14 @@ function getAuthHeaders() {
   return headers;
 }
 
+async function safeFetch(url, options) {
+  try {
+    return await safeFetch(url, options);
+  } catch {
+    throw new Error('Server se connect nahi ho pa raha. Server chal raha hai? Check karo');
+  }
+}
+
 async function parseResponse(res) {
   const json = await res.json().catch(() => null);
   if (!res.ok || (json && json.success === false)) {
@@ -28,7 +36,7 @@ async function parseResponse(res) {
 }
 
 export async function createFeeStructure(payload) {
-  const res = await fetch(FEE_STRUCTURE_API, {
+  const res = await safeFetch(FEE_STRUCTURE_API, {
     method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
@@ -47,7 +55,7 @@ export async function getFeeStructures({ className = '', academicYear = '' } = {
   const query = params.toString();
   const url = query ? `${FEE_STRUCTURE_API}?${query}` : FEE_STRUCTURE_API;
 
-  const res = await fetch(url, {
+  const res = await safeFetch(url, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -55,7 +63,7 @@ export async function getFeeStructures({ className = '', academicYear = '' } = {
 }
 
 export async function getFeeStructureById(id) {
-  const res = await fetch(`${FEE_STRUCTURE_API}/${encodeURIComponent(id)}`, {
+  const res = await safeFetch(`${FEE_STRUCTURE_API}/${encodeURIComponent(id)}`, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -63,7 +71,7 @@ export async function getFeeStructureById(id) {
 }
 
 export async function updateFeeStructure(id, payload) {
-  const res = await fetch(`${FEE_STRUCTURE_API}/${encodeURIComponent(id)}`, {
+  const res = await safeFetch(`${FEE_STRUCTURE_API}/${encodeURIComponent(id)}`, {
     method: 'PUT',
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
@@ -74,7 +82,7 @@ export async function updateFeeStructure(id, payload) {
 const API_BASE = API_ORIGIN.replace(/\/$/, '');
 
 export async function getStudentFees(studentId) {
-  const res = await fetch(`${API_BASE}/students/${encodeURIComponent(studentId)}/fees`, {
+  const res = await safeFetch(`${API_BASE}/students/${encodeURIComponent(studentId)}/fees`, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -82,7 +90,7 @@ export async function getStudentFees(studentId) {
 }
 
 export async function collectFee(payload) {
-  const res = await fetch(`${API_BASE}/fees/collect`, {
+  const res = await safeFetch(`${API_BASE}/fees/collect`, {
     method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
@@ -91,7 +99,7 @@ export async function collectFee(payload) {
 }
 
 export async function getReceiptById(id) {
-  const res = await fetch(`${API_BASE}/fees/receipt/${encodeURIComponent(id)}`, {
+  const res = await safeFetch(`${API_BASE}/fees/receipt/${encodeURIComponent(id)}`, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -105,7 +113,7 @@ export async function getFeePayments(studentId = '') {
   }
   const query = params.toString();
   const url = query ? `${API_BASE}/fees/payments?${query}` : `${API_BASE}/fees/payments`;
-  const res = await fetch(url, {
+  const res = await safeFetch(url, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -125,7 +133,7 @@ export async function getDueFees({ className = '', minDue = '', search = '' } = 
   }
   const query = params.toString();
   const url = query ? `${API_BASE}/fees/due?${query}` : `${API_BASE}/fees/due`;
-  const res = await fetch(url, {
+  const res = await safeFetch(url, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -145,7 +153,7 @@ function buildDateRangeQuery({ from = '', to = '' } = {}) {
 }
 
 export async function getFeeReportSummary({ from = '', to = '' } = {}) {
-  const res = await fetch(`${API_BASE}/fees/report/summary${buildDateRangeQuery({ from, to })}`, {
+  const res = await safeFetch(`${API_BASE}/fees/report/summary${buildDateRangeQuery({ from, to })}`, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -159,7 +167,7 @@ export async function getDailyFeeReport(date = '') {
   }
   const query = params.toString();
   const url = query ? `${API_BASE}/fees/report/daily?${query}` : `${API_BASE}/fees/report/daily`;
-  const res = await fetch(url, {
+  const res = await safeFetch(url, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -167,7 +175,7 @@ export async function getDailyFeeReport(date = '') {
 }
 
 export async function getClassWiseFeeReport({ from = '', to = '' } = {}) {
-  const res = await fetch(`${API_BASE}/fees/report/class-wise${buildDateRangeQuery({ from, to })}`, {
+  const res = await safeFetch(`${API_BASE}/fees/report/class-wise${buildDateRangeQuery({ from, to })}`, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -175,7 +183,7 @@ export async function getClassWiseFeeReport({ from = '', to = '' } = {}) {
 }
 
 export async function getModeWiseFeeReport({ from = '', to = '' } = {}) {
-  const res = await fetch(`${API_BASE}/fees/report/mode-wise${buildDateRangeQuery({ from, to })}`, {
+  const res = await safeFetch(`${API_BASE}/fees/report/mode-wise${buildDateRangeQuery({ from, to })}`, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
