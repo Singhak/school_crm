@@ -21,10 +21,42 @@ function createInMemoryEnquiryModel(store) {
       store.push(saved);
       return saved;
     },
+    async findById(id) {
+      return store.find((item) => String(item._id) === String(id)) || null;
+    },
+    async findByIdAndUpdate(id, update) {
+      const idx = store.findIndex((item) => String(item._id) === String(id));
+      if (idx === -1) return null;
+      const patch = update && update.$set ? update.$set : update;
+      store[idx] = {
+        ...store[idx],
+        ...patch,
+        updated_at: new Date(),
+      };
+      return store[idx];
+    },
     find(filter = {}) {
       let results = store.slice();
       if (filter.status) {
-        results = results.filter((item) => item.status === filter.status);
+        if (typeof filter.status === 'string') {
+          results = results.filter((item) => item.status === filter.status);
+        } else if (Array.isArray(filter.status.$in)) {
+          results = results.filter((item) => filter.status.$in.includes(item.status));
+        } else if (Array.isArray(filter.status.$nin)) {
+          results = results.filter((item) => !filter.status.$nin.includes(item.status));
+        }
+      }
+      if (filter.followup_date) {
+        results = results.filter((item) => {
+          const val = item.followup_date ? new Date(item.followup_date) : null;
+          if (filter.followup_date.$ne === null && val === null) return false;
+          if (!val) return false;
+          if (filter.followup_date.$gte && val < filter.followup_date.$gte) return false;
+          if (filter.followup_date.$lte && val > filter.followup_date.$lte) return false;
+          if (filter.followup_date.$lt && !(val < filter.followup_date.$lt)) return false;
+          if (filter.followup_date.$gt && !(val > filter.followup_date.$gt)) return false;
+          return true;
+        });
       }
       if (Array.isArray(filter.$or)) {
         results = results.filter((item) =>
@@ -204,5 +236,137 @@ test('Enquiry API + Golden Test 4 (Sahi Enquiry)', async (t) => {
     for (const idAttr of expectedIds) {
       assert.ok(uiRes.text.includes(idAttr), `Missing ${idAttr} in UI`);
     }
+  });
+});
+
+test('STORY-102 Follow-up + List API + Golden Tests', async (t) => {
+  const { app, enquiryStore, auditStore } = createTestServer();
+  const server = app.listen(0);
+  t.after(() => server.close());
+
+  const adminToken = jwt.sign({ id: 'u1', role: 'admin' }, JWT_SECRET);
+
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const todayStr = `${yyyy}-${mm}-${dd}`;
+
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+
+  // Seed enquiries directly for today, yesterday (overdue), and tomorrow
+  enquiryStore.push(
+    {
+      _id: '101',
+      student_name: 'Aaj Student',
+      class_seeking: 'Class 4',
+      parent_name: 'Rajesh',
+      mobile: '9876543211',
+      source: 'Walk-in',
+      status: 'new',
+      followup_date: new Date(`${todayStr}T00:00:00.000Z`),
+      created_at: new Date(),
+      updated_at: new Date(),
+    },
+    {
+      _id: '102',
+      student_name: 'Kal Overdue Student',
+      class_seeking: 'Class 6',
+      parent_name: 'Mahesh',
+      mobile: '9876543212',
+      source: 'Phone',
+      status: 'followup',
+      followup_date: new Date(`${yesterdayStr}T00:00:00.000Z`),
+      created_at: new Date(),
+      updated_at: new Date(),
+    },
+    {
+      _id: '103',
+      student_name: 'Kal Upcoming Student',
+      class_seeking: 'Class 2',
+      parent_name: 'Suresh',
+      mobile: '9876543213',
+      source: 'Website',
+      status: 'new',
+      followup_date: new Date(`${tomorrowStr}T00:00:00.000Z`),
+      created_at: new Date(),
+      updated_at: new Date(),
+    }
+  );
+
+  await t.test('Golden Test 1: Today List returns only today enquiry', async () => {
+    const res = await request(server, 'GET', '/api/enquiries?followup=today', {
+      token: adminToken,
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.length, 1);
+    assert.equal(res.body.data[0].student_name, 'Aaj Student');
+  });
+
+  await t.test('Golden Test 4: Overdue filter returns past unclosed enquiry', async () => {
+    const res = await request(server, 'GET', '/api/enquiries?followup=overdue', {
+      token: adminToken,
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.length, 1);
+    assert.equal(res.body.data[0].student_name, 'Kal Overdue Student');
+  });
+
+  await t.test('GET /api/enquiries/:id returns single enquiry and 404 when missing', async () => {
+    const res = await request(server, 'GET', '/api/enquiries/101', { token: adminToken });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.student_name, 'Aaj Student');
+
+    const missing = await request(server, 'GET', '/api/enquiries/999', { token: adminToken });
+    assert.equal(missing.status, 404);
+  });
+
+  await t.test('Golden Test 2: PATCH /api/enquiries/:id/followup rejects empty remark', async () => {
+    const res = await request(server, 'PATCH', '/api/enquiries/101/followup', {
+      token: adminToken,
+      body: {
+        followup_remark: '',
+        next_followup_date: tomorrowStr,
+      },
+    });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.success, false);
+    assert.equal(res.body.error.message, 'Follow-up Remark chahiye');
+  });
+
+  await t.test('Golden Test 3: PATCH /api/enquiries/:id/followup rejects lost without reason', async () => {
+    const res = await request(server, 'PATCH', '/api/enquiries/101/followup', {
+      token: adminToken,
+      body: {
+        followup_remark: 'Parent refused',
+        status: 'lost',
+        lost_reason: '',
+      },
+    });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.success, false);
+    assert.equal(res.body.error.message, 'Lost Reason chahiye');
+  });
+
+  await t.test('PATCH /api/enquiries/:id/followup updates remark, date, status, and audit log', async () => {
+    const res = await request(server, 'PATCH', '/api/enquiries/101/followup', {
+      token: adminToken,
+      body: {
+        followup_remark: 'Called parent, visiting tomorrow',
+        next_followup_date: tomorrowStr,
+        status: 'followup',
+      },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.data.followup_remark, 'Called parent, visiting tomorrow');
+    assert.equal(res.body.data.status, 'followup');
+    assert.ok(auditStore.some((a) => a.action === 'enquiry_followup_updated' && a.record_id === '101'));
   });
 });
