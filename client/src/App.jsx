@@ -4,6 +4,7 @@ import StudentDetail from './pages/StudentDetail';
 import StudentEdit from './pages/StudentEdit';
 import StudentList from './pages/StudentList';
 import FeeStructure from './pages/FeeStructure';
+import FeeCollect from './pages/FeeCollect';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('enquiries');
@@ -61,6 +62,17 @@ export default function App() {
             >
               Fee Structure
             </button>
+            <button
+              type="button"
+              className={`h-[44px] px-4 rounded-lg text-sm font-semibold cursor-pointer transition-colors ${
+                activeTab === 'fee-collect'
+                  ? 'bg-blue-700 hover:bg-blue-800 text-white'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+              }`}
+              onClick={() => setActiveTab('fee-collect')}
+            >
+              Fee Collect
+            </button>
           </nav>
         </div>
       </header>
@@ -70,6 +82,8 @@ export default function App() {
           <EnquiryList hideHeader />
         ) : activeTab === 'fees' ? (
           <FeeStructure />
+        ) : activeTab === 'fee-collect' ? (
+          <FeeCollect />
         ) : editingStudent ? (
           <StudentEdit
             student={editingStudent}

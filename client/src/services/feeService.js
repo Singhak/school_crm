@@ -70,3 +70,44 @@ export async function updateFeeStructure(id, payload) {
   });
   return parseResponse(res);
 }
+
+const API_BASE = API_ORIGIN.replace(/\/$/, '');
+
+export async function getStudentFees(studentId) {
+  const res = await fetch(`${API_BASE}/students/${encodeURIComponent(studentId)}/fees`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function collectFee(payload) {
+  const res = await fetch(`${API_BASE}/fees/collect`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function getReceiptById(id) {
+  const res = await fetch(`${API_BASE}/fees/receipt/${encodeURIComponent(id)}`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getFeePayments(studentId = '') {
+  const params = new URLSearchParams();
+  if (studentId && String(studentId).trim()) {
+    params.set('studentId', String(studentId).trim());
+  }
+  const query = params.toString();
+  const url = query ? `${API_BASE}/fees/payments?${query}` : `${API_BASE}/fees/payments`;
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
