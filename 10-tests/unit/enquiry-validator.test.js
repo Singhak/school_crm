@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {
   validateEnquiryInput,
   validateFollowupInput,
-} = require('../../src/features/enquiry/enquiry-validator');
+} = require('../../server/features/enquiry/enquiry-validator');
 
 test('valid enquiry input passes validation', () => {
   const result = validateEnquiryInput({

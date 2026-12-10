@@ -5,7 +5,7 @@ const path = require('node:path');
 const express = require('express');
 const jwt = require('jsonwebtoken');
 
-const { createEnquiryRouter } = require('../../src/features/enquiry/enquiry-routes');
+const { createEnquiryRouter } = require('../../server/features/enquiry/enquiry-routes');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'change-this-in-production';
 
@@ -89,7 +89,6 @@ function createTestServer() {
 
   const app = express();
   app.use(express.json());
-  app.use(express.static(path.join(__dirname, '../../src/public')));
   app.use('/api/enquiries', createEnquiryRouter({ EnquiryModel, AuditLogModel }));
 
   return { app, enquiryStore, auditStore };
@@ -216,26 +215,11 @@ test('Enquiry API + Golden Test 4 (Sahi Enquiry)', async (t) => {
     assert.ok(String(listRes.body.data[0].followup_date).startsWith('2026-12-15'));
   });
 
-  await t.test('UI serves Enquiry Form with all required fields', async () => {
-    const uiRes = await request(server, 'GET', '/');
-    assert.equal(uiRes.status, 200);
-    const expectedIds = [
-      'id="student_name"',
-      'id="dob"',
-      'id="gender"',
-      'id="class_seeking"',
-      'id="parent_name"',
-      'id="mobile"',
-      'id="whatsapp_no"',
-      'id="source"',
-      'id="previous_school"',
-      'id="address"',
-      'id="remark"',
-      'id="followup_date"',
-    ];
-    for (const idAttr of expectedIds) {
-      assert.ok(uiRes.text.includes(idAttr), `Missing ${idAttr} in UI`);
-    }
+  await t.test('React client entry index.html exists with root mount', async () => {
+    const fs = require('node:fs');
+    const html = fs.readFileSync(path.join(__dirname, '../../client/index.html'), 'utf8');
+    assert.ok(html.includes('id="root"'));
+    assert.ok(html.includes('/src/main.jsx'));
   });
 });
 

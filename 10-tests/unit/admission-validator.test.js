@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { validateAdmissionInput } = require('../../src/features/admission/admission-validator');
-const { generateAdmissionNo } = require('../../src/features/admission/admission-controller');
+const { validateAdmissionInput } = require('../../server/features/admission/admission-validator');
+const { generateAdmissionNo } = require('../../server/features/admission/admission-controller');
 
 test('validateAdmissionInput passes with enquiry auto-fill and section', () => {
   const enquiry = {

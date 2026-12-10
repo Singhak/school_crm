@@ -4,8 +4,8 @@ const http = require('node:http');
 const express = require('express');
 const jwt = require('jsonwebtoken');
 
-const { createAdmissionRouter } = require('../../src/features/admission/admission-routes');
-const { createStudentRouter } = require('../../src/features/student/student-routes');
+const { createAdmissionRouter } = require('../../server/features/admission/admission-routes');
+const { createStudentRouter } = require('../../server/features/student/student-routes');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'change-this-in-production';
 

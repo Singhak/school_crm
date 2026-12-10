@@ -22,6 +22,7 @@ function checkDir(dir) {
   }
 }
 
-checkDir('src');
+checkDir('client/src');
+checkDir('server');
 if (failed) { console.log('Guardrail FAIL'); process.exit(1); }
 console.log('Guardrail PASS');

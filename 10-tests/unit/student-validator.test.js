@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {
   validateStudentQuery,
   validateStudentInput,
-} = require('../../src/features/student/student-validator');
+} = require('../../server/features/student/student-validator');
 
 test('validateStudentQuery sanitizes search and filters', () => {
   const res = validateStudentQuery({

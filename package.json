@@ -2,13 +2,14 @@
   "name": "school-crm",
   "version": "1.0.0",
   "description": "School CRM - Web First + PWA - AIDLC",
-  "main": "src/index.js",
+  "main": "server/index.js",
   "scripts": {
-    "dev": "node src/index.js",
-    "dev:ui": "vite",
-    "build:ui": "vite build",
-    "preview:ui": "vite preview",
-    "start": "node src/index.js",
+    "dev": "concurrently --names \"SERVER,CLIENT\" -c \"blue,green\" \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:ui": "npm --prefix client run dev",
+    "build:ui": "npm --prefix client run build",
+    "preview:ui": "npm --prefix client run preview",
+    "start": "npm --prefix server run start",
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "node --test 10-tests/unit/*.test.js",
     "test:integration": "node --test 10-tests/integration/*.test.js",
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
     "nodemon": "^3.0.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.2"
