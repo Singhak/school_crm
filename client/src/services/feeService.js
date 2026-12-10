@@ -111,3 +111,23 @@ export async function getFeePayments(studentId = '') {
   });
   return parseResponse(res);
 }
+
+export async function getDueFees({ className = '', minDue = '', search = '' } = {}) {
+  const params = new URLSearchParams();
+  if (className && String(className).trim()) {
+    params.set('class', String(className).trim());
+  }
+  if (minDue !== '' && minDue !== null && minDue !== undefined) {
+    params.set('minDue', String(minDue).trim());
+  }
+  if (search && String(search).trim()) {
+    params.set('search', String(search).trim());
+  }
+  const query = params.toString();
+  const url = query ? `${API_BASE}/fees/due?${query}` : `${API_BASE}/fees/due`;
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
