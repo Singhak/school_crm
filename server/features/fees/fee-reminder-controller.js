@@ -19,7 +19,8 @@ function getTodayRange(now = new Date()) {
 
 function buildDefaultReminderMessage(student, dueAmount) {
   const parentOrStudent = student.parent_name || student.student_name;
-  return `Namaste ${parentOrStudent}, ${student.student_name} (${student.class_name}) ki Rs.${dueAmount} school fee due hai. Kripya jald jama karein.`;
+  const schoolName = process.env.SCHOOL_NAME || 'School CRM Academy';
+  return `Namaste, ${parentOrStudent} ji,\n${student.student_name} (Class ${student.class_name}) ki Fee Rs ${dueAmount} due hai.\nKripya jald se jald Fee jama karwayein.\n- ${schoolName}`;
 }
 
 function pickFeeStructureForClass(structures, className) {
@@ -144,9 +145,52 @@ function createFeeReminderController({
       }
 
       const dueList = await computeDueStudents(validation.sanitized);
+
+      // Compute summary stats for V2 Premium stats cards
+      const [allActiveStudents, allStructures, allPayments, todayReminders] = await Promise.all([
+        StudentModel.find({ status: 'active' }),
+        FeeStructureModel.find({}),
+        FeePaymentModel.find({}),
+        (() => {
+          const { startOfDay, endOfDay } = getTodayRange();
+          return FeeReminderModel.find({
+            status: 'Sent',
+            sentAt: { $gte: startOfDay, $lte: endOfDay },
+          });
+        })(),
+      ]);
+
+      const paidByStudentAll = new Map();
+      for (const p of allPayments || []) {
+        const k = String(p.studentId);
+        paidByStudentAll.set(k, roundCurrency((paidByStudentAll.get(k) || 0) + (Number(p.amountPaid) || 0)));
+      }
+
+      let totalDueAll = 0;
+      let dueStudentsCount = 0;
+      let paidStudentsCount = 0;
+      for (const st of allActiveStudents || []) {
+        const fs = pickFeeStructureForClass(allStructures, st.class_name);
+        const totalFee = fs ? roundCurrency(fs.totalAmount) : 0;
+        const paid = paidByStudentAll.get(String(st._id)) || 0;
+        const due = Math.max(0, roundCurrency(totalFee - paid));
+        totalDueAll = roundCurrency(totalDueAll + due);
+        if (due > 0) {
+          dueStudentsCount += 1;
+        } else if (totalFee > 0 || paid > 0) {
+          paidStudentsCount += 1;
+        }
+      }
+
       return res.status(200).json({
         success: true,
         data: dueList,
+        stats: {
+          totalDue: totalDueAll,
+          dueStudents: dueStudentsCount,
+          paidStudents: paidStudentsCount,
+          reminderSentToday: (todayReminders || []).length,
+        },
       });
     } catch (err) {
       return res.status(500).json({
@@ -201,10 +245,35 @@ function createFeeReminderController({
       if (dueAmount <= 0) {
         return res.status(400).json({
           success: false,
-          message: 'Student par koi fee due nahi hai',
+          message: 'Due 0 hai, Reminder nahi bheja',
           error: {
             code: 'NO_DUE',
-            message: 'Student par koi fee due nahi hai',
+            message: 'Due 0 hai, Reminder nahi bheja',
+          },
+        });
+      }
+
+      const cleanMobile = String(student.mobile || '').trim();
+      if (!/^\d{10}$/.test(cleanMobile)) {
+        const failedMessage = customMessage || buildDefaultReminderMessage(student, dueAmount);
+        const sentBy =
+          (req.user && (req.user.name || req.user.email || req.user.role)) || 'system';
+        await FeeReminderModel.create({
+          studentId: student._id,
+          feeStructureId: feeStructure ? feeStructure._id : null,
+          dueAmount,
+          message: failedMessage,
+          channel,
+          status: 'Failed',
+          sentAt: new Date(),
+          sentBy: String(sentBy),
+        });
+        return res.status(400).json({
+          success: false,
+          message: 'Parent ka Mobile 10 digit ka hona chahiye',
+          error: {
+            code: 'INVALID_MOBILE',
+            message: 'Parent ka Mobile 10 digit ka hona chahiye',
           },
         });
       }
