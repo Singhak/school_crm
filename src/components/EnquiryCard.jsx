@@ -12,6 +12,16 @@ const STATUS_LABELS = {
   not_interested: 'Rejected',
 };
 
+const STATUS_CLASSES = {
+  new: 'bg-blue-100 text-blue-800',
+  followup: 'bg-amber-100 text-amber-800',
+  visited: 'bg-amber-100 text-amber-800',
+  admitted: 'bg-green-100 text-green-800',
+  lost: 'bg-red-100 text-red-800',
+  rejected: 'bg-red-100 text-red-800',
+  not_interested: 'bg-red-100 text-red-800',
+};
+
 function formatDate(value) {
   if (!value) return 'Not set';
   const date = new Date(value);
@@ -37,42 +47,50 @@ export default function EnquiryCard({ enquiry, onFollowupClick }) {
   const overdue = isEnquiryOverdue(enquiry);
   const statusKey = String(enquiry.status || 'new').toLowerCase();
   const statusLabel = STATUS_LABELS[statusKey] || enquiry.status;
+  const badgeClass = STATUS_CLASSES[statusKey] || 'bg-slate-100 text-slate-700';
   const followupDate = enquiry.next_followup_date || enquiry.followup_date;
 
   return (
     <article
-      className={`enquiry-card ${overdue ? 'enquiry-card--overdue' : ''}`}
+      className={`rounded-xl border shadow-sm p-4 flex flex-col justify-between gap-3 ${
+        overdue ? 'border-red-600 bg-red-50' : 'border-slate-200 bg-white'
+      }`}
       data-testid="enquiry-card"
     >
-      <div className="enquiry-card__header">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="enquiry-card__name">{enquiry.student_name}</h3>
-          <p className="enquiry-card__class">Class: {enquiry.class_seeking}</p>
+          <h3 className="text-base font-bold text-slate-900">{enquiry.student_name}</h3>
+          <p className="text-sm text-slate-500 mt-0.5">Class: {enquiry.class_seeking}</p>
         </div>
-        <span className={`status-badge status-badge--${statusKey}`}>
+        <span
+          className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${badgeClass}`}
+        >
           {statusLabel}
         </span>
       </div>
 
-      <div className="enquiry-card__details">
+      <div className="space-y-1 text-sm text-slate-500">
         <p>
-          <strong>Mobile:</strong> {enquiry.mobile}
+          <span className="font-medium text-slate-700">Mobile:</span> {enquiry.mobile}
         </p>
-        <p className={overdue ? 'text-overdue' : ''}>
-          <strong>Follow-up Date:</strong> {formatDate(followupDate)}
+        <p className={overdue ? 'text-red-600 font-semibold' : ''}>
+          <span className={overdue ? 'font-semibold' : 'font-medium text-slate-700'}>
+            Follow-up Date:
+          </span>{' '}
+          {formatDate(followupDate)}
           {overdue ? ' (Overdue)' : ''}
         </p>
         {enquiry.followup_remark ? (
-          <p className="enquiry-card__remark">
-            <strong>Remark:</strong> {enquiry.followup_remark}
+          <p>
+            <span className="font-medium text-slate-700">Remark:</span> {enquiry.followup_remark}
           </p>
         ) : null}
       </div>
 
-      <div className="enquiry-card__actions">
+      <div className="flex justify-end pt-1">
         <button
           type="button"
-          className="btn-followup"
+          className="w-full md:w-auto h-[44px] px-4 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer transition-colors"
           onClick={() => onFollowupClick(enquiry)}
         >
           Follow-up

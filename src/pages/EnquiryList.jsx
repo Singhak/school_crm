@@ -11,6 +11,11 @@ const LOST_REASONS = [
   'Phone Nahi Utha',
 ];
 
+const INPUT_CLASS =
+  'w-full h-[44px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
+
+const LABEL_CLASS = 'block text-sm font-medium text-slate-700 mb-1';
+
 function getTodayDateString() {
   const now = new Date();
   const y = now.getFullYear();
@@ -34,6 +39,7 @@ export default function EnquiryList() {
   const [nextFollowupDate, setNextFollowupDate] = useState('');
   const [followupRemark, setFollowupRemark] = useState('');
   const [lostReason, setLostReason] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [modalError, setModalError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -69,6 +75,7 @@ export default function EnquiryList() {
     setNextFollowupDate(existingDate ? new Date(existingDate).toISOString().slice(0, 10) : todayStr);
     setFollowupRemark(enquiry.followup_remark || '');
     setLostReason(enquiry.lost_reason || '');
+    setFieldErrors({});
     setModalError('');
     setIsSaving(false);
   }
@@ -76,6 +83,7 @@ export default function EnquiryList() {
   function closeFollowupModal() {
     if (isSaving) return;
     setActiveEnquiry(null);
+    setFieldErrors({});
     setModalError('');
   }
 
@@ -83,25 +91,29 @@ export default function EnquiryList() {
     e.preventDefault();
     if (isSaving || !activeEnquiry) return;
 
+    const nextFieldErrors = {};
     const trimmedRemark = followupRemark.trim();
     if (!trimmedRemark) {
-      setModalError('Follow-up Remark chahiye');
-      return;
+      nextFieldErrors.remark = 'Follow-up Remark chahiye';
     }
 
     const isLostOrRejected = modalStatus === 'lost' || modalStatus === 'rejected';
     if (isLostOrRejected && !lostReason.trim()) {
-      setModalError('Lost Reason chahiye');
-      return;
+      nextFieldErrors.lostReason = 'Lost Reason chahiye';
     }
 
     if (nextFollowupDate && nextFollowupDate < todayStr) {
-      setModalError('Follow-up Date aaj se pehle ki nahi ho sakti');
+      nextFieldErrors.nextFollowupDate = 'Follow-up Date aaj se pehle ki nahi ho sakti';
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
       return;
     }
 
-    setIsSaving(true);
+    setFieldErrors({});
     setModalError('');
+    setIsSaving(true);
 
     try {
       await updateEnquiryFollowup(activeEnquiry._id || activeEnquiry.id, {
@@ -122,59 +134,68 @@ export default function EnquiryList() {
   const showLostReason = modalStatus === 'lost' || modalStatus === 'rejected';
 
   return (
-    <main className="enquiry-page">
-      <header className="enquiry-page__header">
-        <div>
-          <h1>Enquiry List &amp; Follow-up</h1>
-          <p className="enquiry-page__subtitle">
-            Search, filter aur follow-up updates ek jagah
-          </p>
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="bg-white border-b border-slate-200 h-16 flex items-center px-4 md:px-6">
+        <div className="w-full max-w-[1200px] mx-auto flex items-center justify-between">
+          <h1 className="text-2xl font-bold text-slate-900">Enquiry List &amp; Follow-up</h1>
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+            Admissions
+          </span>
         </div>
       </header>
 
-      <SearchBar
-        search={search}
-        onSearchChange={setSearch}
-        status={status}
-        onStatusChange={setStatus}
-        followup={followup}
-        onFollowupChange={setFollowup}
-        customDate={customDate}
-        onCustomDateChange={setCustomDate}
-      />
+      <main className="max-w-[1200px] mx-auto p-4 md:p-6">
+        <SearchBar
+          search={search}
+          onSearchChange={setSearch}
+          status={status}
+          onStatusChange={setStatus}
+          followup={followup}
+          onFollowupChange={setFollowup}
+          customDate={customDate}
+          onCustomDateChange={setCustomDate}
+        />
 
-      {error ? (
-        <div className="alert-error" role="alert">
-          {error}
-        </div>
-      ) : null}
+        {error ? (
+          <div className="bg-red-100 text-red-800 px-4 py-3 rounded-lg mb-4 text-sm" role="alert">
+            {error}
+          </div>
+        ) : null}
 
-      {loading ? (
-        <p className="status-message">Loading enquiries...</p>
-      ) : enquiries.length === 0 ? (
-        <p className="status-message">Koi enquiry nahi mili.</p>
-      ) : (
-        <section className="enquiry-grid" aria-label="Enquiry List">
-          {enquiries.map((enquiry) => (
-            <EnquiryCard
-              key={enquiry._id || enquiry.id}
-              enquiry={enquiry}
-              onFollowupClick={openFollowupModal}
-            />
-          ))}
-        </section>
-      )}
+        {loading ? (
+          <p className="text-center text-slate-500 py-8 text-sm">Loading enquiries...</p>
+        ) : enquiries.length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-8 text-center">
+            <p className="text-slate-500 text-sm">Koi Enquiry nahi mili</p>
+          </div>
+        ) : (
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="Enquiry List">
+            {enquiries.map((enquiry) => (
+              <EnquiryCard
+                key={enquiry._id || enquiry.id}
+                enquiry={enquiry}
+                onFollowupClick={openFollowupModal}
+              />
+            ))}
+          </section>
+        )}
+      </main>
 
       {activeEnquiry ? (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="followup-modal-title">
-          <div className="modal-card">
-            <div className="modal-card__header">
-              <h2 id="followup-modal-title">
+        <div
+          className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="followup-modal-title"
+        >
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full max-w-md p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 id="followup-modal-title" className="text-lg font-semibold text-slate-900">
                 Follow-up: {activeEnquiry.student_name}
               </h2>
               <button
                 type="button"
-                className="modal-close"
+                className="text-slate-500 hover:text-slate-700 text-xl leading-none cursor-pointer"
                 onClick={closeFollowupModal}
                 disabled={isSaving}
                 aria-label="Close"
@@ -183,11 +204,14 @@ export default function EnquiryList() {
               </button>
             </div>
 
-            <form onSubmit={handleFollowupSave} className="modal-form">
-              <div className="form-field">
-                <label htmlFor="followup-status">Status</label>
+            <form onSubmit={handleFollowupSave} className="space-y-4">
+              <div>
+                <label htmlFor="followup-status" className={LABEL_CLASS}>
+                  Status
+                </label>
                 <select
                   id="followup-status"
+                  className={INPUT_CLASS}
                   value={modalStatus}
                   onChange={(e) => setModalStatus(e.target.value)}
                 >
@@ -199,10 +223,13 @@ export default function EnquiryList() {
               </div>
 
               {showLostReason ? (
-                <div className="form-field">
-                  <label htmlFor="lost-reason">Lost Reason *</label>
+                <div>
+                  <label htmlFor="lost-reason" className={LABEL_CLASS}>
+                    Lost Reason <span className="text-red-600">*</span>
+                  </label>
                   <select
                     id="lost-reason"
+                    className={INPUT_CLASS}
                     value={lostReason}
                     onChange={(e) => setLostReason(e.target.value)}
                   >
@@ -213,41 +240,62 @@ export default function EnquiryList() {
                       </option>
                     ))}
                   </select>
+                  {fieldErrors.lostReason ? (
+                    <p className="text-xs text-red-600 mt-1" role="alert">
+                      {fieldErrors.lostReason}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
 
-              <div className="form-field">
-                <label htmlFor="next-followup-date">Next Follow-up Date</label>
+              <div>
+                <label htmlFor="next-followup-date" className={LABEL_CLASS}>
+                  Next Follow-up Date
+                </label>
                 <input
                   id="next-followup-date"
                   type="date"
+                  className={INPUT_CLASS}
                   min={todayStr}
                   value={nextFollowupDate}
                   onChange={(e) => setNextFollowupDate(e.target.value)}
                 />
+                {fieldErrors.nextFollowupDate ? (
+                  <p className="text-xs text-red-600 mt-1" role="alert">
+                    {fieldErrors.nextFollowupDate}
+                  </p>
+                ) : null}
               </div>
 
-              <div className="form-field">
-                <label htmlFor="followup-remark">Follow-up Remark *</label>
+              <div>
+                <label htmlFor="followup-remark" className={LABEL_CLASS}>
+                  Follow-up Remark <span className="text-red-600">*</span>
+                </label>
                 <textarea
                   id="followup-remark"
                   rows={3}
+                  className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
                   value={followupRemark}
                   onChange={(e) => setFollowupRemark(e.target.value)}
-                  placeholder="Call ya visit ka remark likhein..."
+                  placeholder="Call ya visit ka remark likho"
                 />
+                {fieldErrors.remark ? (
+                  <p className="text-xs text-red-600 mt-1" role="alert">
+                    {fieldErrors.remark}
+                  </p>
+                ) : null}
               </div>
 
               {modalError ? (
-                <p className="alert-error" role="alert">
+                <p className="text-xs text-red-600" role="alert">
                   {modalError}
                 </p>
               ) : null}
 
-              <div className="modal-actions">
+              <div className="flex flex-col-reverse md:flex-row md:justify-end gap-3 pt-2">
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="w-full md:w-auto h-[44px] px-4 rounded-lg bg-white border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                   onClick={closeFollowupModal}
                   disabled={isSaving}
                 >
@@ -255,7 +303,7 @@ export default function EnquiryList() {
                 </button>
                 <button
                   type="submit"
-                  className="btn-primary"
+                  className="w-full md:w-auto h-[44px] px-5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   disabled={isSaving}
                 >
                   {isSaving ? 'Saving...' : 'Save Follow-up'}
@@ -265,6 +313,6 @@ export default function EnquiryList() {
           </div>
         </div>
       ) : null}
-    </main>
+    </div>
   );
 }

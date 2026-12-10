@@ -15,6 +15,11 @@ const FOLLOWUP_OPTIONS = [
   { value: 'upcoming', label: 'Upcoming' },
 ];
 
+const INPUT_CLASS =
+  'w-full h-[44px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
+
+const LABEL_CLASS = 'block text-sm font-medium text-slate-700 mb-1';
+
 export default function SearchBar({
   search,
   onSearchChange,
@@ -26,22 +31,31 @@ export default function SearchBar({
   onCustomDateChange,
 }) {
   return (
-    <div className="search-bar" role="search">
-      <div className="filter-group filter-search">
-        <label htmlFor="enquiry-search">Search</label>
+    <div
+      className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 mb-5 grid grid-cols-1 md:grid-cols-4 gap-4"
+      role="search"
+    >
+      <div>
+        <label htmlFor="enquiry-search" className={LABEL_CLASS}>
+          Search
+        </label>
         <input
           id="enquiry-search"
           type="text"
+          className={INPUT_CLASS}
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Student naam, mobile, class..."
+          placeholder="Student naam, mobile, class likho"
         />
       </div>
 
-      <div className="filter-group">
-        <label htmlFor="enquiry-status-filter">Status</label>
+      <div>
+        <label htmlFor="enquiry-status-filter" className={LABEL_CLASS}>
+          Status
+        </label>
         <select
           id="enquiry-status-filter"
+          className={INPUT_CLASS}
           value={status}
           onChange={(e) => onStatusChange(e.target.value)}
         >
@@ -53,10 +67,13 @@ export default function SearchBar({
         </select>
       </div>
 
-      <div className="filter-group">
-        <label htmlFor="enquiry-followup-filter">Follow-up</label>
+      <div>
+        <label htmlFor="enquiry-followup-filter" className={LABEL_CLASS}>
+          Follow-up
+        </label>
         <select
           id="enquiry-followup-filter"
+          className={INPUT_CLASS}
           value={followup}
           onChange={(e) => {
             onFollowupChange(e.target.value);
@@ -73,11 +90,14 @@ export default function SearchBar({
         </select>
       </div>
 
-      <div className="filter-group">
-        <label htmlFor="enquiry-date-filter">Follow-up Date</label>
+      <div>
+        <label htmlFor="enquiry-date-filter" className={LABEL_CLASS}>
+          Follow-up Date
+        </label>
         <input
           id="enquiry-date-filter"
           type="date"
+          className={INPUT_CLASS}
           value={customDate}
           onChange={(e) => {
             if (onCustomDateChange) onCustomDateChange(e.target.value);
