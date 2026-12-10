@@ -1,4 +1,5 @@
-const STUDENTS_API = '/api/students';
+const API_ORIGIN = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
+const STUDENTS_API = `${API_ORIGIN.replace(/\/$/, '')}/students`;
 
 function getAuthHeaders() {
   const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : '';
