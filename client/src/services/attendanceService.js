@@ -136,3 +136,19 @@ export async function getDailyReport({ date = '', className = '' } = {}) {
   });
   return parseResponse(res);
 }
+
+export async function getAbsent({ date = '', className = '', search = '' } = {}) {
+  const params = new URLSearchParams();
+  if (date && date.trim()) params.set('date', date.trim());
+  if (className && className.trim()) params.set('class', className.trim());
+  if (search && search.trim()) params.set('search', search.trim());
+
+  const query = params.toString();
+  const url = query ? `${ATTENDANCE_API}/absent?${query}` : `${ATTENDANCE_API}/absent`;
+
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
