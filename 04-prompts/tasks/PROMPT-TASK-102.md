@@ -43,4 +43,10 @@ Acceptance:
 - Docker se Data aana chahiye, Hardcoded List nahi
 - Enquiry Model ke purane Field tootne nahi chahiye, TASK-101 wala Form abhi bhi chalna chahiye
 
+UI Guideline:
+- File: 11-design/ui-guidelines.md follow karo
+- CSS: React + Tailwind CSS, public/ me mat banao
+- Color: Primary Blue #1E40AF, Secondary Amber #F59E0B, Error Red #DC2626, apna color mat banao
+- Component: Button 44px, Input 44px, Radius 8px, Label upar, Error neeche Red me
+
 Output: Files Changed + Eval Result + docker ps ka Screenshot

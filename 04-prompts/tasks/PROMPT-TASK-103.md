@@ -46,5 +46,10 @@ Acceptance:
 - Enquiry se Admission banne par Student List me Entry aani chahiye
 - Enquiry Delete nahi honi chahiye, sirf Status badalna chahiye
 - Docker se Data aana chahiye
+UI Guideline:
+- File: 06-design/ui-guidelines.md follow karo
+- CSS: React + Tailwind CSS, public/ me mat banao
+- Color: Primary Blue #1E40AF, Secondary Amber #F59E0B, Error Red #DC2626, apna color mat banao
+- Component: Button 44px, Input 44px, Radius 8px, Label upar, Error neeche Red me
 
 Output: Files Changed + Eval Result + docker ps ka Screenshot

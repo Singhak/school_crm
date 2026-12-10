@@ -15,3 +15,5 @@ UI Stack: React + Vite, src/pages + src/components, skill-ui-form Follow karo
 DB Local: Docker se chalega, docker-compose.yml se, Local Install nahi
 DB URI: .env se aayegi, Code me Hardcode nahi
 Public Folder: UI ke liye public/ Use mat karo
+UI Stack: React + Tailwind CSS
+UI Guideline: 11-design/ui-guidelines.md follow karo, apne man se color mat chuno
