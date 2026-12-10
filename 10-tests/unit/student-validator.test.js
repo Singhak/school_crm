@@ -1,0 +1,47 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const {
+  validateStudentQuery,
+  validateStudentInput,
+} = require('../../src/features/student/student-validator');
+
+test('validateStudentQuery sanitizes search and filters', () => {
+  const res = validateStudentQuery({
+    search: '  Riya ',
+    class_name: ' Class 1 ',
+    section: ' A ',
+    status: 'ACTIVE',
+  });
+  assert.equal(res.valid, true);
+  assert.deepEqual(res.sanitized, {
+    search: 'Riya',
+    class_name: 'Class 1',
+    section: 'A',
+    status: 'active',
+  });
+});
+
+test('validateStudentQuery rejects invalid status', () => {
+  const res = validateStudentQuery({ status: 'deleted' });
+  assert.equal(res.valid, false);
+  assert.ok(res.errors.includes('Status active ya inactive hona chahiye'));
+});
+
+test('validateStudentInput validates required student fields', () => {
+  const valid = validateStudentInput({
+    student_name: 'Riya Verma',
+    parent_name: 'Suresh Verma',
+    mobile: '9876543210',
+    class_name: 'Class 1',
+    section: 'A',
+    gender: 'Female',
+  });
+  assert.equal(valid.valid, true);
+
+  const invalid = validateStudentInput({ mobile: '12345' });
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.errors.includes('Student Naam chahiye'));
+  assert.ok(invalid.errors.includes('Section chahiye'));
+  assert.ok(invalid.errors.includes('Mobile 10 digit ka hona chahiye'));
+});
