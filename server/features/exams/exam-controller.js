@@ -1,13 +1,19 @@
 const mongoose = require('mongoose');
 const { Exam } = require('./exam-model');
 const { Marks } = require('./marks-model');
+const { Student } = require('../student/student-model');
 const { validateExamInput, validateMarksInput } = require('./exam-validator');
+const { calculateClassResults } = require('./result-calculator');
 
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function createExamController({ ExamModel = Exam, MarksModel = Marks } = {}) {
+function createExamController({
+  ExamModel = Exam,
+  MarksModel = Marks,
+  StudentModel = Student,
+} = {}) {
   async function findDuplicateExam({ name, className, academicYear, excludeId = null }) {
     const query = {
       name: { $regex: new RegExp(`^${escapeRegex(name)}$`, 'i') },
@@ -392,6 +398,190 @@ function createExamController({ ExamModel = Exam, MarksModel = Marks } = {}) {
     }
   }
 
+  async function loadExamAndCalculatedResults(examId) {
+    if (!mongoose.Types.ObjectId.isValid(examId)) {
+      return { error: { status: 404, code: 'NOT_FOUND', message: 'Exam nahi mila' } };
+    }
+
+    const exam = await ExamModel.findById(examId).lean();
+    if (!exam) {
+      return { error: { status: 404, code: 'NOT_FOUND', message: 'Exam nahi mila' } };
+    }
+
+    const allMarks = await MarksModel.find({ examId: exam._id }).lean();
+    const studentIds = [...new Set(allMarks.map((m) => String(m.studentId)))];
+    const students =
+      studentIds.length > 0 ? await StudentModel.find({ _id: { $in: studentIds } }).lean() : [];
+    const studentsById = new Map(students.map((s) => [String(s._id), s]));
+
+    const calculated = calculateClassResults(exam, allMarks, studentsById);
+    return { exam, ...calculated };
+  }
+
+  async function getExamResult(req, res) {
+    try {
+      const { id } = req.params;
+      const studentId = String(req.query.studentId || '').trim();
+
+      if (studentId && !mongoose.Types.ObjectId.isValid(studentId)) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Student ID sahi nahi hai',
+          },
+        });
+      }
+
+      const outcome = await loadExamAndCalculatedResults(id);
+      if (outcome.error) {
+        return res.status(outcome.error.status).json({
+          success: false,
+          error: {
+            code: outcome.error.code,
+            message: outcome.error.message,
+          },
+        });
+      }
+
+      if (studentId) {
+        const studentResult = outcome.results.find((r) => r.studentId === studentId) || null;
+        return res.status(200).json({
+          success: true,
+          data: studentResult,
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          exam: outcome.exam,
+          results: outcome.results,
+          stats: outcome.stats,
+        },
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Result lane me error aaya',
+        },
+      });
+    }
+  }
+
+  async function getClassWiseResult(req, res) {
+    try {
+      const { id } = req.params;
+      const outcome = await loadExamAndCalculatedResults(id);
+      if (outcome.error) {
+        return res.status(outcome.error.status).json({
+          success: false,
+          error: {
+            code: outcome.error.code,
+            message: outcome.error.message,
+          },
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          exam: outcome.exam,
+          results: outcome.results,
+          stats: outcome.stats,
+        },
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Class-wise Result lane me error aaya',
+        },
+      });
+    }
+  }
+
+  async function getReportCard(req, res) {
+    try {
+      const { id, studentId } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(studentId)) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Student ID sahi nahi hai',
+          },
+        });
+      }
+
+      const outcome = await loadExamAndCalculatedResults(id);
+      if (outcome.error) {
+        return res.status(outcome.error.status).json({
+          success: false,
+          error: {
+            code: outcome.error.code,
+            message: outcome.error.message,
+          },
+        });
+      }
+
+      const studentResult = outcome.results.find((r) => r.studentId === String(studentId));
+      if (!studentResult) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Marks abhi nahi dale gaye',
+          },
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          exam: {
+            _id: outcome.exam._id,
+            name: outcome.exam.name,
+            className: outcome.exam.className,
+            academicYear: outcome.exam.academicYear,
+            examDate: outcome.exam.examDate,
+            status: outcome.exam.status,
+          },
+          student: {
+            _id: studentResult.studentId,
+            student_name: studentResult.studentName,
+            admission_no: studentResult.admissionNo,
+            class_name: studentResult.className,
+            section: studentResult.section,
+            roll_no: studentResult.rollNo,
+            parent_name: studentResult.parentName,
+          },
+          subjects: studentResult.subjects,
+          summary: {
+            totalObtained: studentResult.totalObtained,
+            totalMarks: studentResult.totalMarks,
+            percentage: studentResult.percentage,
+            grade: studentResult.grade,
+            result: studentResult.result,
+            rank: studentResult.rank,
+            totalStudents: outcome.stats.totalStudents,
+          },
+        },
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Report Card lane me error aaya',
+        },
+      });
+    }
+  }
+
   return {
     createExam,
     listExams,
@@ -399,6 +589,9 @@ function createExamController({ ExamModel = Exam, MarksModel = Marks } = {}) {
     updateExam,
     getExamMarks,
     saveExamMarks,
+    getExamResult,
+    getClassWiseResult,
+    getReportCard,
   };
 }
 
