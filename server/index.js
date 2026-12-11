@@ -5,6 +5,7 @@ const cors = require('cors');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 require('dotenv').config();
 const connectDB = require('./config/db');
+const authRoutes = require('./features/auth/auth-routes');
 const enquiryRoutes = require('./features/enquiry/enquiry-routes');
 const admissionRoutes = require('./features/admission/admission-routes');
 const studentRoutes = require('./features/student/student-routes');
@@ -32,6 +33,7 @@ app.get('/api/health', (req, res) => {
   res.json({ success: true, message: 'School CRM API is running.', version: '1.0.0' });
 });
 
+app.use('/api/auth', authRoutes);
 app.use('/api/enquiries', enquiryRoutes);
 app.use('/api/admissions', admissionRoutes);
 app.use('/api/students', studentRoutes);
