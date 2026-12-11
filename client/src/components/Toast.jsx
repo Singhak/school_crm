@@ -23,9 +23,11 @@ export default function Toast({
   if (!open) return null;
 
   const iconColorClass =
-    tone === 'warning'
-      ? 'text-amber-600 dark:text-amber-400'
-      : 'text-red-600 dark:text-red-400';
+    tone === 'success'
+      ? 'text-green-600 dark:text-green-400'
+      : tone === 'warning'
+        ? 'text-amber-600 dark:text-amber-400'
+        : 'text-red-600 dark:text-red-400';
 
   return (
     <div

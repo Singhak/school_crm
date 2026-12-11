@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import Layout from './components/Layout';
+import Toast from './components/Toast';
 import Login from './pages/Login';
+import Landing, { SIGNUP_BLOCKED_KEY } from './pages/Landing';
+import BookDemo from './pages/BookDemo';
+import SuperAdminLeads from './pages/SuperAdminLeads';
+import { MESSAGES } from './constants/messages';
 import Dashboard from './pages/Dashboard';
 import NoticeList from './pages/NoticeList';
 import HomeworkList from './pages/HomeworkList';
@@ -37,11 +42,47 @@ import ExamAnalysis from './pages/ExamAnalysis';
 import MarksLedger from './pages/MarksLedger';
 
 export default function App() {
-  const isLoginRoute =
-    typeof window !== 'undefined' &&
-    (window.location.pathname === '/login' || window.location.pathname === '/login/');
+  const pathname =
+    typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/';
+  const hasToken =
+    typeof window !== 'undefined' && Boolean(window.localStorage.getItem('token'));
 
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const isSignupRoute = pathname === '/signup';
+  const isLoginRoute = pathname === '/login';
+  const isBookDemoRoute = pathname === '/book-demo';
+  const isSuperAdminRoute = pathname === '/super-admin/leads' || pathname === '/admin/leads';
+
+  const [activeTab, setActiveTab] = useState(isSuperAdminRoute ? 'super-admin-leads' : 'dashboard');
+  const [signupToastOpen, setSignupToastOpen] = useState(false);
+
+  useEffect(() => {
+    if (isSignupRoute && typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem(SIGNUP_BLOCKED_KEY, MESSAGES.SIGNUP_DISABLED);
+      } catch {
+        // Ignore storage errors
+      }
+      window.location.replace('/');
+      return;
+    }
+
+    if (isSuperAdminRoute && !hasToken && typeof window !== 'undefined') {
+      window.location.replace('/login');
+      return;
+    }
+
+    if (hasToken && typeof window !== 'undefined') {
+      try {
+        const msg = window.sessionStorage.getItem(SIGNUP_BLOCKED_KEY);
+        if (msg) {
+          window.sessionStorage.removeItem(SIGNUP_BLOCKED_KEY);
+          setSignupToastOpen(true);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [isSignupRoute, isSuperAdminRoute, hasToken]);
   const [selectedHomeworkId, setSelectedHomeworkId] = useState(null);
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [editingStudent, setEditingStudent] = useState(null);
@@ -68,10 +109,30 @@ export default function App() {
     }
   }
 
+  if (isSignupRoute) {
+    return null;
+  }
+
   if (isLoginRoute) {
     return (
       <ThemeProvider>
         <Login />
+      </ThemeProvider>
+    );
+  }
+
+  if (isBookDemoRoute) {
+    return (
+      <ThemeProvider>
+        <BookDemo />
+      </ThemeProvider>
+    );
+  }
+
+  if (!hasToken) {
+    return (
+      <ThemeProvider>
+        <Landing />
       </ThemeProvider>
     );
   }
@@ -91,6 +152,8 @@ export default function App() {
       >
         {activeTab === 'dashboard' ? (
               <Dashboard onNavigate={handleSelectTab} />
+            ) : activeTab === 'super-admin-leads' ? (
+              <SuperAdminLeads />
             ) : activeTab === 'notices' ? (
               <NoticeList />
             ) : activeTab === 'homework' ? (
@@ -204,6 +267,13 @@ export default function App() {
               />
             )}
       </Layout>
+      <Toast
+        open={signupToastOpen}
+        title={MESSAGES.SIGNUP_DISABLED}
+        subtitle=""
+        tone="warning"
+        onClose={() => setSignupToastOpen(false)}
+      />
     </ThemeProvider>
   );
 }
