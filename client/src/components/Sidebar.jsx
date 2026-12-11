@@ -31,6 +31,7 @@ export const NAV_GROUPS = [
       { id: 'notices', label: 'Notice Board', title: 'Notice Board & Announcements', Icon: BellIcon },
       { id: 'homework', label: 'Homework', title: 'Homework Assign & View', Icon: ClipboardListIcon },
       { id: 'notifications', label: 'Notify & Ledger', title: 'Corrections & WhatsApp Notifications', Icon: BellIcon },
+      { id: 'super-admin-leads', label: 'Leads & Schools', title: 'Super Admin Leads & Schools', Icon: ClipboardListIcon },
     ],
   },
   {

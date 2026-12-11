@@ -128,6 +128,20 @@ export const MESSAGES = {
   STUDENTS_LOAD_FAILED: 'Unable to load students. Please try again.',
   SELECT_STUDENT_FIRST: 'Please select a student first.',
   NOTIFICATION_SEND_FAILED: 'Unable to send notification. Please try again.',
+
+  // Landing, Book Demo & Super Admin
+  SIGNUP_DISABLED: 'Sign up is not available. Please book a demo.',
+  DEMO_REQUEST_SUCCESS: 'Demo request received. We will contact you soon.',
+  DEMO_REQUEST_FAILED: 'Unable to submit demo request. Please try again.',
+  DEMO_SCHOOL_NAME_REQUIRED: 'School name is required.',
+  DEMO_PRINCIPAL_NAME_REQUIRED: 'Principal name is required.',
+  LEADS_EMPTY_TITLE: 'No leads yet',
+  LEADS_EMPTY_TEXT: 'Demo requests from schools will appear here.',
+  LEADS_BOOK_DEMO_BTN: 'Book Demo',
+  SCHOOL_CREATED_SUCCESS: 'School created and onboarding link sent.',
+  SCHOOL_CREATE_FAILED: 'Unable to create school. Please try again.',
+  SCHOOL_DUPLICATE_MOBILE: 'A school with this mobile number already exists.',
+  ONBOARDING_LINK_COPIED: 'Onboarding link copied to clipboard.',
 };
 
 export default MESSAGES;
