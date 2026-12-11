@@ -13,6 +13,7 @@ import {
   WalletIcon,
 } from './Icons';
 import { useTheme } from '../context/ThemeContext';
+import { demoSwitchRole } from '../services/authService';
 
 const SIDEBAR_STORAGE_KEY = 'sidebar-collapsed';
 
@@ -50,6 +51,43 @@ export default function Layout({
   const { isDark, toggleTheme } = useTheme();
   const [collapsed, setCollapsed] = useState(getInitialCollapsed);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [switchingRole, setSwitchingRole] = useState(false);
+
+  const storedUser = (() => {
+    try {
+      const raw = window.localStorage.getItem('user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const isDemoUser =
+    Boolean(storedUser) &&
+    (storedUser.email === 'admin@school.com' ||
+      storedUser.mobile === '9999999999' ||
+      storedUser.id === 'demo-admin-1');
+
+  async function handleDemoRoleSwitch(nextRole) {
+    if (!nextRole || switchingRole) return;
+    setSwitchingRole(true);
+    try {
+      const res = await demoSwitchRole(nextRole);
+      const data = (res && res.data) || {};
+      if (data.token) {
+        window.localStorage.setItem('token', data.token);
+      }
+      if (data.refreshToken) {
+        window.localStorage.setItem('refreshToken', data.refreshToken);
+      }
+      if (data.user) {
+        window.localStorage.setItem('user', JSON.stringify(data.user));
+      }
+      window.location.replace(data.redirectTo || '/dashboard');
+    } catch {
+      setSwitchingRole(false);
+    }
+  }
 
   useEffect(() => {
     try {
@@ -139,12 +177,30 @@ export default function Layout({
               )}
             </button>
 
+            {isDemoUser ? (
+              <select
+                aria-label="Switch Demo Role"
+                value={userRole || (storedUser && storedUser.role) || 'Owner'}
+                disabled={switchingRole}
+                onChange={(e) => handleDemoRoleSwitch(e.target.value)}
+                className="h-9 rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[var(--primary)]"
+              >
+                <option value="Owner">Owner</option>
+                <option value="Principal">Principal</option>
+                <option value="Teacher">Teacher</option>
+                <option value="Accountant">Accountant</option>
+                <option value="Receptionist">Receptionist</option>
+                <option value="Parent">Parent</option>
+                <option value="SuperAdmin">SuperAdmin</option>
+              </select>
+            ) : null}
+
             <div className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-color)]">
               <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-white text-xs font-bold flex items-center justify-center">
-                A
+                {(storedUser && storedUser.name ? storedUser.name[0] : 'A').toUpperCase()}
               </span>
               <span className="hidden sm:inline text-xs font-semibold text-[var(--text-secondary)]">
-                Admin
+                {userRole || (storedUser && storedUser.role) || 'Admin'}
               </span>
             </div>
           </div>

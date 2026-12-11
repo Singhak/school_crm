@@ -127,45 +127,130 @@ function getRedirectForRole(role, onboardingComplete) {
   return '/dashboard';
 }
 
-function login(req, res) {
-  const { email, mobile, password } = req.body || {};
-  const identifier = String(email || mobile || '').trim().toLowerCase();
-  const pwd = String(password || '');
+const DEMO_SWITCHABLE_ROLES = [
+  'Owner',
+  'Principal',
+  'Teacher',
+  'Accountant',
+  'Receptionist',
+  'Parent',
+  'SuperAdmin',
+];
 
-  if (!identifier || !pwd) {
-    return sendError(
-      res,
-      400,
-      'VALIDATION_ERROR',
-      'Email or mobile number and password are required.'
-    );
-  }
+function isDemoAccount(user) {
+  if (!user) return false;
+  const email = String(user.email || '').trim().toLowerCase();
+  const mobile = String(user.mobile || '').trim();
+  return (
+    user.id === DEMO_USER.id ||
+    email === DEMO_USER.email.toLowerCase() ||
+    mobile === DEMO_USER.mobile
+  );
+}
 
-  const matchesIdentifier =
-    identifier === DEMO_USER.email.toLowerCase() || identifier === DEMO_USER.mobile;
+async function login(req, res) {
+  try {
+    const { email, mobile, password, role: requestedRole } = req.body || {};
+    const identifier = String(email || mobile || '').trim().toLowerCase();
+    const pwd = String(password || '');
 
-  if (!matchesIdentifier || pwd !== DEMO_USER.password) {
-    return sendError(res, 401, 'INVALID_CREDENTIALS', 'Invalid login credentials.');
-  }
+    if (!identifier || !pwd) {
+      return sendError(
+        res,
+        400,
+        'VALIDATION_ERROR',
+        'Email or mobile number and password are required.'
+      );
+    }
 
-  const token = signAuthToken(DEMO_USER);
+    // Check MongoDB user first if present
+    const dbUser = await User.findOne({
+      $or: [{ email: identifier }, { mobile: identifier }],
+    });
 
-  return res.json({
-    success: true,
-    message: 'Login successful.',
-    data: {
-      token,
-      user: {
-        id: DEMO_USER.id,
-        name: DEMO_USER.name,
-        email: DEMO_USER.email,
-        mobile: DEMO_USER.mobile,
-        role: DEMO_USER.role,
+    if (dbUser && dbUser.passwordHash) {
+      if (dbUser.isActive === false) {
+        return sendError(
+          res,
+          403,
+          'ACCOUNT_INACTIVE',
+          'Your account is inactive. Please contact your school administrator.'
+        );
+      }
+      const isValid = await bcrypt.compare(pwd, dbUser.passwordHash);
+      if (!isValid) {
+        return sendError(res, 401, 'INVALID_CREDENTIALS', 'Invalid login credentials.');
+      }
+
+      if (
+        requestedRole &&
+        DEMO_SWITCHABLE_ROLES.includes(String(requestedRole).trim()) &&
+        isDemoAccount(dbUser)
+      ) {
+        dbUser.role = String(requestedRole).trim();
+      }
+      dbUser.lastLoginAt = new Date();
+      await dbUser.save();
+
+      const school = dbUser.schoolId ? await School.findById(dbUser.schoolId).lean() : null;
+      const onboardingComplete = school ? Boolean(school.onboardingComplete) : true;
+      const onboardingToken = !onboardingComplete && school ? school.onboardingToken : '';
+      const userPayload = formatUserPayload(dbUser);
+      const deviceId = getRequestDeviceId(req);
+      const { token, refreshToken } = await issueSessionTokens(userPayload, deviceId);
+
+      return res.json({
+        success: true,
+        message: 'Login successful.',
+        data: {
+          token,
+          refreshToken,
+          user: userPayload,
+          school: school
+            ? {
+                id: String(school._id),
+                name: school.name,
+                city: school.city,
+                medium: school.medium,
+                onboardingComplete: Boolean(school.onboardingComplete),
+                onboardingStep: school.onboardingStep,
+              }
+            : null,
+          onboardingComplete,
+          onboardingToken,
+          redirectTo: getRedirectForRole(dbUser.role, onboardingComplete),
+        },
+      });
+    }
+
+    const matchesIdentifier =
+      identifier === DEMO_USER.email.toLowerCase() || identifier === DEMO_USER.mobile;
+
+    if (!matchesIdentifier || pwd !== DEMO_USER.password) {
+      return sendError(res, 401, 'INVALID_CREDENTIALS', 'Invalid login credentials.');
+    }
+
+    const token = signAuthToken(DEMO_USER);
+
+    return res.json({
+      success: true,
+      message: 'Login successful.',
+      data: {
+        token,
+        user: {
+          id: DEMO_USER.id,
+          name: DEMO_USER.name,
+          email: DEMO_USER.email,
+          mobile: DEMO_USER.mobile,
+          role: DEMO_USER.role,
+        },
+        onboardingComplete: true,
+        redirectTo: '/dashboard',
       },
-      onboardingComplete: true,
-      redirectTo: '/dashboard',
-    },
-  });
+    });
+  } catch (err) {
+    return sendError(res, 500, 'SERVER_ERROR', 'Unable to log in. Please try again.');
+  }
 }
 
 async function sendOtp(req, res) {
@@ -1081,8 +1166,67 @@ async function migrateRole(req, res) {
   }
 }
 
+async function demoSwitchRole(req, res) {
+  try {
+    if (!isDemoAccount(req.user)) {
+      return sendError(
+        res,
+        403,
+        'FORBIDDEN',
+        'Role switching is only available for the demo account.'
+      );
+    }
+
+    const targetRole = String((req.body && req.body.role) || '').trim();
+    if (!DEMO_SWITCHABLE_ROLES.includes(targetRole)) {
+      return sendError(res, 400, 'INVALID_ROLE', 'Invalid role selected.');
+    }
+
+    const mongoose = require('mongoose');
+    let userPayload;
+    let onboardingComplete = true;
+
+    if (mongoose.Types.ObjectId.isValid(req.user.id)) {
+      const dbUser = await User.findById(req.user.id);
+      if (!dbUser || dbUser.isActive === false) {
+        return sendError(res, 404, 'USER_NOT_FOUND', 'User not found.');
+      }
+      dbUser.role = targetRole;
+      await dbUser.save();
+      const school = dbUser.schoolId ? await School.findById(dbUser.schoolId).lean() : null;
+      onboardingComplete = school ? Boolean(school.onboardingComplete) : true;
+      userPayload = formatUserPayload(dbUser);
+    } else {
+      userPayload = {
+        ...DEMO_USER,
+        role: targetRole,
+        extraRoles: [],
+        schoolId: null,
+      };
+    }
+
+    const deviceId = getRequestDeviceId(req);
+    const { token, refreshToken } = await issueSessionTokens(userPayload, deviceId);
+
+    return res.json({
+      success: true,
+      message: `Switched demo role to ${targetRole}.`,
+      data: {
+        token,
+        refreshToken,
+        user: userPayload,
+        role: userPayload.role,
+        redirectTo: getRedirectForRole(userPayload.role, onboardingComplete),
+      },
+    });
+  } catch (err) {
+    return sendError(res, 500, 'SERVER_ERROR', 'Unable to switch role. Please try again.');
+  }
+}
+
 module.exports = {
   login,
+  demoSwitchRole,
   sendOtp,
   verifyOtp,
   googleLogin,

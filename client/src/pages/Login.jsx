@@ -3,7 +3,7 @@ import Toast from '../components/Toast';
 import { MoonIcon, SunIcon } from '../components/Icons';
 import { useTheme } from '../context/ThemeContext';
 import { MESSAGES } from '../constants/messages';
-import { firebaseVerify, googleLogin, sendOtp, verifyOtp } from '../services/authService';
+import { demoLogin, firebaseVerify, googleLogin, sendOtp, verifyOtp } from '../services/authService';
 import {
   isFirebaseClientConfigured,
   sendFirebasePhoneOtp,
@@ -68,6 +68,8 @@ export default function Login() {
   const [pendingGoogleProfile, setPendingGoogleProfile] = useState(null);
   const [googleMobile, setGoogleMobile] = useState('');
   const [googleMobileError, setGoogleMobileError] = useState('');
+  const [demoRole, setDemoRole] = useState('Owner');
+  const [demoLoading, setDemoLoading] = useState(false);
   const [lastAction, setLastAction] = useState(null);
 
   const [toastState, setToastState] = useState({
@@ -274,6 +276,51 @@ export default function Login() {
     }
 
     window.location.replace(data.redirectTo || '/dashboard');
+  }
+
+  async function handleDemoLogin() {
+    if (demoLoading) return;
+    setDemoLoading(true);
+    setLastAction('demo');
+    try {
+      const res = await demoLogin({
+        email: 'admin@school.com',
+        password: 'admin123',
+        role: demoRole,
+      });
+      const data = (res && res.data) || {};
+      if (!data.token) {
+        setToastState({
+          open: true,
+          title: MESSAGES.AUTH_TOKEN_MISSING,
+          subtitle: MESSAGES.AUTH_LOGIN_SUBTITLE,
+          tone: 'error',
+          canRetry: false,
+        });
+        return;
+      }
+      completeAuthRedirect(data);
+    } catch (err) {
+      if (err && err.isNetworkError) {
+        setToastState({
+          open: true,
+          title: SERVER_ERROR_MSG,
+          subtitle: MESSAGES.SERVER_RETRY_SUBTITLE,
+          tone: 'error',
+          canRetry: true,
+        });
+      } else {
+        setToastState({
+          open: true,
+          title: (err && err.message) || MESSAGES.AUTH_INVALID_CREDENTIALS,
+          subtitle: MESSAGES.AUTH_LOGIN_SUBTITLE,
+          tone: 'error',
+          canRetry: false,
+        });
+      }
+    } finally {
+      setDemoLoading(false);
+    }
   }
 
   async function handleOpenGoogleAuth() {
@@ -600,6 +647,41 @@ export default function Login() {
         ) : null}
 
         <div id="recaptcha-container" />
+
+        <div className="mt-5 pt-4 border-t border-[var(--border-color)]">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-semibold text-[var(--text-secondary)]">
+              {MESSAGES.DEMO_LOGIN_TITLE}
+            </span>
+            <span className="text-[11px] text-[var(--text-muted)]">
+              admin@school.com / admin123
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <select
+              aria-label={MESSAGES.DEMO_LOGIN_ROLE_LABEL}
+              value={demoRole}
+              onChange={(e) => setDemoRole(e.target.value)}
+              className="h-[40px] flex-1 rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            >
+              <option value="Owner">Owner</option>
+              <option value="Principal">Principal</option>
+              <option value="Teacher">Teacher</option>
+              <option value="Accountant">Accountant</option>
+              <option value="Receptionist">Receptionist</option>
+              <option value="Parent">Parent</option>
+              <option value="SuperAdmin">SuperAdmin</option>
+            </select>
+            <button
+              type="button"
+              onClick={handleDemoLogin}
+              disabled={demoLoading}
+              className="h-[40px] px-4 rounded-[10px] border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white text-xs font-semibold disabled:opacity-50 cursor-pointer transition-colors shrink-0"
+            >
+              {demoLoading ? MESSAGES.DEMO_LOGIN_LOADING : MESSAGES.DEMO_LOGIN_BUTTON}
+            </button>
+          </div>
+        </div>
 
         <p className="mt-5 text-center text-xs text-[var(--text-muted)]">
           {MESSAGES.OTP_NO_SIGNUP_NOTE}{' '}
