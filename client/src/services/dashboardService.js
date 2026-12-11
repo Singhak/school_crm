@@ -1,6 +1,7 @@
 const API_ORIGIN = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
 const DASHBOARD_API = `${API_ORIGIN.replace(/\/$/, '')}/dashboard`;
 const NOTICES_API = `${API_ORIGIN.replace(/\/$/, '')}/notices`;
+const HOMEWORK_API = `${API_ORIGIN.replace(/\/$/, '')}/homework`;
 
 function getAuthHeaders() {
   const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : '';
@@ -109,6 +110,50 @@ export async function getNotice(id) {
 
 export async function updateNotice(id, payload) {
   const url = `${NOTICES_API}/${encodeURIComponent(id)}`;
+  const res = await safeFetch(url, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload || {}),
+  });
+  return parseResponse(res);
+}
+
+export async function createHomework(payload) {
+  const res = await safeFetch(HOMEWORK_API, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload || {}),
+  });
+  return parseResponse(res);
+}
+
+export async function getHomework({ className = '', subject = '', status = '', search = '' } = {}) {
+  const params = new URLSearchParams();
+  if (className && String(className).trim()) params.set('class', String(className).trim());
+  if (subject && String(subject).trim()) params.set('subject', String(subject).trim());
+  if (status && String(status).trim()) params.set('status', String(status).trim());
+  if (search && String(search).trim()) params.set('search', String(search).trim());
+
+  const query = params.toString();
+  const url = query ? `${HOMEWORK_API}?${query}` : HOMEWORK_API;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getHomeworkById(id) {
+  const url = `${HOMEWORK_API}/${encodeURIComponent(id)}`;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function updateHomework(id, payload) {
+  const url = `${HOMEWORK_API}/${encodeURIComponent(id)}`;
   const res = await safeFetch(url, {
     method: 'PUT',
     headers: getAuthHeaders(),
