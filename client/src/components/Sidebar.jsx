@@ -29,6 +29,7 @@ export const NAV_GROUPS = [
     group: 'MAIN',
     items: [
       { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', Icon: HomeIcon },
+      { id: 'users', label: 'User Roles', title: 'User Roles & Access', Icon: UsersIcon },
       { id: 'notices', label: 'Notice Board', title: 'Notice Board & Announcements', Icon: BellIcon },
       { id: 'homework', label: 'Homework', title: 'Homework Assign & View', Icon: ClipboardListIcon },
       { id: 'notifications', label: 'Notify & Ledger', title: 'Corrections & WhatsApp Notifications', Icon: BellIcon },
@@ -93,6 +94,7 @@ export const NAV_ITEMS = NAV_GROUPS.flatMap((section) => section.items);
 const ROLE_ALLOWED_TABS = {
   owner: new Set([
     'dashboard',
+    'users',
     'notices',
     'notifications',
     'enquiries',
@@ -108,6 +110,7 @@ const ROLE_ALLOWED_TABS = {
   ]),
   principal: new Set([
     'dashboard',
+    'users',
     'notices',
     'homework',
     'notifications',
@@ -169,7 +172,7 @@ const ROLE_ALLOWED_TABS = {
   ]),
 };
 
-export function getNavGroupsForRole(userRole) {
+export function getNavGroupsForRole(userRole, extraRoles = []) {
   const normalized = String(userRole || '').toLowerCase();
   if (normalized === 'superadmin' || normalized === 'admin' || normalized === 'schooladmin') {
     return NAV_GROUPS.map((section) => ({
@@ -179,8 +182,21 @@ export function getNavGroupsForRole(userRole) {
       ),
     })).filter((section) => section.items.length > 0);
   }
-  if (ROLE_ALLOWED_TABS[normalized]) {
-    const allowed = ROLE_ALLOWED_TABS[normalized];
+
+  const normalizedExtras = Array.isArray(extraRoles)
+    ? extraRoles.map((r) => String(r || '').toLowerCase()).filter(Boolean)
+    : [];
+  const allRoles = [normalized, ...normalizedExtras].filter(Boolean);
+  const hasKnownRole = allRoles.some((r) => Boolean(ROLE_ALLOWED_TABS[r]));
+
+  if (hasKnownRole) {
+    const allowed = new Set();
+    allRoles.forEach((r) => {
+      const roleSet = ROLE_ALLOWED_TABS[r];
+      if (roleSet) {
+        roleSet.forEach((tabId) => allowed.add(tabId));
+      }
+    });
     return NAV_GROUPS.map((section) => ({
       ...section,
       items: section.items.filter((item) => allowed.has(item.id)),
@@ -200,6 +216,7 @@ export default function Sidebar({
   mobileOpen = false,
   onCloseMobile,
   userRole = '',
+  extraRoles = [],
 }) {
   const [hoveredTooltip, setHoveredTooltip] = useState(null);
 
@@ -275,7 +292,7 @@ export default function Sidebar({
           className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar py-3 px-3 space-y-4"
           aria-label="Primary Navigation"
         >
-          {getNavGroupsForRole(userRole).map((section, groupIdx) => (
+          {getNavGroupsForRole(userRole, extraRoles).map((section, groupIdx) => (
             <div key={section.group}>
               {collapsed ? (
                 groupIdx > 0 ? (

@@ -15,6 +15,7 @@ import OwnerDashboard from './pages/OwnerDashboard';
 import PrincipalDashboard from './pages/PrincipalDashboard';
 import AccountantDashboard from './pages/AccountantDashboard';
 import ReceptionistDashboard from './pages/ReceptionistDashboard';
+import UserDetail from './pages/UserDetail';
 import RoleMigrationModal from './components/RoleMigrationModal';
 import TeacherDashboard from './pages/TeacherDashboard';
 import TeacherMyClasses from './pages/TeacherMyClasses';
@@ -236,6 +237,14 @@ export default function App() {
         {(sessionData) => {
           const userRole = (sessionData && (sessionData.role || (sessionData.user && sessionData.user.role))) || '';
           const normalizedRole = String(userRole).toLowerCase();
+          const rawExtraRoles =
+            (sessionData && sessionData.extraRoles) ||
+            (sessionData && sessionData.user && sessionData.user.extraRoles) ||
+            [];
+          const extraRolesList = Array.isArray(rawExtraRoles)
+            ? rawExtraRoles.map((r) => String(r).toLowerCase()).filter(Boolean)
+            : [];
+          const hasRole = (r) => normalizedRole === r || extraRolesList.includes(r);
           const isTeacher = normalizedRole === 'teacher';
           const isOwner = normalizedRole === 'owner';
           const isPrincipal = normalizedRole === 'principal';
@@ -245,7 +254,15 @@ export default function App() {
             normalizedRole === 'schooladmin' ||
             Boolean(sessionData && sessionData.user && sessionData.user.needsRoleMigration);
 
-          if (isTeacher && isBlockedTeacherPath && typeof window !== 'undefined') {
+          if (
+            isTeacher &&
+            isBlockedTeacherPath &&
+            !(
+              (pathname.startsWith('/fees') && hasRole('accountant')) ||
+              (pathname.startsWith('/admin') && hasRole('superadmin'))
+            ) &&
+            typeof window !== 'undefined'
+          ) {
             try {
               window.sessionStorage.setItem(ACCESS_DENIED_KEY, MESSAGES.TEACHER_ACCESS_DENIED);
             } catch {
@@ -255,7 +272,7 @@ export default function App() {
             return null;
           }
 
-          if (isOwner && pathname === '/teacher/attendance' && typeof window !== 'undefined') {
+          if (isOwner && !hasRole('principal') && !hasRole('teacher') && pathname === '/teacher/attendance' && typeof window !== 'undefined') {
             try {
               window.sessionStorage.setItem(ACCESS_DENIED_KEY, MESSAGES.AUTH_ACCESS_DENIED);
             } catch {
@@ -267,6 +284,7 @@ export default function App() {
 
           if (
             isPrincipal &&
+            !hasRole('accountant') &&
             (pathname === '/fees/collect' || pathname === '/fees/structure') &&
             typeof window !== 'undefined'
           ) {
@@ -281,12 +299,12 @@ export default function App() {
 
           if (
             isAccountant &&
-            (pathname.startsWith('/exams') ||
-              pathname.startsWith('/marks') ||
-              pathname.startsWith('/notices') ||
-              pathname.startsWith('/attendance') ||
-              pathname.startsWith('/homework') ||
-              pathname.startsWith('/teachers/assign')) &&
+            ((pathname.startsWith('/exams') && !hasRole('principal')) ||
+              (pathname.startsWith('/marks') && !hasRole('principal') && !hasRole('teacher')) ||
+              (pathname.startsWith('/notices') && !hasRole('principal') && !hasRole('teacher') && !hasRole('receptionist')) ||
+              (pathname.startsWith('/attendance') && !hasRole('principal') && !hasRole('teacher')) ||
+              (pathname.startsWith('/homework') && !hasRole('principal') && !hasRole('teacher')) ||
+              (pathname.startsWith('/teachers/assign') && !hasRole('principal'))) &&
             typeof window !== 'undefined'
           ) {
             try {
@@ -300,12 +318,12 @@ export default function App() {
 
           if (
             isReceptionist &&
-            (pathname === '/fees/collect' ||
-              pathname.startsWith('/fees/structure') ||
-              pathname.startsWith('/exams') ||
-              pathname.startsWith('/marks') ||
-              pathname.startsWith('/teachers/assign') ||
-              pathname.startsWith('/settings')) &&
+            ((pathname === '/fees/collect' && !hasRole('accountant')) ||
+              (pathname.startsWith('/fees/structure') && !hasRole('accountant') && !hasRole('owner')) ||
+              (pathname.startsWith('/exams') && !hasRole('principal')) ||
+              (pathname.startsWith('/marks') && !hasRole('principal') && !hasRole('teacher')) ||
+              (pathname.startsWith('/teachers/assign') && !hasRole('principal')) ||
+              (pathname.startsWith('/settings') && !hasRole('owner'))) &&
             typeof window !== 'undefined'
           ) {
             try {
@@ -333,6 +351,7 @@ export default function App() {
                   }
                 }}
                 userRole={userRole}
+                extraRoles={extraRolesList}
               >
         {activeTab === 'dashboard' ? (
               isOwner ? (
@@ -348,6 +367,8 @@ export default function App() {
               ) : (
                 <Dashboard onNavigate={handleSelectTab} />
               )
+            ) : activeTab === 'users' ? (
+              <UserDetail sessionData={sessionData} />
             ) : activeTab === 'my-classes' ? (
               <TeacherMyClasses />
             ) : activeTab === 'teacher-profile' ? (

@@ -41,6 +41,7 @@ function signAuthToken(userPayload) {
       email: userPayload.email || '',
       mobile: userPayload.mobile || '',
       role: userPayload.role,
+      extraRoles: Array.isArray(userPayload.extraRoles) ? userPayload.extraRoles : [],
       schoolId: userPayload.schoolId || null,
     },
     JWT_SECRET,
@@ -61,12 +62,14 @@ function signRefreshToken(userPayload) {
 
 function formatUserPayload(user) {
   const role = user.role;
+  const extraRoles = Array.isArray(user.extraRoles) ? user.extraRoles : [];
   return {
     id: String(user._id || user.id),
     name: user.name,
     email: user.email || '',
     mobile: user.mobile || '',
     role,
+    extraRoles,
     needsRoleMigration: Boolean(user.needsRoleMigration || role === 'SchoolAdmin'),
     schoolId: user.schoolId ? String(user.schoolId) : null,
   };
@@ -77,6 +80,8 @@ function getRedirectForRole(role, onboardingComplete) {
   if (role === 'SuperAdmin') return '/admin';
   if (role === 'Owner') return '/owner-dashboard';
   if (role === 'Principal') return '/principal-dashboard';
+  if (role === 'Accountant') return '/accountant-dashboard';
+  if (role === 'Receptionist') return '/receptionist-dashboard';
   if (role === 'Teacher') return '/teacher-dashboard';
   if (role === 'Parent') return '/parent-dashboard';
   return '/dashboard';
@@ -533,6 +538,7 @@ async function resolveCurrentSession(req) {
         email: DEMO_USER.email,
         mobile: DEMO_USER.mobile,
         role: 'SuperAdmin',
+        extraRoles: [],
         schoolId: null,
       },
       school: null,
@@ -590,6 +596,7 @@ async function getMe(req, res) {
       data: {
         user: session.userPayload,
         role: session.userPayload.role,
+        extraRoles: session.userPayload.extraRoles || [],
         school: session.school,
         onboardingComplete: session.onboardingComplete,
         onboardingToken: session.onboardingToken,
@@ -624,6 +631,7 @@ async function getSession(req, res) {
         refreshToken,
         user: session.userPayload,
         role: session.userPayload.role,
+        extraRoles: session.userPayload.extraRoles || [],
         school: session.school,
         onboardingComplete: session.onboardingComplete,
         onboardingToken: session.onboardingToken,
@@ -740,5 +748,6 @@ module.exports = {
   logout,
   getCreatableRoles,
   migrateRole,
+  formatUserPayload,
   DEMO_USER,
 };
