@@ -19,6 +19,8 @@ const { FeePayment } = require('../features/fees/fee-payment-model');
 const { Attendance } = require('../features/attendance/attendance-model');
 const { Homework } = require('../features/dashboard/homework-model');
 const { Notice } = require('../features/dashboard/notice-model');
+const { Exam } = require('../features/exams/exam-model');
+const { Marks } = require('../features/exams/marks-model');
 
 const DEMO_EMAIL = (process.env.DEMO_ADMIN_EMAIL || 'admin@school.com').trim().toLowerCase();
 const rawMobile = String(process.env.DEMO_ADMIN_MOBILE || '9999999999').replace(/\D/g, '');
@@ -179,6 +181,8 @@ async function seedDemo() {
     Attendance.deleteMany({}),
     Homework.deleteMany({}),
     Notice.deleteMany({}),
+    Marks.deleteMany({}),
+    Exam.deleteMany({}),
     Admission.deleteMany({}),
     Student.deleteMany({}),
     Enquiry.deleteMany({}),
@@ -528,6 +532,32 @@ async function seedDemo() {
       createdBy: 'Priya Sharma',
       status: 'Active',
       type: 'original',
+    },
+  ]);
+
+  // 12. Exams
+  await Exam.create([
+    {
+      name: 'Unit Test',
+      className: 'Class 5',
+      academicYear: '2026-27',
+      examDate: daysAhead(5),
+      subjects: [
+        { subject: 'Maths', totalMarks: 100 },
+        { subject: 'Hindi', totalMarks: 100 },
+      ],
+      status: 'Draft',
+    },
+    {
+      name: 'Unit Test',
+      className: 'Class 6',
+      academicYear: '2026-27',
+      examDate: daysAhead(5),
+      subjects: [
+        { subject: 'Science', totalMarks: 100 },
+        { subject: 'English', totalMarks: 100 },
+      ],
+      status: 'Draft',
     },
   ]);
 
