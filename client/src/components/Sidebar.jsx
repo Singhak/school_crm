@@ -212,11 +212,52 @@ export function getNavGroupsForRole(userRole, extraRoles = []) {
     })).filter((section) => section.items.length > 0);
   }
 
+const PRINCIPAL_GROUP_DEFS = [
+  { group: 'Overview', defaultOpen: true, ids: ['dashboard'] },
+  { group: 'Admissions', defaultOpen: true, ids: ['enquiries', 'students'] },
+  {
+    group: 'Academics',
+    defaultOpen: false,
+    ids: [
+      'homework',
+      'timetable',
+      'attendance',
+      'attendance-report',
+      'absent-alerts',
+      'leave-management',
+      'attendance-ledger',
+      'exams',
+      'marks-entry',
+      'results',
+      'result-notify',
+      'exam-analysis',
+      'marks-ledger',
+    ],
+  },
+  { group: 'Finance', defaultOpen: false, ids: ['fee-due', 'fee-report'] },
+  {
+    group: 'People',
+    defaultOpen: false,
+    ids: ['teachers', 'teacher-assign', 'teacher-leave', 'teacher-report', 'teacher-ledger', 'notices'],
+  },
+  { group: 'Settings', defaultOpen: false, ids: ['users', 'notifications'] },
+];
+
   const normalizedExtras = Array.isArray(extraRoles)
     ? extraRoles.map((r) => String(r || '').toLowerCase()).filter(Boolean)
     : [];
   const allRoles = [normalized, ...normalizedExtras].filter(Boolean);
   const hasKnownRole = allRoles.some((r) => Boolean(ROLE_ALLOWED_TABS[r]));
+
+  if (normalized === 'principal' && normalizedExtras.length === 0) {
+    const itemById = new Map(NAV_ITEMS.map((item) => [item.id, item]));
+    return PRINCIPAL_GROUP_DEFS.map((def) => ({
+      group: def.group,
+      collapsible: true,
+      defaultOpen: def.defaultOpen,
+      items: def.ids.map((id) => itemById.get(id)).filter(Boolean),
+    })).filter((section) => section.items.length > 0);
+  }
 
   if (hasKnownRole) {
     const allowed = new Set();
@@ -250,6 +291,14 @@ export default function Sidebar({
   extraRoles = [],
 }) {
   const [hoveredTooltip, setHoveredTooltip] = useState(null);
+  const [openGroups, setOpenGroups] = useState(() => ({
+    Overview: true,
+    Admissions: true,
+  }));
+
+  function toggleGroup(groupName) {
+    setOpenGroups((prev) => ({ ...prev, [groupName]: !prev[groupName] }));
+  }
 
   function showTooltip(e, label) {
     if (!collapsed) return;
@@ -323,62 +372,82 @@ export default function Sidebar({
           className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar py-3 px-3 space-y-4"
           aria-label="Primary Navigation"
         >
-          {getNavGroupsForRole(userRole, extraRoles).map((section, groupIdx) => (
-            <div key={section.group}>
-              {collapsed ? (
-                groupIdx > 0 ? (
-                  <div className="hidden md:block my-2 border-t border-[var(--border-color)]" />
-                ) : null
-              ) : null}
-              <p
-                className={`px-3 mb-1.5 text-[11px] font-bold tracking-wider uppercase text-[var(--text-muted)] ${
-                  collapsed ? 'md:hidden' : ''
-                }`}
-              >
-                {section.group}
-              </p>
+          {getNavGroupsForRole(userRole, extraRoles).map((section, groupIdx) => {
+            const isCollapsible = Boolean(section.collapsible);
+            const hasActiveChild = section.items.some((item) => item.id === activeTab);
+            const isOpen = !isCollapsible || Boolean(openGroups[section.group]) || hasActiveChild;
 
-              <div className="space-y-1">
-                {section.items.map((item) => {
-                  const Icon = item.Icon;
-                  const isActive = activeTab === item.id;
-                  return (
-                    <div key={item.id} className="relative">
-                      <button
-                        type="button"
-                        onClick={() => onSelectTab(item.id)}
-                        onMouseEnter={(e) => showTooltip(e, item.label)}
-                        onMouseLeave={hideTooltip}
-                        onFocus={(e) => showTooltip(e, item.label)}
-                        onBlur={hideTooltip}
-                        title={collapsed ? item.label : undefined}
-                        aria-label={item.label}
-                        aria-current={isActive ? 'page' : undefined}
-                        className={`w-full h-[44px] rounded-full text-sm font-semibold flex items-center cursor-pointer transition-colors ${
-                          collapsed
-                            ? 'md:w-11 md:h-11 md:mx-auto md:justify-center md:px-0 px-3.5 gap-3'
-                            : 'px-3.5 gap-3'
-                        } ${
-                          isActive
-                            ? 'bg-[var(--primary)] text-white shadow-sm'
-                            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        <Icon
-                          className={`w-[18px] h-[18px] shrink-0 ${
-                            isActive ? 'text-white' : 'text-[var(--text-muted)]'
-                          }`}
-                        />
-                        <span className={`truncate ${collapsed ? 'md:hidden' : ''}`}>
-                          {item.label}
-                        </span>
-                      </button>
-                    </div>
-                  );
-                })}
+            return (
+              <div key={section.group}>
+                {collapsed ? (
+                  groupIdx > 0 ? (
+                    <div className="hidden md:block my-2 border-t border-[var(--border-color)]" />
+                  ) : null
+                ) : null}
+                {isCollapsible && !collapsed ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(section.group)}
+                    aria-expanded={isOpen}
+                    className="w-full px-3 mb-1.5 flex items-center justify-between text-[11px] font-bold tracking-wider uppercase text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    <span>{section.group}</span>
+                    <span className="text-xs font-semibold">{isOpen ? '−' : '+'}</span>
+                  </button>
+                ) : (
+                  <p
+                    className={`px-3 mb-1.5 text-[11px] font-bold tracking-wider uppercase text-[var(--text-muted)] ${
+                      collapsed ? 'md:hidden' : ''
+                    }`}
+                  >
+                    {section.group}
+                  </p>
+                )}
+
+                {isOpen ? (
+                  <div className="space-y-1">
+                    {section.items.map((item) => {
+                      const Icon = item.Icon;
+                      const isActive = activeTab === item.id;
+                      return (
+                        <div key={item.id} className="relative">
+                          <button
+                            type="button"
+                            onClick={() => onSelectTab(item.id)}
+                            onMouseEnter={(e) => showTooltip(e, item.label)}
+                            onMouseLeave={hideTooltip}
+                            onFocus={(e) => showTooltip(e, item.label)}
+                            onBlur={hideTooltip}
+                            title={collapsed ? item.label : undefined}
+                            aria-label={item.label}
+                            aria-current={isActive ? 'page' : undefined}
+                            className={`w-full h-[44px] rounded-full text-sm font-semibold flex items-center cursor-pointer transition-colors ${
+                              collapsed
+                                ? 'md:w-11 md:h-11 md:mx-auto md:justify-center md:px-0 px-3.5 gap-3'
+                                : 'px-3.5 gap-3'
+                            } ${
+                              isActive
+                                ? 'bg-[var(--primary)] text-white shadow-sm'
+                                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            <Icon
+                              className={`w-[18px] h-[18px] shrink-0 ${
+                                isActive ? 'text-white' : 'text-[var(--text-muted)]'
+                              }`}
+                            />
+                            <span className={`truncate ${collapsed ? 'md:hidden' : ''}`}>
+                              {item.label}
+                            </span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </nav>
 
         {/* Bottom Log Out Button */}
