@@ -203,7 +203,7 @@ test('Test 5: Bulk Max 50 enforced', async () => {
   assert.equal(res.body.message, 'Cannot send more than 50 notifications at once.');
 });
 
-test('Test 6: FCM Token save works and FCM Push is blocked in MVP', async () => {
+test('Test 6: FCM Token save works and FCM Push falls back to WhatsApp when FCM is not configured', async () => {
   const tokenRes = await requestJson('/api/notifications/fcm-token', {
     method: 'POST',
     body: {
@@ -227,8 +227,9 @@ test('Test 6: FCM Token save works and FCM Push is blocked in MVP', async () => 
       message: 'Test push',
     },
   });
-  assert.equal(pushRes.status, 400);
-  assert.equal(pushRes.body.success, false);
+  assert.equal(pushRes.status, 201);
+  assert.equal(pushRes.body.success, true);
+  assert.equal(pushRes.body.data.channel, 'WhatsApp');
 });
 
 test('Test 7 & 8: UI files use Standard English only and no big red banner', () => {

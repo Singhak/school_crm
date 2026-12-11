@@ -104,3 +104,8 @@ Error: { success: false, message: "Due 0 hai, Reminder nahi bheja" }
 ## 9. Rule 8 - Teacher Scope Check
 - `POST /api/notifications/send` me agar role `Teacher` hai toh `TeacherAssign` se Assigned Class verify karo
 - Assigned Class ke bahar Notification bhejne par 403 Error: `"You can only send notification to your assigned classes."` aur DB me koi entry nahi banegi
+
+## 10. Rule 9 - FCM Primary for PWA + WhatsApp Fallback (STORY-709)
+- PWA users ko `channel: 'FCM'` par Firebase Admin SDK `send()` se Push bhejo
+- Agar FCM Token na ho ya FCM send fail ho toh WhatsApp Fallback bhejo (`channel: 'WhatsApp'`)
+- FCM Token kabhi logs me print mat karo, sirf DB (`User.fcmTokens`) me save karo

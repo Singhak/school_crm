@@ -3,7 +3,12 @@ import Toast from '../components/Toast';
 import { MoonIcon, SunIcon } from '../components/Icons';
 import { useTheme } from '../context/ThemeContext';
 import { MESSAGES } from '../constants/messages';
-import { googleLogin, sendOtp, verifyOtp } from '../services/authService';
+import { firebaseVerify, googleLogin, sendOtp, verifyOtp } from '../services/authService';
+import {
+  isFirebaseClientConfigured,
+  sendFirebasePhoneOtp,
+  signInWithFirebaseGoogle,
+} from '../services/firebase';
 import {
   SERVER_ERROR_MSG,
   SESSION_EXPIRED_KEY,
@@ -38,9 +43,19 @@ function GoogleIcon() {
 
 export default function Login() {
   const { isDark, toggleTheme } = useTheme();
-  const [mobile, setMobile] = useState('');
+  const [mobile, setMobile] = useState(() => {
+    try {
+      return window.localStorage.getItem('last_mobile') || '';
+    } catch {
+      return '';
+    }
+  });
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [otpMode, setOtpMode] = useState('firebase');
+  const [firebaseConfirmation, setFirebaseConfirmation] = useState(null);
+  const [fallbackCountdown, setFallbackCountdown] = useState(0);
+  const [pendingFirebaseIdToken, setPendingFirebaseIdToken] = useState('');
   const [mobileError, setMobileError] = useState('');
   const [otpError, setOtpError] = useState('');
   const [sendingOtp, setSendingOtp] = useState(false);
@@ -81,35 +96,61 @@ export default function Login() {
     }
   }, []);
 
+  useEffect(() => {
+    if (!otpSent || otpMode !== 'firebase' || fallbackCountdown <= 0) return undefined;
+    const timer = window.setInterval(() => {
+      setFallbackCountdown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpSent, otpMode, fallbackCountdown]);
+
   function validateMobile(value) {
     const trimmed = String(value || '').trim();
     return /^\d{10}$/.test(trimmed);
   }
 
-  async function requestOtp() {
+  async function requestOtp(modeOverride) {
     const trimmedMobile = mobile.trim();
     if (!validateMobile(trimmedMobile)) {
       setMobileError(MESSAGES.OTP_MOBILE_INVALID);
       return;
     }
 
+    const useFirebase =
+      modeOverride !== 'whatsapp' && isFirebaseClientConfigured();
+
     setMobileError('');
     setOtpError('');
-    setLastAction('send');
+    setLastAction(modeOverride === 'whatsapp' ? 'send-whatsapp' : 'send');
     setSendingOtp(true);
 
     try {
-      await sendOtp(trimmedMobile);
+      if (useFirebase) {
+        const confirmation = await sendFirebasePhoneOtp(trimmedMobile, 'recaptcha-container');
+        setFirebaseConfirmation(confirmation);
+        setOtpMode('firebase');
+        setFallbackCountdown(60);
+      } else {
+        await sendOtp(trimmedMobile);
+        setFirebaseConfirmation(null);
+        setOtpMode('whatsapp');
+        setFallbackCountdown(0);
+      }
       setOtpSent(true);
       setOtp('');
       setToastState({
         open: true,
         title: MESSAGES.OTP_SENT_TOAST,
-        subtitle: MESSAGES.OTP_SENT_SUBTITLE,
+        subtitle: useFirebase
+          ? MESSAGES.OTP_SENT_SUBTITLE
+          : MESSAGES.OTP_SENT_WHATSAPP_SUBTITLE,
         tone: 'success',
         canRetry: false,
       });
     } catch (err) {
+      if (useFirebase) {
+        setFallbackCountdown(0);
+      }
       if (err && err.isNetworkError) {
         setToastState({
           open: true,
@@ -145,46 +186,23 @@ export default function Login() {
     setVerifyingOtp(true);
 
     try {
-      const res = await verifyOtp(trimmedMobile, trimmedOtp);
-      const data = (res && res.data) || {};
-      const token = data.token;
+      let data = {};
+      if (otpMode === 'firebase' && firebaseConfirmation) {
+        const credential = await firebaseConfirmation.confirm(trimmedOtp);
+        const idToken = await credential.user.getIdToken();
+        const res = await firebaseVerify(idToken);
+        data = (res && res.data) || {};
+      } else {
+        const res = await verifyOtp(trimmedMobile, trimmedOtp);
+        data = (res && res.data) || {};
+      }
 
-      if (!token) {
+      if (!data.token) {
         setOtpError(MESSAGES.AUTH_TOKEN_MISSING);
         return;
       }
 
-      try {
-        window.localStorage.setItem('token', token);
-        if (data.refreshToken) {
-          window.localStorage.setItem('refreshToken', data.refreshToken);
-        }
-        if (data.user) {
-          window.localStorage.setItem('user', JSON.stringify(data.user));
-        }
-        if (data.school) {
-          window.localStorage.setItem('school', JSON.stringify(data.school));
-        } else {
-          window.localStorage.removeItem('school');
-        }
-        if (data.onboardingComplete === false && data.onboardingToken) {
-          window.localStorage.setItem('onboarding_token', data.onboardingToken);
-        } else {
-          window.localStorage.removeItem('onboarding_token');
-        }
-      } catch {
-        // Ignore storage errors
-      }
-
-      if (data.onboardingComplete === false) {
-        const target = data.onboardingToken
-          ? `/onboarding?token=${encodeURIComponent(data.onboardingToken)}`
-          : '/onboarding';
-        window.location.replace(target);
-        return;
-      }
-
-      window.location.replace(data.redirectTo || '/dashboard');
+      completeAuthRedirect(data);
     } catch (err) {
       if (err && err.isNetworkError) {
         setToastState({
@@ -229,6 +247,9 @@ export default function Login() {
       }
       if (data.user) {
         window.localStorage.setItem('user', JSON.stringify(data.user));
+        if (data.user.mobile) {
+          window.localStorage.setItem('last_mobile', data.user.mobile);
+        }
       }
       if (data.school) {
         window.localStorage.setItem('school', JSON.stringify(data.school));
@@ -255,10 +276,62 @@ export default function Login() {
     window.location.replace(data.redirectTo || '/dashboard');
   }
 
-  function handleOpenGoogleAuth() {
+  async function handleOpenGoogleAuth() {
     setGoogleEmailError('');
     setGoogleMobileError('');
-    setGoogleModalOpen(true);
+    if (!isFirebaseClientConfigured()) {
+      setGoogleModalOpen(true);
+      return;
+    }
+
+    setLastAction('google');
+    setGoogleLoading(true);
+    try {
+      const { idToken } = await signInWithFirebaseGoogle();
+      const res = await firebaseVerify(idToken);
+      const data = (res && res.data) || {};
+
+      if (data.needsMobile) {
+        setPendingFirebaseIdToken(idToken);
+        setPendingGoogleProfile(data.firebaseProfile || {});
+        setGoogleMobile('');
+        setGoogleMobileError('');
+        return;
+      }
+
+      if (!data.token) {
+        setToastState({
+          open: true,
+          title: MESSAGES.AUTH_TOKEN_MISSING,
+          subtitle: MESSAGES.AUTH_LOGIN_SUBTITLE,
+          tone: 'error',
+          canRetry: false,
+        });
+        return;
+      }
+
+      completeAuthRedirect(data);
+    } catch (err) {
+      if (err && err.isNetworkError) {
+        setToastState({
+          open: true,
+          title: SERVER_ERROR_MSG,
+          subtitle: MESSAGES.SERVER_RETRY_SUBTITLE,
+          tone: 'error',
+          canRetry: true,
+        });
+      } else {
+        setToastState({
+          open: true,
+          title: (err && err.message) || MESSAGES.SAVE_FAILED,
+          subtitle: MESSAGES.AUTH_LOGIN_SUBTITLE,
+          tone: 'error',
+          canRetry: false,
+        });
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
   }
 
   async function submitGoogleAuth(e) {
@@ -326,10 +399,12 @@ export default function Login() {
     setGoogleLoading(true);
 
     try {
-      const res = await googleLogin({
-        ...(pendingGoogleProfile || {}),
-        mobile: trimmedMobile,
-      });
+      const res = pendingFirebaseIdToken
+        ? await firebaseVerify(pendingFirebaseIdToken, { mobile: trimmedMobile })
+        : await googleLogin({
+            ...(pendingGoogleProfile || {}),
+            mobile: trimmedMobile,
+          });
       const data = (res && res.data) || {};
       if (!data.token) {
         setGoogleMobileError(MESSAGES.AUTH_TOKEN_MISSING);
@@ -504,6 +579,27 @@ export default function Login() {
           <GoogleIcon />
           <span>{googleLoading ? MESSAGES.GOOGLE_SIGNING_IN : MESSAGES.OTP_GOOGLE_BUTTON}</span>
         </button>
+
+        {otpMode !== 'whatsapp' ? (
+          <div className="mt-4 text-center">
+            {otpSent && fallbackCountdown > 0 ? (
+              <p className="text-xs text-[var(--text-muted)]">
+                {MESSAGES.OTP_WHATSAPP_FALLBACK_WAIT} {fallbackCountdown}s
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => requestOtp('whatsapp')}
+                disabled={sendingOtp}
+                className="text-xs font-medium text-[var(--primary)] hover:underline disabled:opacity-50 cursor-pointer"
+              >
+                {MESSAGES.OTP_WHATSAPP_FALLBACK_BTN}
+              </button>
+            )}
+          </div>
+        ) : null}
+
+        <div id="recaptcha-container" />
 
         <p className="mt-5 text-center text-xs text-[var(--text-muted)]">
           {MESSAGES.OTP_NO_SIGNUP_NOTE}{' '}

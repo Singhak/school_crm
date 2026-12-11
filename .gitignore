@@ -21,3 +21,8 @@ Thumbs.db
 
 # Uploads - Local me rahega, Git me nahi jayega
 uploads/
+
+# Firebase Admin Private Keys - Never commit to GitHub
+*firebase-adminsdk*.json
+serviceAccountKey.json
+firebase-service-account*.json

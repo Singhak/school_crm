@@ -40,6 +40,18 @@ export async function googleLogin(payload) {
   return api.post('/auth/google', payload);
 }
 
+export async function firebaseVerify(idToken, extra = {}) {
+  return api.post('/auth/firebase-verify', { idToken, ...extra });
+}
+
+export async function refreshSession(refreshToken, deviceId = '') {
+  return api.post('/auth/refresh', { refreshToken, deviceId });
+}
+
+export async function saveFCMToken(fcmToken) {
+  return api.post('/notifications/fcm-token', { fcmToken });
+}
+
 export async function getMe() {
   return api.get('/auth/me');
 }
@@ -98,7 +110,9 @@ export async function removeUserExtraRole(id, role) {
 
 export async function logout() {
   try {
-    await api.post('/auth/logout');
+    const refreshToken =
+      typeof window !== 'undefined' ? window.localStorage.getItem('refreshToken') : '';
+    await api.post('/auth/logout', refreshToken ? { refreshToken } : {});
   } catch {
     // Proceed with client-side session cleanup even if request fails
   } finally {

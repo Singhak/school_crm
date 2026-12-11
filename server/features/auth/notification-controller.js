@@ -5,6 +5,7 @@ const { User } = require('./user-model');
 const { Student } = require('../student/student-model');
 const { TeacherAssign } = require('../teachers/teacher-assign-model');
 const { Teacher } = require('../teachers/teacher-model');
+const firebaseAdmin = require('../../services/firebaseAdmin');
 const {
   isTeacherRole,
   getTeacherAssignments,
@@ -73,10 +74,106 @@ function normalizeType(rawType) {
 function createNotificationController({
   NotificationModel = Notification,
   FcmTokenModel = FcmToken,
+  UserModel = User,
   StudentModel = Student,
   TeacherAssignModel = TeacherAssign,
   TeacherModel = Teacher,
+  fcmSender = null,
 } = {}) {
+  async function resolveUserFcmTokens({ userId, studentId }) {
+    let targetUserId = userId && mongoose.Types.ObjectId.isValid(userId) ? userId : null;
+    let mobile = '';
+
+    if (!targetUserId && studentId && mongoose.Types.ObjectId.isValid(studentId)) {
+      const student = await StudentModel.findById(studentId).select('mobile').lean();
+      if (student && student.mobile) {
+        mobile = String(student.mobile).trim();
+        const parentUser = await UserModel.findOne({ mobile }).select('_id fcmTokens').lean();
+        if (parentUser) {
+          targetUserId = parentUser._id;
+        }
+      }
+    }
+
+    const tokensSet = new Set();
+    if (targetUserId) {
+      const userDoc = await UserModel.findById(targetUserId).select('fcmTokens mobile').lean();
+      if (userDoc) {
+        if (!mobile && userDoc.mobile) mobile = String(userDoc.mobile).trim();
+        if (Array.isArray(userDoc.fcmTokens)) {
+          userDoc.fcmTokens.forEach((t) => {
+            if (t && typeof t === 'string') tokensSet.add(t.trim());
+          });
+        }
+      }
+      const fcmDocs = await FcmTokenModel.find({ userId: targetUserId }).select('token').lean();
+      fcmDocs.forEach((d) => {
+        if (d && d.token) tokensSet.add(String(d.token).trim());
+      });
+    }
+
+    return { targetUserId, mobile, tokens: Array.from(tokensSet).filter(Boolean) };
+  }
+
+  async function dispatchFcmWithFallback(req, { userId, studentId, title, message, type, refId, schoolId, sentBy }) {
+    const sender =
+      fcmSender ||
+      (req.app && req.app.locals && req.app.locals.fcmSender) ||
+      firebaseAdmin.sendFcmMessage;
+
+    const { targetUserId, mobile, tokens } = await resolveUserFcmTokens({ userId, studentId });
+
+    let fcmDelivered = false;
+    if (tokens.length > 0) {
+      for (const token of tokens) {
+        try {
+          await sender({
+            token,
+            title: title || 'School CRM',
+            body: message,
+            data: { type, refId: refId ? String(refId) : '' },
+          });
+          fcmDelivered = true;
+        } catch {
+          // Try remaining tokens or fall back to WhatsApp
+        }
+      }
+    }
+
+    if (fcmDelivered) {
+      return NotificationModel.create({
+        type,
+        refId,
+        schoolId,
+        studentId: studentId || null,
+        userId: targetUserId,
+        title,
+        message,
+        mobile,
+        channel: 'FCM',
+        status: 'Sent',
+        sentAt: new Date(),
+        sentBy,
+      });
+    }
+
+    // WhatsApp Fallback when FCM fails or no FCM token is available
+    console.log(`[WABA FALLBACK] To: ${mobile || 'N/A'} | Type: ${type} | Message: ${message}`);
+    return NotificationModel.create({
+      type,
+      refId,
+      schoolId,
+      studentId: studentId || null,
+      userId: targetUserId,
+      title,
+      message,
+      mobile,
+      channel: 'WhatsApp',
+      status: 'Sent',
+      sentAt: new Date(),
+      sentBy,
+    });
+  }
   async function findDuplicateToday({ type, studentId }) {
     if (!studentId || !mongoose.Types.ObjectId.isValid(studentId)) return null;
     const { start, end } = getTodayRange();
@@ -228,16 +325,6 @@ function createNotificationController({
         return sendError(res, 400, 'VALIDATION_ERROR', 'Notification message is required.');
       }
 
-      // MVP Guardrail: Never send real FCM Push in MVP
-      if (channel === 'FCM') {
-        return sendError(
-          res,
-          400,
-          'FCM_PUSH_DISABLED',
-          'FCM push notifications are not enabled in MVP. Token saving only.'
-        );
-      }
-
       const studentIds = Array.isArray(body.studentIds)
         ? body.studentIds
         : body.studentId
@@ -302,28 +389,40 @@ function createNotificationController({
         );
       }
 
-      // User-targeted or general InApp notification without studentIds
+      // User-targeted or general notification without studentIds
       if (studentIds.length === 0) {
         const userId =
           body.userId && mongoose.Types.ObjectId.isValid(body.userId)
             ? body.userId
-            : req.user && mongoose.Types.ObjectId.isValid(req.user.userId)
-              ? req.user.userId
+            : req.user && mongoose.Types.ObjectId.isValid(req.user.id || req.user.userId)
+              ? req.user.id || req.user.userId
               : null;
 
-        const doc = await NotificationModel.create({
-          type,
-          refId,
-          schoolId,
-          studentId: null,
-          userId,
-          title,
-          message,
-          channel,
-          status: 'Sent',
-          sentAt: new Date(),
-          sentBy,
-        });
+        const doc =
+          channel === 'FCM'
+            ? await dispatchFcmWithFallback(req, {
+                userId,
+                studentId: null,
+                title,
+                message,
+                type,
+                refId,
+                schoolId,
+                sentBy,
+              })
+            : await NotificationModel.create({
+                type,
+                refId,
+                schoolId,
+                studentId: null,
+                userId,
+                title,
+                message,
+                channel,
+                status: 'Sent',
+                sentAt: new Date(),
+                sentBy,
+              });
 
         return res.status(201).json({
           success: true,
@@ -355,20 +454,34 @@ function createNotificationController({
           continue;
         }
 
-        const doc = await NotificationModel.create({
-          type,
-          refId,
-          schoolId,
-          studentId: sid,
-          userId:
-            body.userId && mongoose.Types.ObjectId.isValid(body.userId) ? body.userId : null,
-          title,
-          message,
-          channel,
-          status: 'Sent',
-          sentAt: new Date(),
-          sentBy,
-        });
+        const targetUserId =
+          body.userId && mongoose.Types.ObjectId.isValid(body.userId) ? body.userId : null;
+
+        const doc =
+          channel === 'FCM'
+            ? await dispatchFcmWithFallback(req, {
+                userId: targetUserId,
+                studentId: sid,
+                title,
+                message,
+                type,
+                refId,
+                schoolId,
+                sentBy,
+              })
+            : await NotificationModel.create({
+                type,
+                refId,
+                schoolId,
+                studentId: sid,
+                userId: targetUserId,
+                title,
+                message,
+                channel,
+                status: 'Sent',
+                sentAt: new Date(),
+                sentBy,
+              });
         created.push(doc);
       }
 
@@ -627,8 +740,9 @@ function createNotificationController({
   async function saveFcmToken(req, res) {
     try {
       const body = req.body || {};
-      const userId = body.userId || (req.user && req.user.userId);
-      const token = typeof body.token === 'string' ? body.token.trim() : '';
+      const userId = body.userId || (req.user && (req.user.id || req.user.userId));
+      const rawToken = body.fcmToken !== undefined ? body.fcmToken : body.token;
+      const token = typeof rawToken === 'string' ? rawToken.trim() : '';
       const schoolId =
         body.schoolId && mongoose.Types.ObjectId.isValid(body.schoolId)
           ? body.schoolId
@@ -659,7 +773,11 @@ function createNotificationController({
         { upsert: true, new: true, setDefaultsOnInsert: true }
       );
 
-      // MVP Guardrail: Do NOT send FCM Push in MVP, only save token in DB
+      await UserModel.updateOne(
+        { _id: userId },
+        { $addToSet: { fcmTokens: token } }
+      );
+
       return res.status(200).json({
         success: true,
         message: 'FCM token saved successfully.',

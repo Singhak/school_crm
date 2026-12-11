@@ -167,8 +167,8 @@ export const MESSAGES = {
   ONBOARDING_PASSWORD_MIN: 'Password must be at least 6 characters long.',
   ONBOARDING_COMPLETE_SUCCESS: 'Onboarding completed! Redirecting to dashboard...',
 
-  // Mobile OTP Login (STORY-703)
-  OTP_LOGIN_SUBTITLE: 'Sign in with your mobile number via WhatsApp OTP.',
+  // Mobile OTP Login (STORY-703 + STORY-709 Firebase Auth)
+  OTP_LOGIN_SUBTITLE: 'Sign in with your mobile number via OTP.',
   OTP_MOBILE_LABEL: 'Mobile Number',
   OTP_MOBILE_PLACEHOLDER: 'Enter 10-digit mobile number',
   OTP_MOBILE_INVALID: 'Please enter a valid 10-digit mobile number.',
@@ -176,7 +176,11 @@ export const MESSAGES = {
   OTP_SENDING_BUTTON: 'Sending OTP...',
   OTP_RESEND_BUTTON: 'Resend OTP',
   OTP_SENT_TOAST: 'OTP sent to your mobile number.',
-  OTP_SENT_SUBTITLE: 'Enter the 6-digit code sent to your WhatsApp.',
+  OTP_SENT_SUBTITLE: 'Enter the 6-digit verification code sent to your phone.',
+  OTP_SENT_WHATSAPP_SUBTITLE: 'Enter the 6-digit code sent to your WhatsApp.',
+  OTP_WHATSAPP_FALLBACK_BTN: 'Send OTP on WhatsApp',
+  OTP_WHATSAPP_FALLBACK_WAIT: 'SMS taking too long? WhatsApp option unlocks in',
+  OTP_SESSION_EXPIRED_VERIFY: 'Session expired. Please verify OTP.',
   OTP_INPUT_LABEL: 'Enter 6-Digit OTP',
   OTP_INPUT_PLACEHOLDER: 'Enter 6-digit OTP',
   OTP_REQUIRED: 'Please enter the 6-digit OTP.',
