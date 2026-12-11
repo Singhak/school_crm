@@ -9,11 +9,11 @@ function createAdmissionRouter(deps) {
   router.post(
     '/from-enquiry/:enquiryId',
     authCheck,
-    roleCheck(['admin', 'principal']),
+    roleCheck(['admin', 'owner', 'principal', 'receptionist']),
     controller.convertFromEnquiry
   );
-  router.get('/:id/slip', authCheck, roleCheck(['admin', 'principal']), controller.getAdmissionSlip);
-  router.get('/:id', authCheck, roleCheck(['admin', 'principal']), controller.getAdmissionById);
+  router.get('/:id/slip', authCheck, roleCheck(['admin', 'owner', 'principal', 'receptionist']), controller.getAdmissionSlip);
+  router.get('/:id', authCheck, roleCheck(['admin', 'owner', 'principal', 'receptionist']), controller.getAdmissionById);
 
   return router;
 }

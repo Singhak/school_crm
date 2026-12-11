@@ -11,6 +11,9 @@ import Onboarding from './pages/Onboarding';
 import { getProgress as getOnboardingProgress } from './services/onboardingService';
 import { MESSAGES } from './constants/messages';
 import Dashboard from './pages/Dashboard';
+import OwnerDashboard from './pages/OwnerDashboard';
+import PrincipalDashboard from './pages/PrincipalDashboard';
+import RoleMigrationModal from './components/RoleMigrationModal';
 import TeacherDashboard from './pages/TeacherDashboard';
 import TeacherMyClasses from './pages/TeacherMyClasses';
 import TeacherMyProfile from './pages/TeacherMyProfile';
@@ -67,6 +70,8 @@ export default function App() {
     pathname.startsWith('/admin/');
   const isDashboardRoute =
     pathname === '/dashboard' ||
+    pathname === '/owner-dashboard' ||
+    pathname === '/principal-dashboard' ||
     pathname === '/teacher-dashboard' ||
     pathname === '/parent-dashboard' ||
     isTeacherRoute;
@@ -226,7 +231,13 @@ export default function App() {
       <ProtectedRoute allowedRoles={isSuperAdminRoute ? ['SuperAdmin'] : null}>
         {(sessionData) => {
           const userRole = (sessionData && (sessionData.role || (sessionData.user && sessionData.user.role))) || '';
-          const isTeacher = String(userRole).toLowerCase() === 'teacher';
+          const normalizedRole = String(userRole).toLowerCase();
+          const isTeacher = normalizedRole === 'teacher';
+          const isOwner = normalizedRole === 'owner';
+          const isPrincipal = normalizedRole === 'principal';
+          const needsRoleMigration =
+            normalizedRole === 'schooladmin' ||
+            Boolean(sessionData && sessionData.user && sessionData.user.needsRoleMigration);
 
           if (isTeacher && isBlockedTeacherPath && typeof window !== 'undefined') {
             try {
@@ -238,8 +249,35 @@ export default function App() {
             return null;
           }
 
+          if (isOwner && pathname === '/teacher/attendance' && typeof window !== 'undefined') {
+            try {
+              window.sessionStorage.setItem(ACCESS_DENIED_KEY, MESSAGES.AUTH_ACCESS_DENIED);
+            } catch {
+              // Ignore storage errors
+            }
+            window.location.replace('/owner-dashboard');
+            return null;
+          }
+
+          if (
+            isPrincipal &&
+            (pathname === '/fees/collect' || pathname === '/fees/structure') &&
+            typeof window !== 'undefined'
+          ) {
+            try {
+              window.sessionStorage.setItem(ACCESS_DENIED_KEY, MESSAGES.AUTH_ACCESS_DENIED);
+            } catch {
+              // Ignore storage errors
+            }
+            window.location.replace('/principal-dashboard');
+            return null;
+          }
+
           return (
             <>
+              {needsRoleMigration ? (
+                <RoleMigrationModal user={sessionData && sessionData.user} />
+              ) : null}
               <Layout
                 activeTab={activeTab}
                 onSelectTab={handleSelectTab}
@@ -253,7 +291,11 @@ export default function App() {
                 userRole={userRole}
               >
         {activeTab === 'dashboard' ? (
-              isTeacher ? (
+              isOwner ? (
+                <OwnerDashboard sessionData={sessionData} onNavigate={handleSelectTab} />
+              ) : isPrincipal ? (
+                <PrincipalDashboard sessionData={sessionData} onNavigate={handleSelectTab} />
+              ) : isTeacher ? (
                 <TeacherDashboard sessionData={sessionData} onNavigate={handleSelectTab} />
               ) : (
                 <Dashboard onNavigate={handleSelectTab} />

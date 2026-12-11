@@ -203,7 +203,7 @@ export const MESSAGES = {
   GOOGLE_MOBILE_SUBTITLE: 'Please enter your 10-digit mobile number once to link your school account.',
   GOOGLE_MOBILE_SAVE_BUTTON: 'Save & Continue',
   GOOGLE_MOBILE_SAVING_BUTTON: 'Saving...',
-  AUTH_ACCESS_DENIED: 'Access denied. Redirected to your dashboard.',
+  AUTH_ACCESS_DENIED: 'You do not have access to this page.',
 
   // Notification System (STORY-705)
   NOTIFICATION_CENTER_TITLE: 'Notifications',

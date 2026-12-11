@@ -5,7 +5,7 @@ const { createFeeReminderController } = require('./fee-reminder-controller');
 function createFeeReminderRouter(deps) {
   const router = express.Router();
   const controller = createFeeReminderController(deps);
-  const allowedRoles = ['admin', 'principal', 'accountant'];
+  const allowedRoles = ['admin', 'owner', 'principal', 'accountant'];
 
   router.get('/fees/due', authCheck, roleCheck(allowedRoles), controller.getDueList);
   router.get('/fees/reminder/history', authCheck, roleCheck(allowedRoles), controller.getReminderHistory);

@@ -15,20 +15,21 @@ function createAttendanceRouter(deps) {
   const correctionController = createAttendanceCorrectionController(deps);
   const adminRoles = ['admin', 'principal'];
   const allowedRoles = ['admin', 'principal', 'teacher'];
+  const viewOnlyRoles = ['admin', 'owner', 'principal', 'teacher'];
 
-  router.get('/', authCheck, roleCheck(allowedRoles), controller.getAttendance);
+  router.get('/', authCheck, roleCheck(viewOnlyRoles), controller.getAttendance);
   router.get('/class-list', authCheck, roleCheck(allowedRoles), controller.getClassList);
   router.post('/mark', authCheck, roleCheck(allowedRoles), controller.markAttendance);
 
-  router.get('/report/summary', authCheck, roleCheck(allowedRoles), reportController.getSummary);
+  router.get('/report/summary', authCheck, roleCheck(viewOnlyRoles), reportController.getSummary);
   router.get(
     '/report/student-wise',
     authCheck,
-    roleCheck(allowedRoles),
+    roleCheck(viewOnlyRoles),
     reportController.getStudentWise
   );
-  router.get('/report/class-wise', authCheck, roleCheck(allowedRoles), reportController.getClassWise);
-  router.get('/report/daily', authCheck, roleCheck(allowedRoles), reportController.getDaily);
+  router.get('/report/class-wise', authCheck, roleCheck(viewOnlyRoles), reportController.getClassWise);
+  router.get('/report/daily', authCheck, roleCheck(viewOnlyRoles), reportController.getDaily);
 
   router.get('/absent', authCheck, roleCheck(allowedRoles), reminderController.getAbsentList);
   router.post('/notify/bulk', authCheck, roleCheck(allowedRoles), reminderController.sendBulkAlerts);

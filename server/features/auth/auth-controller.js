@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { User } = require('./user-model');
+const { User, CREATABLE_USER_ROLES } = require('./user-model');
 const { School } = require('./school-model');
 const { Otp } = require('./otp-model');
 
@@ -60,12 +60,14 @@ function signRefreshToken(userPayload) {
 }
 
 function formatUserPayload(user) {
+  const role = user.role;
   return {
     id: String(user._id || user.id),
     name: user.name,
     email: user.email || '',
     mobile: user.mobile || '',
-    role: user.role,
+    role,
+    needsRoleMigration: Boolean(user.needsRoleMigration || role === 'SchoolAdmin'),
     schoolId: user.schoolId ? String(user.schoolId) : null,
   };
 }
@@ -73,6 +75,8 @@ function formatUserPayload(user) {
 function getRedirectForRole(role, onboardingComplete) {
   if (!onboardingComplete) return '/onboarding';
   if (role === 'SuperAdmin') return '/admin';
+  if (role === 'Owner') return '/owner-dashboard';
+  if (role === 'Principal') return '/principal-dashboard';
   if (role === 'Teacher') return '/teacher-dashboard';
   if (role === 'Parent') return '/parent-dashboard';
   return '/dashboard';
@@ -638,4 +642,103 @@ function logout(_req, res) {
   });
 }
 
-module.exports = { login, sendOtp, verifyOtp, googleLogin, getMe, getSession, logout, DEMO_USER };
+function getCreatableRoles(_req, res) {
+  return res.json({
+    success: true,
+    data: {
+      roles: CREATABLE_USER_ROLES,
+    },
+  });
+}
+
+async function migrateRole(req, res) {
+  try {
+    const requesterRole = String((req.user && req.user.role) || '').trim();
+    const requesterId = String((req.user && req.user.id) || '').trim();
+    const { userId, targetRole } = req.body || {};
+
+    const normalizedTarget = String(targetRole || '').trim();
+    if (!['Owner', 'Principal'].includes(normalizedTarget)) {
+      return sendError(
+        res,
+        400,
+        'INVALID_TARGET_ROLE',
+        'Target role must be either Owner or Principal.'
+      );
+    }
+
+    const targetUserId = userId ? String(userId).trim() : requesterId;
+    const isSelf = targetUserId === requesterId;
+
+    // Only Owner can migrate school users, or an unmigrated SchoolAdmin can migrate themselves once
+    const isOwner = requesterRole === 'Owner';
+    const isUnmigratedSchoolAdminSelf = requesterRole === 'SchoolAdmin' && isSelf;
+
+    if (!isOwner && !isUnmigratedSchoolAdminSelf) {
+      return sendError(
+        res,
+        403,
+        'FORBIDDEN',
+        'You do not have permission to perform this action.'
+      );
+    }
+
+    const user = await User.findById(targetUserId);
+    if (!user) {
+      return sendError(res, 404, 'USER_NOT_FOUND', 'User not found.');
+    }
+
+    if (
+      isOwner &&
+      !isSelf &&
+      req.user.schoolId &&
+      user.schoolId &&
+      String(user.schoolId) !== String(req.user.schoolId)
+    ) {
+      return sendError(
+        res,
+        403,
+        'FORBIDDEN',
+        'You do not have permission to perform this action.'
+      );
+    }
+
+    user.legacyRole = user.legacyRole || user.role;
+    user.role = normalizedTarget;
+    user.needsRoleMigration = false;
+    await user.save();
+
+    const school = user.schoolId ? await School.findById(user.schoolId).lean() : null;
+    const onboardingComplete = school ? Boolean(school.onboardingComplete) : true;
+    const userPayload = formatUserPayload(user);
+    const token = signAuthToken(userPayload);
+    const refreshToken = signRefreshToken(userPayload);
+
+    return res.json({
+      success: true,
+      message: `Role updated to ${normalizedTarget} successfully.`,
+      data: {
+        user: userPayload,
+        role: userPayload.role,
+        token,
+        refreshToken,
+        redirectTo: getRedirectForRole(userPayload.role, onboardingComplete),
+      },
+    });
+  } catch (err) {
+    return sendError(res, 500, 'SERVER_ERROR', 'Unable to migrate user role. Please try again.');
+  }
+}
+
+module.exports = {
+  login,
+  sendOtp,
+  verifyOtp,
+  googleLogin,
+  getMe,
+  getSession,
+  logout,
+  getCreatableRoles,
+  migrateRole,
+  DEMO_USER,
+};

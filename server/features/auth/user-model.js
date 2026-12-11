@@ -1,6 +1,19 @@
 const mongoose = require('mongoose');
 
-const USER_ROLES = ['SuperAdmin', 'SchoolAdmin', 'Teacher', 'Parent'];
+const CREATABLE_USER_ROLES = [
+  'Owner',
+  'Principal',
+  'Teacher',
+  'Accountant',
+  'Receptionist',
+  'Parent',
+];
+
+const USER_ROLES = [
+  'SuperAdmin',
+  ...CREATABLE_USER_ROLES,
+  'SchoolAdmin', // Legacy role retained only for one-time migration
+];
 
 const userSchema = new mongoose.Schema(
   {
@@ -25,7 +38,15 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: USER_ROLES,
-      default: 'SchoolAdmin',
+      default: 'Principal',
+    },
+    needsRoleMigration: {
+      type: Boolean,
+      default: false,
+    },
+    legacyRole: {
+      type: String,
+      default: '',
     },
     passwordHash: {
       type: String,
@@ -53,4 +74,4 @@ const userSchema = new mongoose.Schema(
 
 const User = mongoose.models.User || mongoose.model('User', userSchema);
 
-module.exports = { User, USER_ROLES };
+module.exports = { User, USER_ROLES, CREATABLE_USER_ROLES };

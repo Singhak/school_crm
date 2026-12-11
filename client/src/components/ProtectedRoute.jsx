@@ -9,6 +9,8 @@ export const ACCESS_DENIED_KEY = 'access_denied_toast';
 export function getDashboardPathForRole(role) {
   const normalized = String(role || '').toLowerCase();
   if (normalized === 'superadmin') return '/admin';
+  if (normalized === 'owner') return '/owner-dashboard';
+  if (normalized === 'principal') return '/principal-dashboard';
   if (normalized === 'teacher') return '/teacher-dashboard';
   if (normalized === 'parent') return '/parent-dashboard';
   return '/dashboard';
