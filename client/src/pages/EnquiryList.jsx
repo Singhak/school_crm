@@ -3,6 +3,7 @@ import EnquiryCard, {
   ENQUIRY_STATUS_CLASSES,
   ENQUIRY_STATUS_LABELS,
   formatEnquiryDate,
+  getInitials,
   isEnquiryOverdue,
 } from '../components/EnquiryCard';
 import SearchBar from '../components/SearchBar';
@@ -405,7 +406,12 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
                           }`}
                         >
                           <td className="py-3.5 px-4 font-semibold text-[var(--text-primary)] whitespace-nowrap">
-                            {enquiry.student_name}
+                            <div className="flex items-center gap-3">
+                              <span className="w-8 h-8 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] dark:text-blue-300 text-xs font-bold flex items-center justify-center shrink-0">
+                                {getInitials(enquiry.student_name)}
+                              </span>
+                              <span>{enquiry.student_name}</span>
+                            </div>
                           </td>
                           <td className="py-3.5 px-4 text-[var(--text-secondary)] whitespace-nowrap">
                             {enquiry.class_seeking}

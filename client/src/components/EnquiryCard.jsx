@@ -22,6 +22,13 @@ export const ENQUIRY_STATUS_CLASSES = {
   not_interested: 'bg-[var(--accent-red-bg)] text-[var(--accent-red-text)]',
 };
 
+export function getInitials(name) {
+  if (!name) return 'ST';
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
 export function formatEnquiryDate(value) {
   if (!value) return 'Not set';
   const date = new Date(value);
@@ -62,26 +69,27 @@ export default function EnquiryCard({ enquiry, onFollowupClick, onConvertClick }
       data-testid="enquiry-card"
     >
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-base font-bold text-[var(--text-primary)]">
-            {enquiry.student_name}
-          </h3>
-          <p className="text-sm text-[var(--text-muted)] mt-0.5">
-            Class: {enquiry.class_seeking}
-          </p>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] dark:text-blue-300 font-bold text-xs flex items-center justify-center shrink-0">
+            {getInitials(enquiry.student_name)}
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-base font-bold text-[var(--text-primary)] truncate">
+              {enquiry.student_name}
+            </h3>
+            <p className="text-sm text-[var(--text-muted)] mt-0.5 truncate">
+              Class {enquiry.class_seeking} &bull; {enquiry.mobile}
+            </p>
+          </div>
         </div>
         <span
-          className={`inline-block px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${badgeClass}`}
+          className={`inline-block px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 ${badgeClass}`}
         >
           {statusLabel}
         </span>
       </div>
 
       <div className="space-y-1 text-sm text-[var(--text-muted)]">
-        <p>
-          <span className="font-medium text-[var(--text-secondary)]">Mobile:</span>{' '}
-          {enquiry.mobile}
-        </p>
         <p className={overdue ? 'text-[var(--accent-red-text)] font-semibold' : ''}>
           <span
             className={
@@ -101,20 +109,22 @@ export default function EnquiryCard({ enquiry, onFollowupClick, onConvertClick }
         ) : null}
       </div>
 
-      <div className="flex flex-col md:flex-row justify-end gap-2 pt-1">
+      <div className="grid grid-cols-2 gap-2.5 pt-1">
         {onConvertClick ? (
           <button
             type="button"
-            className="w-full md:w-auto h-[44px] px-4 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-secondary)] text-sm font-semibold hover:bg-[var(--bg-hover)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            className="w-full h-[44px] px-3 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-secondary)] text-sm font-semibold hover:bg-[var(--bg-hover)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors truncate"
             onClick={() => onConvertClick(enquiry)}
             disabled={isAdmitted}
           >
-            {isAdmitted ? 'Admitted' : 'Convert To Admission'}
+            {isAdmitted ? 'Admitted' : 'Admit'}
           </button>
         ) : null}
         <button
           type="button"
-          className="w-full md:w-auto h-[44px] px-4 rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold cursor-pointer transition-colors"
+          className={`w-full h-[44px] px-3 rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold cursor-pointer transition-colors ${
+            onConvertClick ? '' : 'col-span-2'
+          }`}
           onClick={() => onFollowupClick(enquiry)}
         >
           Follow-up

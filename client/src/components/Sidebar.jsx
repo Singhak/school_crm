@@ -198,8 +198,10 @@ export default function Sidebar({
             onClick={onToggleCollapse}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className={`hidden md:flex w-full h-[40px] rounded-[10px] items-center text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors ${
-              collapsed ? 'justify-center px-0' : 'justify-between px-3'
+            className={`hidden md:flex items-center text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors ${
+              collapsed
+                ? 'w-10 h-10 mx-auto rounded-full border border-[var(--border-color)] justify-center'
+                : 'w-full h-[40px] rounded-[10px] justify-between px-3'
             }`}
           >
             {!collapsed ? <span>Collapse Sidebar</span> : null}
