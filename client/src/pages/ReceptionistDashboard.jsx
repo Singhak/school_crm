@@ -140,7 +140,7 @@ export default function ReceptionistDashboard({ sessionData = null, onNavigate }
           Icon={CalendarIcon}
           accent="amber"
           loading={loading}
-          onClick={() => onNavigate && onNavigate('enquiries')}
+          onClick={() => onNavigate && onNavigate('enquiries-pending')}
         />
         <StatsCard
           label="Admissions Today"
@@ -160,7 +160,7 @@ export default function ReceptionistDashboard({ sessionData = null, onNavigate }
           Icon={BellIcon}
           accent="purple"
           loading={loading}
-          onClick={() => onNavigate && onNavigate('enquiries')}
+          onClick={() => onNavigate && onNavigate('enquiries-pending')}
         />
       </div>
 

@@ -31,11 +31,12 @@ const LOST_REASONS = [
 ];
 
 const STATUS_FILTER_PILLS = [
-  { value: '', label: 'All' },
-  { value: 'new', label: 'New' },
-  { value: 'followup', label: 'Follow-up' },
-  { value: 'admitted', label: 'Admitted' },
-  { value: 'rejected', label: 'Rejected' },
+  { value: '', label: 'All', countKey: 'all' },
+  { value: 'pending', label: 'Pending', countKey: 'pending' },
+  { value: 'today', label: 'Today', countKey: 'today' },
+  { value: 'overdue', label: 'Overdue', countKey: 'overdue' },
+  { value: 'admitted', label: 'Admitted', countKey: 'admitted' },
+  { value: 'rejected', label: 'Rejected', countKey: 'rejected' },
 ];
 
 const INPUT_CLASS =
@@ -65,8 +66,20 @@ export default function EnquiryList({
 
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [filterKey, setFilterKey] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('filter') || '';
+  });
   const [followup, setFollowup] = useState('');
   const [customDate, setCustomDate] = useState('');
+  const [counts, setCounts] = useState({
+    all: 0,
+    pending: 0,
+    today: 0,
+    overdue: 0,
+    admitted: 0,
+    rejected: 0,
+  });
 
   const [activeEnquiry, setActiveEnquiry] = useState(null);
   const [admissionEnquiry, setAdmissionEnquiry] = useState(null);
@@ -89,8 +102,12 @@ export default function EnquiryList({
         search: effectiveSearch,
         status,
         followup: customDate || followup,
+        filter: filterKey,
       });
       setEnquiries(Array.isArray(res.data) ? res.data : []);
+      if (res && res.counts) {
+        setCounts(res.counts);
+      }
     } catch (err) {
       if (err && (err.isAuthError || err.status === 401)) {
         return;
@@ -102,7 +119,7 @@ export default function EnquiryList({
     } finally {
       setLoading(false);
     }
-  }, [effectiveSearch, status, followup, customDate]);
+  }, [effectiveSearch, status, followup, customDate, filterKey]);
 
   useEffect(() => {
     loadEnquiries();
@@ -208,6 +225,7 @@ export default function EnquiryList({
   function handleResetFilters() {
     setSearch('');
     setStatus('');
+    setFilterKey('');
     setFollowup('');
     setCustomDate('');
   }
@@ -296,12 +314,16 @@ export default function EnquiryList({
             aria-label="Quick status filters"
           >
             {STATUS_FILTER_PILLS.map((pill) => {
-              const isActive = status === pill.value;
+              const isActive = filterKey === pill.value && !status;
+              const pillCount = counts && typeof counts[pill.countKey] === 'number' ? counts[pill.countKey] : 0;
               return (
                 <button
                   key={pill.value || 'all'}
                   type="button"
-                  onClick={() => setStatus(pill.value)}
+                  onClick={() => {
+                    setStatus('');
+                    setFilterKey(pill.value);
+                  }}
                   aria-pressed={isActive}
                   className={`h-9 px-4 rounded-full text-xs font-semibold transition-colors cursor-pointer border ${
                     isActive
@@ -309,7 +331,7 @@ export default function EnquiryList({
                       : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
                   }`}
                 >
-                  {pill.label}
+                  {pill.label} ({pillCount})
                 </button>
               );
             })}
