@@ -142,6 +142,30 @@ export const MESSAGES = {
   SCHOOL_CREATE_FAILED: 'Unable to create school. Please try again.',
   SCHOOL_DUPLICATE_MOBILE: 'A school with this mobile number already exists.',
   ONBOARDING_LINK_COPIED: 'Onboarding link copied to clipboard.',
+
+  // Onboarding Wizard (STORY-702)
+  ONBOARDING_WELCOME_TITLE: 'Welcome to School CRM',
+  ONBOARDING_WELCOME_SUBTITLE: 'Complete your 4-step setup in under 5 minutes to launch your school dashboard.',
+  ONBOARDING_LINK_EXPIRED: 'This onboarding link has expired. Please contact support.',
+  ONBOARDING_LINK_INVALID: 'Invalid onboarding link. Please contact support.',
+  ONBOARDING_OTP_TITLE: 'Verify Your Mobile Number',
+  ONBOARDING_OTP_SUBTITLE: 'Please verify your mobile number with a 6-digit OTP to unlock onboarding.',
+  ONBOARDING_OTP_SEND: 'Send OTP',
+  ONBOARDING_OTP_RESEND: 'Resend OTP',
+  ONBOARDING_OTP_VERIFY: 'Verify OTP',
+  ONBOARDING_OTP_SENT: 'OTP sent to your registered mobile number.',
+  ONBOARDING_OTP_VERIFIED: 'Mobile number verified successfully.',
+  ONBOARDING_OTP_REQUIRED: 'Please enter the 6-digit OTP.',
+  ONBOARDING_CONTINUE: 'Save & Continue',
+  ONBOARDING_FINISH: 'Finish Setup',
+  ONBOARDING_SKIP: 'Skip for Now',
+  ONBOARDING_STEP_SCHOOL: 'School Details',
+  ONBOARDING_STEP_ADMIN: 'Admin Account',
+  ONBOARDING_STEP_CLASSES: 'Classes & Sections',
+  ONBOARDING_STEP_INVITE: 'Invite & Import',
+  ONBOARDING_CLASSES_REQUIRED: 'Please select at least one class.',
+  ONBOARDING_PASSWORD_MIN: 'Password must be at least 6 characters long.',
+  ONBOARDING_COMPLETE_SUCCESS: 'Onboarding completed! Redirecting to dashboard...',
 };
 
 export default MESSAGES;
