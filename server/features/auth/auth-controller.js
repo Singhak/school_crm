@@ -137,15 +137,39 @@ const DEMO_SWITCHABLE_ROLES = [
   'SuperAdmin',
 ];
 
+const DEMO_ROLE_EMAILS = {
+  Owner: 'owner@demo.com',
+  Principal: 'principal@demo.com',
+  Teacher: 'priya@demo.com',
+  Accountant: 'accountant@demo.com',
+  Receptionist: 'receptionist@demo.com',
+  Parent: 'anil@demo.com',
+};
+
+function isDemoLoginEnabled() {
+  return String(process.env.ENABLE_DEMO_LOGIN || '').trim().toLowerCase() !== 'false';
+}
+
 function isDemoAccount(user) {
   if (!user) return false;
   const email = String(user.email || '').trim().toLowerCase();
   const mobile = String(user.mobile || '').trim();
+  const demoEmails = Object.values(DEMO_ROLE_EMAILS).map((e) => e.toLowerCase());
   return (
     user.id === DEMO_USER.id ||
     email === DEMO_USER.email.toLowerCase() ||
-    mobile === DEMO_USER.mobile
+    mobile === DEMO_USER.mobile ||
+    demoEmails.includes(email)
   );
+}
+
+async function findDemoUserForRole(targetRole) {
+  const mappedEmail = DEMO_ROLE_EMAILS[targetRole];
+  if (mappedEmail) {
+    const byEmail = await User.findOne({ email: mappedEmail, isActive: { $ne: false } });
+    if (byEmail) return byEmail;
+  }
+  return User.findOne({ role: targetRole, isActive: { $ne: false } }).sort({ createdAt: 1 });
 }
 
 async function login(req, res) {
@@ -1167,14 +1191,91 @@ async function migrateRole(req, res) {
   }
 }
 
+async function demoStatus(_req, res) {
+  return res.json({
+    success: true,
+    data: { enabled: isDemoLoginEnabled() },
+  });
+}
+
+async function demoLogin(req, res) {
+  try {
+    if (!isDemoLoginEnabled()) {
+      return sendError(
+        res,
+        403,
+        'DEMO_LOGIN_DISABLED',
+        'Demo login is disabled in production.'
+      );
+    }
+
+    const targetRole = String((req.body && req.body.role) || 'Owner').trim();
+    if (!DEMO_SWITCHABLE_ROLES.includes(targetRole)) {
+      return sendError(res, 400, 'INVALID_ROLE', 'Invalid demo role selected.');
+    }
+
+    const dbUser = await findDemoUserForRole(targetRole);
+    let userPayload;
+    let schoolPayload = null;
+    let onboardingComplete = true;
+
+    if (dbUser) {
+      const school = dbUser.schoolId ? await School.findById(dbUser.schoolId).lean() : null;
+      onboardingComplete = school ? Boolean(school.onboardingComplete) : true;
+      schoolPayload = school
+        ? {
+            id: String(school._id),
+            name: school.name,
+            city: school.city,
+            medium: school.medium,
+            onboardingComplete: Boolean(school.onboardingComplete),
+          }
+        : null;
+      userPayload = formatUserPayload(dbUser);
+    } else if (targetRole === 'SuperAdmin') {
+      userPayload = { ...DEMO_USER, role: 'SuperAdmin', extraRoles: [], schoolId: null };
+    } else {
+      return sendError(
+        res,
+        404,
+        'DEMO_USER_NOT_FOUND',
+        `No demo user found for role ${targetRole}. Please run demo seed.`
+      );
+    }
+
+    const deviceId = getRequestDeviceId(req);
+    const { token, refreshToken } = await issueSessionTokens(userPayload, deviceId);
+
+    return res.json({
+      success: true,
+      message: `Logged in as ${userPayload.name} (${userPayload.role}).`,
+      data: {
+        token,
+        refreshToken,
+        user: userPayload,
+        role: userPayload.role,
+        school: schoolPayload,
+        onboardingComplete,
+        redirectTo: getRedirectForRole(userPayload.role, onboardingComplete),
+      },
+    });
+  } catch (err) {
+    return sendError(res, 500, 'SERVER_ERROR', 'Unable to complete demo login. Please try again.');
+  }
+}
+
 async function demoSwitchRole(req, res) {
   try {
+    if (!isDemoLoginEnabled()) {
+      return sendError(res, 403, 'DEMO_LOGIN_DISABLED', 'Demo login is disabled in production.');
+    }
+
     if (!isDemoAccount(req.user)) {
       return sendError(
         res,
         403,
         'FORBIDDEN',
-        'Role switching is only available for the demo account.'
+        'Role switching is only available for demo accounts.'
       );
     }
 
@@ -1183,20 +1284,23 @@ async function demoSwitchRole(req, res) {
       return sendError(res, 400, 'INVALID_ROLE', 'Invalid role selected.');
     }
 
-    const mongoose = require('mongoose');
+    const dbUser = await findDemoUserForRole(targetRole);
     let userPayload;
+    let schoolPayload = null;
     let onboardingComplete = true;
 
-    if (mongoose.Types.ObjectId.isValid(req.user.id)) {
-      const dbUser = await User.findById(req.user.id);
-      if (!dbUser || dbUser.isActive === false) {
-        return sendError(res, 404, 'USER_NOT_FOUND', 'User not found.');
-      }
-      dbUser.role = targetRole;
-      dbUser.extraRoles = [];
-      await dbUser.save();
+    if (dbUser) {
       const school = dbUser.schoolId ? await School.findById(dbUser.schoolId).lean() : null;
       onboardingComplete = school ? Boolean(school.onboardingComplete) : true;
+      schoolPayload = school
+        ? {
+            id: String(school._id),
+            name: school.name,
+            city: school.city,
+            medium: school.medium,
+            onboardingComplete: Boolean(school.onboardingComplete),
+          }
+        : null;
       userPayload = formatUserPayload(dbUser);
     } else {
       userPayload = {
@@ -1212,12 +1316,13 @@ async function demoSwitchRole(req, res) {
 
     return res.json({
       success: true,
-      message: `Switched demo role to ${targetRole}.`,
+      message: `Switched demo role to ${userPayload.name} (${userPayload.role}).`,
       data: {
         token,
         refreshToken,
         user: userPayload,
         role: userPayload.role,
+        school: schoolPayload,
         redirectTo: getRedirectForRole(userPayload.role, onboardingComplete),
       },
     });
@@ -1228,6 +1333,8 @@ async function demoSwitchRole(req, res) {
 
 module.exports = {
   login,
+  demoLogin,
+  demoStatus,
   demoSwitchRole,
   sendOtp,
   verifyOtp,

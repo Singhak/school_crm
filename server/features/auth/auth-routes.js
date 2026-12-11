@@ -2,6 +2,8 @@ const express = require('express');
 const { authCheck } = require('../../middlewares/auth');
 const {
   login,
+  demoLogin,
+  demoStatus,
   demoSwitchRole,
   sendOtp,
   verifyOtp,
@@ -18,6 +20,8 @@ const {
 const router = express.Router();
 
 router.post('/login', login);
+router.get('/demo-status', demoStatus);
+router.post('/demo-login', demoLogin);
 router.post('/demo-switch-role', authCheck, demoSwitchRole);
 router.post('/send-otp', sendOtp);
 router.post('/verify-otp', verifyOtp);
