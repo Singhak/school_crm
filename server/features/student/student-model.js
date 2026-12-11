@@ -16,6 +16,11 @@ const studentSchema = new mongoose.Schema(
       ref: 'Admission',
       default: null,
     },
+    parentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     enquiryId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Enquiry',

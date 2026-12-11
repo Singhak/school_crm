@@ -30,11 +30,15 @@ export const NAV_GROUPS = [
     group: 'MAIN',
     items: [
       { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', Icon: HomeIcon },
+      { id: 'my-children', label: 'My Children', title: 'My Children', Icon: UsersIcon },
+      { id: 'parent-attendance', label: 'Attendance', title: 'Child Attendance', Icon: CalendarIcon },
+      { id: 'parent-fees', label: 'Fees', title: 'Child Fees (View Only)', Icon: WalletIcon },
       { id: 'users', label: 'User Roles', title: 'User Roles & Access', Icon: UsersIcon },
       { id: 'notices', label: 'Notice Board', title: 'Notice Board & Announcements', Icon: BellIcon },
       { id: 'homework', label: 'Homework', title: 'Homework Assign & View', Icon: ClipboardListIcon },
       { id: 'notifications', label: 'Notify & Ledger', title: 'Corrections & WhatsApp Notifications', Icon: BellIcon },
       { id: 'super-admin-leads', label: 'Leads & Schools', title: 'Super Admin Leads & Schools', Icon: ClipboardListIcon },
+      { id: 'parent-profile', label: 'Profile', title: 'Parent Profile', Icon: UsersIcon },
     ],
   },
   {
@@ -167,21 +171,45 @@ const ROLE_ALLOWED_TABS = {
   ]),
   parent: new Set([
     'dashboard',
-    'notices',
+    'my-children',
+    'parent-attendance',
+    'parent-fees',
     'homework',
-    'fee-ledger',
-    'fee-due',
+    'notices',
     'results',
+    'parent-profile',
   ]),
 };
 
+const PARENT_ONLY_TABS = new Set(['my-children', 'parent-attendance', 'parent-fees', 'parent-profile']);
+
 export function getNavGroupsForRole(userRole, extraRoles = []) {
   const normalized = String(userRole || '').toLowerCase();
+  if (normalized === 'parent') {
+    return [
+      {
+        group: 'PARENT',
+        items: [
+          { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', Icon: HomeIcon },
+          { id: 'my-children', label: 'My Children', title: 'My Children', Icon: UsersIcon },
+          { id: 'parent-attendance', label: 'Attendance', title: 'Child Attendance', Icon: CalendarIcon },
+          { id: 'parent-fees', label: 'Fees', title: 'Child Fees (View Only)', Icon: WalletIcon },
+          { id: 'homework', label: 'Homework', title: 'Homework', Icon: ClipboardListIcon },
+          { id: 'notices', label: 'Notices', title: 'Notices', Icon: BellIcon },
+          { id: 'results', label: 'Results', title: 'Exam Results', Icon: BarChartIcon },
+          { id: 'parent-profile', label: 'Profile', title: 'Parent Profile', Icon: UsersIcon },
+        ],
+      },
+    ];
+  }
   if (normalized === 'superadmin' || normalized === 'admin' || normalized === 'schooladmin') {
     return NAV_GROUPS.map((section) => ({
       ...section,
       items: section.items.filter(
-        (item) => item.id !== 'my-classes' && item.id !== 'teacher-profile'
+        (item) =>
+          item.id !== 'my-classes' &&
+          item.id !== 'teacher-profile' &&
+          !PARENT_ONLY_TABS.has(item.id)
       ),
     })).filter((section) => section.items.length > 0);
   }
@@ -207,7 +235,9 @@ export function getNavGroupsForRole(userRole, extraRoles = []) {
   }
   return NAV_GROUPS.map((section) => ({
     ...section,
-    items: section.items.filter((item) => item.id !== 'super-admin-leads'),
+    items: section.items.filter(
+      (item) => item.id !== 'super-admin-leads' && !PARENT_ONLY_TABS.has(item.id)
+    ),
   })).filter((section) => section.items.length > 0);
 }
 

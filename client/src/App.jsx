@@ -16,6 +16,7 @@ import OwnerDashboard from './pages/OwnerDashboard';
 import PrincipalDashboard from './pages/PrincipalDashboard';
 import AccountantDashboard from './pages/AccountantDashboard';
 import ReceptionistDashboard from './pages/ReceptionistDashboard';
+import ParentDashboard from './pages/ParentDashboard';
 import UserDetail from './pages/UserDetail';
 import RoleMigrationModal from './components/RoleMigrationModal';
 import TeacherDashboard from './pages/TeacherDashboard';
@@ -264,6 +265,7 @@ export default function App() {
           const isPrincipal = normalizedRole === 'principal';
           const isAccountant = normalizedRole === 'accountant';
           const isReceptionist = normalizedRole === 'receptionist';
+          const isParent = normalizedRole === 'parent';
           const needsRoleMigration =
             normalizedRole === 'schooladmin' ||
             Boolean(sessionData && sessionData.user && sessionData.user.needsRoleMigration);
@@ -349,6 +351,29 @@ export default function App() {
             return null;
           }
 
+          if (
+            isParent &&
+            (pathname.startsWith('/enquiries') ||
+              pathname.startsWith('/students') ||
+              pathname.startsWith('/fees') ||
+              pathname.startsWith('/teachers') ||
+              pathname.startsWith('/admin') ||
+              pathname.startsWith('/owner-dashboard') ||
+              pathname.startsWith('/principal-dashboard') ||
+              pathname.startsWith('/accountant-dashboard') ||
+              pathname.startsWith('/receptionist-dashboard') ||
+              pathname.startsWith('/teacher-dashboard')) &&
+            typeof window !== 'undefined'
+          ) {
+            try {
+              window.sessionStorage.setItem(ACCESS_DENIED_KEY, MESSAGES.AUTH_ACCESS_DENIED);
+            } catch {
+              // Ignore storage errors
+            }
+            window.location.replace('/parent-dashboard');
+            return null;
+          }
+
           return (
             <>
               {needsRoleMigration ? (
@@ -378,9 +403,20 @@ export default function App() {
                 <ReceptionistDashboard sessionData={sessionData} onNavigate={handleSelectTab} />
               ) : isTeacher ? (
                 <TeacherDashboard sessionData={sessionData} onNavigate={handleSelectTab} />
+              ) : isParent ? (
+                <ParentDashboard sessionData={sessionData} initialSection="dashboard" />
               ) : (
                 <Dashboard onNavigate={handleSelectTab} />
               )
+            ) : isParent &&
+              (activeTab === 'my-children' ||
+                activeTab === 'parent-attendance' ||
+                activeTab === 'parent-fees' ||
+                activeTab === 'homework' ||
+                activeTab === 'notices' ||
+                activeTab === 'results' ||
+                activeTab === 'parent-profile') ? (
+              <ParentDashboard sessionData={sessionData} initialSection={activeTab} />
             ) : activeTab === 'users' ? (
               <UserDetail sessionData={sessionData} />
             ) : activeTab === 'my-classes' ? (
