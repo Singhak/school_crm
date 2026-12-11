@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ReportCard from '../components/ReportCard';
 import TeacherCard from '../components/TeacherCard';
+import Pagination from '../components/Pagination';
 import Toast from '../components/Toast';
 import ViewModeToggle from '../components/ViewModeToggle';
 import {
@@ -49,9 +50,13 @@ const INITIAL_FORM = {
 
 export default function TeacherList({ onSelectTeacher }) {
   const [teachers, setTeachers] = useState([]);
+  const [serverStats, setServerStats] = useState(null);
   const [search, setSearch] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
   const [loading, setLoading] = useState(true);
   const [toastOpen, setToastOpen] = useState(false);
   const [viewMode, setViewMode] = useState(() => {
@@ -79,6 +84,10 @@ export default function TeacherList({ onSelectTeacher }) {
   const [successMsg, setSuccessMsg] = useState('');
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    setPage(1);
+  }, [search, subjectFilter, statusFilter]);
+
   const loadTeachers = useCallback(async () => {
     setLoading(true);
     setToastOpen(false);
@@ -87,24 +96,35 @@ export default function TeacherList({ onSelectTeacher }) {
         search,
         subject: subjectFilter,
         status: statusFilter,
+        page,
+        limit,
       });
       setTeachers(Array.isArray(res.data) ? res.data : []);
+      if (res && res.stats) {
+        setServerStats(res.stats);
+      }
+      if (res && res.pagination) {
+        setPagination(res.pagination);
+      }
     } catch (err) {
       if (err && (err.isAuthError || err.status === 401)) {
         return;
       }
       setTeachers([]);
+      setServerStats(null);
+      setPagination({ total: 0, totalPages: 0 });
       setToastOpen(true);
     } finally {
       setLoading(false);
     }
-  }, [search, subjectFilter, statusFilter]);
+  }, [search, subjectFilter, statusFilter, page, limit]);
 
   useEffect(() => {
     loadTeachers();
   }, [loadTeachers]);
 
   const stats = useMemo(() => {
+    if (serverStats) return serverStats;
     const total = teachers.length;
     const active = teachers.filter(
       (t) => String(t.status || 'Active').toLowerCase() === 'active'
@@ -124,7 +144,7 @@ export default function TeacherList({ onSelectTeacher }) {
       inactive,
       subjectsCount: subjectSet.size,
     };
-  }, [teachers]);
+  }, [serverStats, teachers]);
 
   const subjectOptions = useMemo(() => {
     const set = new Set(DEFAULT_SUBJECTS);
@@ -593,6 +613,20 @@ export default function TeacherList({ onSelectTeacher }) {
           ))}
         </section>
       )}
+      {!loading && teachers.length > 0 ? (
+        <Pagination
+          page={page}
+          limit={limit}
+          total={pagination.total}
+          totalPages={pagination.totalPages}
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+          itemLabel="teachers"
+        />
+      ) : null}
       <Toast
         open={toastOpen}
         title={SERVER_ERROR_MSG}

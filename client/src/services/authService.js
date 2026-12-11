@@ -1,4 +1,4 @@
-import api from './api';
+import api, { appendPaginationParams } from './api';
 
 export async function createLead(payload) {
   return api.post('/leads', payload);
@@ -12,6 +12,7 @@ export async function getLeads(params = {}) {
   if (params.search && params.search.trim()) {
     query.set('search', params.search.trim());
   }
+  appendPaginationParams(query, { page: params.page, limit: params.limit });
   const qs = query.toString();
   return api.get(`/admin/leads${qs ? `?${qs}` : ''}`);
 }
@@ -24,8 +25,11 @@ export async function createSchool(payload) {
   return api.post('/admin/schools', payload);
 }
 
-export async function getSchools() {
-  return api.get('/admin/schools');
+export async function getSchools(params = {}) {
+  const query = new URLSearchParams();
+  appendPaginationParams(query, { page: params.page, limit: params.limit });
+  const qs = query.toString();
+  return api.get(`/admin/schools${qs ? `?${qs}` : ''}`);
 }
 
 export async function sendOtp(mobile) {
@@ -104,6 +108,7 @@ export async function getUsers(params = {}) {
   if (params.search && params.search.trim()) {
     query.set('search', params.search.trim());
   }
+  appendPaginationParams(query, { page: params.page, limit: params.limit });
   const qs = query.toString();
   return api.get(`/users${qs ? `?${qs}` : ''}`);
 }

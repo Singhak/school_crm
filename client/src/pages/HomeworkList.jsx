@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import HomeworkCard from '../components/HomeworkCard';
 import StatsCard from '../components/StatsCard';
+import Pagination from '../components/Pagination';
 import { MESSAGES } from '../constants/messages';
 import {
   CorrectionLedgerModal,
@@ -130,6 +131,9 @@ export default function HomeworkList({ onOpenHomework }) {
   const [filterSubject, setFilterSubject] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [searchTitle, setSearchTitle] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
 
   // Detail & Status Update State
   const [selectedHomework, setSelectedHomework] = useState(null);
@@ -142,6 +146,10 @@ export default function HomeworkList({ onOpenHomework }) {
   const [historyTarget, setHistoryTarget] = useState(null);
   const [notifiedIds, setNotifiedIds] = useState(() => new Set());
 
+  useEffect(() => {
+    setPage(1);
+  }, [filterClass, filterSubject, filterStatus, searchTitle]);
+
   const loadHomework = useCallback(async () => {
     setLoading(true);
     setFetchError('');
@@ -152,11 +160,16 @@ export default function HomeworkList({ onOpenHomework }) {
           subject: filterSubject,
           status: filterStatus,
           search: searchTitle,
+          page,
+          limit,
         }),
         getDashboardNotifyHistory({ type: 'Homework' }).catch(() => null),
       ]);
       const list = Array.isArray(res && res.data) ? res.data : [];
       setHomeworkList(list);
+      if (res && res.pagination) {
+        setPagination(res.pagination);
+      }
       if (histRes && Array.isArray(histRes.data)) {
         setNotifiedIds(
           new Set(
@@ -178,10 +191,11 @@ export default function HomeworkList({ onOpenHomework }) {
       }
     } catch (err) {
       setFetchError(err.message || MESSAGES.LOAD_FAILED);
+      setPagination({ total: 0, totalPages: 0 });
     } finally {
       setLoading(false);
     }
-  }, [filterClass, filterSubject, filterStatus, searchTitle]);
+  }, [filterClass, filterSubject, filterStatus, searchTitle, page, limit]);
 
   useEffect(() => {
     loadHomework();
@@ -726,6 +740,18 @@ export default function HomeworkList({ onOpenHomework }) {
               updatingId={updatingId}
             />
           ))}
+          <Pagination
+            page={page}
+            limit={limit}
+            total={pagination.total}
+            totalPages={pagination.totalPages}
+            onPageChange={setPage}
+            onLimitChange={(nextLimit) => {
+              setLimit(nextLimit);
+              setPage(1);
+            }}
+            itemLabel="homework"
+          />
         </section>
       )}
 

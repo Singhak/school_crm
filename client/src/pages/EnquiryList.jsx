@@ -8,6 +8,7 @@ import EnquiryCard, {
 } from '../components/EnquiryCard';
 import SearchBar from '../components/SearchBar';
 import StatsCard from '../components/StatsCard';
+import Pagination from '../components/Pagination';
 import Toast from '../components/Toast';
 import {
   AlertCircleIcon,
@@ -72,6 +73,9 @@ export default function EnquiryList({
   });
   const [followup, setFollowup] = useState('');
   const [customDate, setCustomDate] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
   const [counts, setCounts] = useState({
     all: 0,
     pending: 0,
@@ -94,6 +98,10 @@ export default function EnquiryList({
   const todayStr = getTodayDateString();
   const effectiveSearch = search || externalSearch;
 
+  useEffect(() => {
+    setPage(1);
+  }, [effectiveSearch, status, followup, customDate, filterKey]);
+
   const loadEnquiries = useCallback(async () => {
     setLoading(true);
     setToastOpen(false);
@@ -103,23 +111,29 @@ export default function EnquiryList({
         status,
         followup: customDate || followup,
         filter: filterKey,
+        page,
+        limit,
       });
       setEnquiries(Array.isArray(res.data) ? res.data : []);
       if (res && res.counts) {
         setCounts(res.counts);
+      }
+      if (res && res.pagination) {
+        setPagination(res.pagination);
       }
     } catch (err) {
       if (err && (err.isAuthError || err.status === 401)) {
         return;
       }
       setEnquiries([]);
+      setPagination({ total: 0, totalPages: 0 });
       setToastTitle(SERVER_ERROR_MSG);
       setToastSubtitle(MESSAGES.SERVER_RETRY_SUBTITLE);
       setToastOpen(true);
     } finally {
       setLoading(false);
     }
-  }, [effectiveSearch, status, followup, customDate, filterKey]);
+  }, [effectiveSearch, status, followup, customDate, filterKey, page, limit]);
 
   useEffect(() => {
     loadEnquiries();
@@ -553,6 +567,21 @@ export default function EnquiryList({
                 />
               ))}
             </section>
+
+            <div className="mt-4">
+              <Pagination
+                page={page}
+                limit={limit}
+                total={pagination.total}
+                totalPages={pagination.totalPages}
+                onPageChange={setPage}
+                onLimitChange={(nextLimit) => {
+                  setLimit(nextLimit);
+                  setPage(1);
+                }}
+                itemLabel="enquiries"
+              />
+            </div>
           </>
         )}
       </div>

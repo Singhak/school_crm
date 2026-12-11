@@ -7,6 +7,7 @@ const {
   validateApplyTeacherLeave,
   validateRejectTeacherLeave,
 } = require('./teacher-leave-validator');
+const { paginateArray } = require('../../utils/pagination');
 
 function buildLeaveStats(leaves) {
   let pending = 0;
@@ -150,11 +151,13 @@ function createTeacherLeaveController({
           ? leaves
           : await TeacherLeaveModel.find(statsFilter);
       const stats = buildLeaveStats(allLeaves);
+      const { data, pagination } = paginateArray(leaves, req.query);
 
       return res.status(200).json({
         success: true,
-        data: leaves,
+        data,
         stats,
+        pagination,
         message: 'Teacher leave list',
       });
     } catch (err) {

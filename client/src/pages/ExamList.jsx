@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ExamCard from '../components/ExamCard';
+import Pagination from '../components/Pagination';
 import {
   AlertCircleIcon,
   CalendarIcon,
@@ -75,8 +76,15 @@ export default function ExamList() {
   const [filterClass, setFilterClass] = useState('');
   const [filterYear, setFilterYear] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
   const [loadingList, setLoadingList] = useState(true);
   const [listError, setListError] = useState('');
+
+  useEffect(() => {
+    setPage(1);
+  }, [filterClass, filterYear, searchQuery]);
 
   const loadExams = useCallback(async () => {
     setLoadingList(true);
@@ -86,15 +94,21 @@ export default function ExamList() {
         className: filterClass,
         academicYear: filterYear,
         search: searchQuery,
+        page,
+        limit,
       });
       setExams(Array.isArray(res.data) ? res.data : []);
+      if (res && res.pagination) {
+        setPagination(res.pagination);
+      }
     } catch (err) {
       setListError(err.message || 'Exam list lane me error aaya');
       setExams([]);
+      setPagination({ total: 0, totalPages: 0 });
     } finally {
       setLoadingList(false);
     }
-  }, [filterClass, filterYear, searchQuery]);
+  }, [filterClass, filterYear, searchQuery, page, limit]);
 
   useEffect(() => {
     loadExams();
@@ -649,11 +663,25 @@ export default function ExamList() {
           </button>
         </div>
       ) : (
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {exams.map((exam) => (
-            <ExamCard key={exam._id || exam.id} exam={exam} onEdit={handleEditExam} />
-          ))}
-        </section>
+        <div className="space-y-4">
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {exams.map((exam) => (
+              <ExamCard key={exam._id || exam.id} exam={exam} onEdit={handleEditExam} />
+            ))}
+          </section>
+          <Pagination
+            page={page}
+            limit={limit}
+            total={pagination.total}
+            totalPages={pagination.totalPages}
+            onPageChange={setPage}
+            onLimitChange={(nextLimit) => {
+              setLimit(nextLimit);
+              setPage(1);
+            }}
+            itemLabel="exams"
+          />
+        </div>
       )}
     </div>
   );

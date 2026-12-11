@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import StatsCard from '../components/StatsCard';
 import HomeworkSubmissionCard from '../components/HomeworkSubmissionCard';
+import Pagination from '../components/Pagination';
 import { MESSAGES } from '../constants/messages';
 import {
   CalendarIcon,
@@ -49,6 +50,9 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
   const [loadError, setLoadError] = useState('');
 
   const [filterStudentId, setFilterStudentId] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
 
   // Submit Form State
   const [studentId, setStudentId] = useState('');
@@ -64,18 +68,21 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
   const [actionSuccess, setActionSuccess] = useState('');
 
   const loadAll = useCallback(
-    async (selectedFilterId = filterStudentId) => {
+    async (selectedFilterId = filterStudentId, pageArg = page, limitArg = limit) => {
       if (!homeworkId) return;
       setLoading(true);
       setLoadError('');
       try {
         const [hwRes, subRes] = await Promise.all([
           getHomeworkById(homeworkId),
-          getSubmissions(homeworkId, { studentId: selectedFilterId }),
+          getSubmissions(homeworkId, { studentId: selectedFilterId, page: pageArg, limit: limitArg }),
         ]);
 
         setHomework(hwRes.data || null);
         setSubmissions(Array.isArray(subRes.data) ? subRes.data : []);
+        if (subRes && subRes.pagination) {
+          setPagination(subRes.pagination);
+        }
         if (subRes.stats) {
           setStats({
             totalSubmissions: subRes.stats.totalSubmissions || 0,
@@ -88,16 +95,21 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
         setStudents(Array.isArray(subRes.students) ? subRes.students : []);
       } catch (err) {
         setLoadError(err.message || MESSAGES.SERVER_UNREACHABLE);
+        setPagination({ total: 0, totalPages: 0 });
       } finally {
         setLoading(false);
       }
     },
-    [homeworkId, filterStudentId]
+    [homeworkId, filterStudentId, page, limit]
   );
 
   useEffect(() => {
-    loadAll(filterStudentId);
-  }, [loadAll, filterStudentId]);
+    setPage(1);
+  }, [filterStudentId]);
+
+  useEffect(() => {
+    loadAll(filterStudentId, page, limit);
+  }, [loadAll, filterStudentId, page, limit]);
 
   const selectableStudents = useMemo(() => {
     if (!homework || !homework.className || homework.className.toLowerCase() === 'all') {
@@ -475,6 +487,18 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
                 checkingId={checkingId}
               />
             ))}
+            <Pagination
+              page={page}
+              limit={limit}
+              total={pagination.total}
+              totalPages={pagination.totalPages}
+              onPageChange={setPage}
+              onLimitChange={(nextLimit) => {
+                setLimit(nextLimit);
+                setPage(1);
+              }}
+              itemLabel="submissions"
+            />
           </div>
         )}
       </section>

@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const { Homework } = require('./homework-model');
 const { HomeworkSubmission } = require('./homework-submission-model');
 const { Student } = require('../student/student-model');
+const { paginateArray } = require('../../utils/pagination');
 
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -188,9 +189,12 @@ function createHomeworkSubmissionController({
       const checkedCount = allSubmissions.filter((s) => s.status === 'Checked').length;
       const pendingCount = Math.max(0, classStudentsCount - totalSubmissions);
 
+      const serialized = submissions.map((s) => serializeSubmission(s));
+      const { data, pagination } = paginateArray(serialized, req.query);
+
       return res.status(200).json({
         success: true,
-        data: submissions.map((s) => serializeSubmission(s)),
+        data,
         students: studentsForDropdown,
         stats: {
           totalSubmissions,
@@ -199,6 +203,7 @@ function createHomeworkSubmissionController({
           pendingCount,
           classStudentsCount,
         },
+        pagination,
       });
     } catch (err) {
       return sendError(

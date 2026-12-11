@@ -1,5 +1,6 @@
 const { FeeStructure } = require('./fee-structure-model');
 const { validateFeeStructureInput } = require('./fee-structure-validator');
+const { paginateArray } = require('../../utils/pagination');
 
 function createFeeStructureController({ FeeStructureModel = FeeStructure } = {}) {
   async function createFeeStructure(req, res) {
@@ -71,10 +72,12 @@ function createFeeStructureController({ FeeStructureModel = FeeStructure } = {})
       }
 
       const list = await FeeStructureModel.find(filter).sort({ created_at: -1 });
+      const { data, pagination } = paginateArray(list, req.query);
 
       return res.status(200).json({
         success: true,
-        data: list,
+        data,
+        pagination,
       });
     } catch (err) {
       return res.status(500).json({

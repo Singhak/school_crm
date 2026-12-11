@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ReportCard from '../components/ReportCard';
 import TeacherLeaveCard from '../components/TeacherLeaveCard';
+import Pagination from '../components/Pagination';
 import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
@@ -62,6 +63,9 @@ export default function TeacherLeave({ selfTeacher = null, isSelfMode = false } 
 
   const [filterTeacherId, setFilterTeacherId] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
 
   const [formTeacherId, setFormTeacherId] = useState('');
   const [fromDate, setFromDate] = useState('');
@@ -103,13 +107,16 @@ export default function TeacherLeave({ selfTeacher = null, isSelfMode = false } 
     }
   }, [teacherSelfOnly, selfTeacher]);
 
-  const loadLeaves = useCallback(async ({ teacherId = '', status = '' } = {}) => {
+  const loadLeaves = useCallback(async ({ teacherId = '', status = '', page: p = 1, limit: l = 20 } = {}) => {
     setLoading(true);
     setListError('');
     try {
-      const res = await getTeacherLeaves({ teacherId, status });
+      const res = await getTeacherLeaves({ teacherId, status, page: p, limit: l });
       const rows = Array.isArray(res.data) ? res.data : [];
       setLeaves(rows);
+      if (res && res.pagination) {
+        setPagination(res.pagination);
+      }
       if (res.stats) {
         setStats(res.stats);
       } else {
@@ -125,6 +132,7 @@ export default function TeacherLeave({ selfTeacher = null, isSelfMode = false } 
         err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setLeaves([]);
+      setPagination({ total: 0, totalPages: 0 });
     } finally {
       setLoading(false);
     }
@@ -135,8 +143,12 @@ export default function TeacherLeave({ selfTeacher = null, isSelfMode = false } 
   }, [loadTeachers]);
 
   useEffect(() => {
-    loadLeaves({ teacherId: filterTeacherId, status: filterStatus });
-  }, [filterTeacherId, filterStatus, loadLeaves]);
+    setPage(1);
+  }, [filterTeacherId, filterStatus]);
+
+  useEffect(() => {
+    loadLeaves({ teacherId: filterTeacherId, status: filterStatus, page, limit });
+  }, [filterTeacherId, filterStatus, page, limit, loadLeaves]);
 
   async function handleApplySubmit(e) {
     e.preventDefault();
@@ -497,19 +509,33 @@ export default function TeacherLeave({ selfTeacher = null, isSelfMode = false } 
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {leaves.map((leave) => (
-            <TeacherLeaveCard
-              key={leave._id}
-              leave={leave}
-              onApprove={handleApprove}
-              onReject={handleReject}
-              canApprove={canApproveLeaves}
-              isActionLoading={Boolean(actionLoadingMap[leave._id])}
-              actionError={actionErrorMap[leave._id] || ''}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {leaves.map((leave) => (
+              <TeacherLeaveCard
+                key={leave._id}
+                leave={leave}
+                onApprove={handleApprove}
+                onReject={handleReject}
+                canApprove={canApproveLeaves}
+                isActionLoading={Boolean(actionLoadingMap[leave._id])}
+                actionError={actionErrorMap[leave._id] || ''}
+              />
+            ))}
+          </div>
+          <Pagination
+            page={page}
+            limit={limit}
+            total={pagination.total}
+            totalPages={pagination.totalPages}
+            onPageChange={setPage}
+            onLimitChange={(nextLimit) => {
+              setLimit(nextLimit);
+              setPage(1);
+            }}
+            itemLabel="leaves"
+          />
+        </>
       )}
     </div>
   );

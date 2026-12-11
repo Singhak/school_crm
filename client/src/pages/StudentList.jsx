@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ReportCard from '../components/ReportCard';
 import StudentCard from '../components/StudentCard';
+import Pagination from '../components/Pagination';
 import Toast from '../components/Toast';
 import ViewModeToggle from '../components/ViewModeToggle';
 import {
@@ -21,7 +22,11 @@ const LABEL_CLASS = 'block text-sm font-medium text-slate-700 mb-1';
 
 export default function StudentList({ onGoToEnquiries, onSelectStudent }) {
   const [students, setStudents] = useState([]);
+  const [stats, setStats] = useState(null);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
   const [loading, setLoading] = useState(true);
   const [toastOpen, setToastOpen] = useState(false);
   const [viewMode, setViewMode] = useState(() => {
@@ -41,35 +46,47 @@ export default function StudentList({ onGoToEnquiries, onSelectStudent }) {
     }
   }
 
+  useEffect(() => {
+    setPage(1);
+  }, [search]);
+
   const loadStudents = useCallback(async () => {
     setLoading(true);
     setToastOpen(false);
     try {
-      const res = await getStudents({ search });
+      const res = await getStudents({ search, page, limit });
       setStudents(Array.isArray(res.data) ? res.data : []);
+      if (res && res.stats) {
+        setStats(res.stats);
+      }
+      if (res && res.pagination) {
+        setPagination(res.pagination);
+      }
     } catch (err) {
       if (err && (err.isAuthError || err.status === 401)) {
         return;
       }
       setStudents([]);
+      setStats(null);
+      setPagination({ total: 0, totalPages: 0 });
       setToastOpen(true);
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [search, page, limit]);
 
   useEffect(() => {
     loadStudents();
   }, [loadStudents]);
 
-  const totalStudents = students.length;
-  const activeStudents = students.filter(
-    (s) => String(s.status || 'active').toLowerCase() === 'active'
-  ).length;
-  const leftStudents = totalStudents - activeStudents;
-  const classCount = new Set(
-    students.map((s) => String(s.class_name || '').trim()).filter(Boolean)
-  ).size;
+  const totalStudents = stats ? stats.total : students.length;
+  const activeStudents = stats
+    ? stats.active
+    : students.filter((s) => String(s.status || 'active').toLowerCase() === 'active').length;
+  const leftStudents = stats ? stats.left : totalStudents - activeStudents;
+  const classCount = stats
+    ? stats.classes
+    : new Set(students.map((s) => String(s.class_name || '').trim()).filter(Boolean)).size;
 
   return (
     <div className="space-y-5">
@@ -179,6 +196,20 @@ export default function StudentList({ onGoToEnquiries, onSelectStudent }) {
           ))}
         </section>
       )}
+      {!loading && students.length > 0 ? (
+        <Pagination
+          page={page}
+          limit={limit}
+          total={pagination.total}
+          totalPages={pagination.totalPages}
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+          itemLabel="students"
+        />
+      ) : null}
       <Toast
         open={toastOpen}
         title={SERVER_ERROR_MSG}

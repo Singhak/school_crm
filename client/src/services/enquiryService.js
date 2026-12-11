@@ -1,11 +1,19 @@
-import api from './api';
+import api, { appendPaginationParams } from './api';
 
-export async function getEnquiries({ search = '', status = '', followup = '', filter = '' } = {}) {
+export async function getEnquiries({
+  search = '',
+  status = '',
+  followup = '',
+  filter = '',
+  page,
+  limit,
+} = {}) {
   const params = new URLSearchParams();
   if (search && search.trim()) params.set('search', search.trim());
   if (status && status.trim()) params.set('status', status.trim());
   if (followup && followup.trim()) params.set('followup', followup.trim());
   if (filter && filter.trim()) params.set('filter', filter.trim());
+  appendPaginationParams(params, { page, limit });
 
   const query = params.toString();
   const url = query ? `/enquiries?${query}` : '/enquiries';

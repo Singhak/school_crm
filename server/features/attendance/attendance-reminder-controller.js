@@ -8,6 +8,7 @@ const {
   validateSingleAlertInput,
   validateBulkAlertInput,
 } = require('./attendance-reminder-validator');
+const { paginateArray } = require('../../utils/pagination');
 
 function buildAbsentAlertMessage(student, className, dateObj) {
   const parentOrStudent = student.parent_name || student.student_name;
@@ -68,10 +69,12 @@ function createAttendanceReminderController({
       ]);
 
       if (!Array.isArray(absentAttendances) || absentAttendances.length === 0) {
+        const { data: emptyData, pagination } = paginateArray([], req.query);
         return res.status(200).json({
           success: true,
           date: formatDateYMD(date),
-          data: [],
+          data: emptyData,
+          pagination,
           stats: {
             totalAbsent: 0,
             alertSentToday: sentTodayCount,
@@ -155,10 +158,13 @@ function createAttendanceReminderController({
           })
         : allAbsentRows;
 
+      const { data, pagination } = paginateArray(filteredRows, req.query);
+
       return res.status(200).json({
         success: true,
         date: formatDateYMD(date),
-        data: filteredRows,
+        data,
+        pagination,
         stats: {
           totalAbsent: allAbsentRows.length,
           alertSentToday: sentTodayCount,
@@ -487,9 +493,12 @@ function createAttendanceReminderController({
         .populate('studentId', 'student_name admission_no class_name section mobile')
         .sort({ sentAt: -1, created_at: -1 });
 
+      const { data, pagination } = paginateArray(history, req.query);
+
       return res.status(200).json({
         success: true,
-        data: history,
+        data,
+        pagination,
       });
     } catch (err) {
       if (err && err.name === 'CastError') {

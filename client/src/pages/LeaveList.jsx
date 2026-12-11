@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import LeaveCard from '../components/LeaveCard';
 import ReportCard from '../components/ReportCard';
+import Pagination from '../components/Pagination';
 import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
@@ -43,6 +44,9 @@ export default function LeaveList() {
 
   const [filterStudentId, setFilterStudentId] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
 
   const [formStudentId, setFormStudentId] = useState('');
   const [fromDate, setFromDate] = useState('');
@@ -68,13 +72,16 @@ export default function LeaveList() {
     }
   }, []);
 
-  const loadLeaves = useCallback(async ({ studentId = '', status = '' } = {}) => {
+  const loadLeaves = useCallback(async ({ studentId = '', status = '', page: p = 1, limit: l = 20 } = {}) => {
     setLoading(true);
     setListError('');
     try {
-      const res = await getLeaves({ studentId, status });
+      const res = await getLeaves({ studentId, status, page: p, limit: l });
       const rows = Array.isArray(res.data) ? res.data : [];
       setLeaves(rows);
+      if (res && res.pagination) {
+        setPagination(res.pagination);
+      }
       if (res.stats) {
         setStats(res.stats);
       } else {
@@ -90,6 +97,7 @@ export default function LeaveList() {
         err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setLeaves([]);
+      setPagination({ total: 0, totalPages: 0 });
     } finally {
       setLoading(false);
     }
@@ -100,8 +108,12 @@ export default function LeaveList() {
   }, [loadStudents]);
 
   useEffect(() => {
-    loadLeaves({ studentId: filterStudentId, status: filterStatus });
-  }, [filterStudentId, filterStatus, loadLeaves]);
+    setPage(1);
+  }, [filterStudentId, filterStatus]);
+
+  useEffect(() => {
+    loadLeaves({ studentId: filterStudentId, status: filterStatus, page, limit });
+  }, [filterStudentId, filterStatus, page, limit, loadLeaves]);
 
   async function handleApplySubmit(e) {
     e.preventDefault();
@@ -462,18 +474,32 @@ export default function LeaveList() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {leaves.map((leave) => (
-            <LeaveCard
-              key={leave._id}
-              leave={leave}
-              onApprove={handleApprove}
-              onReject={handleReject}
-              isActionLoading={Boolean(actionLoadingMap[leave._id])}
-              actionError={actionErrorMap[leave._id] || ''}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {leaves.map((leave) => (
+              <LeaveCard
+                key={leave._id}
+                leave={leave}
+                onApprove={handleApprove}
+                onReject={handleReject}
+                isActionLoading={Boolean(actionLoadingMap[leave._id])}
+                actionError={actionErrorMap[leave._id] || ''}
+              />
+            ))}
+          </div>
+          <Pagination
+            page={page}
+            limit={limit}
+            total={pagination.total}
+            totalPages={pagination.totalPages}
+            onPageChange={setPage}
+            onLimitChange={(nextLimit) => {
+              setLimit(nextLimit);
+              setPage(1);
+            }}
+            itemLabel="leaves"
+          />
+        </>
       )}
     </div>
   );

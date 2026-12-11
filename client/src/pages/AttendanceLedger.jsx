@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import LedgerRow from '../components/LedgerRow';
+import Pagination from '../components/Pagination';
 import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
@@ -30,6 +31,9 @@ export default function AttendanceLedger() {
 
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [ledger, setLedger] = useState(null);
+  const [ledgerPage, setLedgerPage] = useState(1);
+  const [ledgerLimit, setLedgerLimit] = useState(20);
+  const [ledgerPagination, setLedgerPagination] = useState({ total: 0, totalPages: 0 });
   const [loadingLedger, setLoadingLedger] = useState(false);
   const [ledgerError, setLedgerError] = useState('');
 
@@ -62,22 +66,25 @@ export default function AttendanceLedger() {
     searchStudents('');
   }, [searchStudents]);
 
-  const loadLedger = useCallback(async (studentId) => {
+  const loadLedger = useCallback(async (studentId, pageArg = ledgerPage, limitArg = ledgerLimit) => {
     if (!studentId) return;
     setLoadingLedger(true);
     setLedgerError('');
     try {
-      const res = await getLedger(studentId);
+      const res = await getLedger(studentId, { page: pageArg, limit: limitArg });
       setLedger(res.data || null);
+      const pg = (res && res.pagination) || (res && res.data && res.data.pagination);
+      setLedgerPagination(pg || { total: 0, totalPages: 0 });
     } catch (err) {
       setLedgerError(
         err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setLedger(null);
+      setLedgerPagination({ total: 0, totalPages: 0 });
     } finally {
       setLoadingLedger(false);
     }
-  }, []);
+  }, [ledgerPage, ledgerLimit]);
 
   function handleSearchSubmit(e) {
     e.preventDefault();
@@ -87,9 +94,10 @@ export default function AttendanceLedger() {
   function handleSelectStudent(student) {
     const id = student._id || student.id;
     setSelectedStudentId(id);
+    setLedgerPage(1);
     setCorrectionTarget(null);
     setSuccessMsg('');
-    loadLedger(id);
+    loadLedger(id, 1, ledgerLimit);
   }
 
   function openCorrectionModal(entry) {
@@ -401,6 +409,24 @@ export default function AttendanceLedger() {
                       ))}
                     </tbody>
                   </table>
+                  <div className="p-4 border-t border-slate-100">
+                    <Pagination
+                      page={ledgerPage}
+                      limit={ledgerLimit}
+                      total={ledgerPagination.total}
+                      totalPages={ledgerPagination.totalPages}
+                      onPageChange={(nextPage) => {
+                        setLedgerPage(nextPage);
+                        loadLedger(selectedStudentId, nextPage, ledgerLimit);
+                      }}
+                      onLimitChange={(nextLimit) => {
+                        setLedgerLimit(nextLimit);
+                        setLedgerPage(1);
+                        loadLedger(selectedStudentId, 1, nextLimit);
+                      }}
+                      itemLabel="entries"
+                    />
+                  </div>
                 </div>
               )}
             </>

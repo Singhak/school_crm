@@ -9,6 +9,7 @@ const {
   isClassAssigned,
   sendScopeForbidden,
 } = require('../../middlewares/teacher-scope');
+const { paginateArray } = require('../../utils/pagination');
 
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -197,10 +198,13 @@ function createNoticeController({
         corrections: allCorrections.length,
       };
 
+      const { data, pagination } = paginateArray(visibleNotices, req.query);
+
       return res.status(200).json({
         success: true,
-        data: visibleNotices,
+        data,
         stats,
+        pagination,
       });
     } catch (err) {
       return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to load notices.');

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import LedgerRow from '../components/LedgerRow';
+import Pagination from '../components/Pagination';
 import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
@@ -33,6 +34,9 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
 
   const [selectedTeacherId, setSelectedTeacherId] = useState(initialTeacherId || '');
   const [ledger, setLedger] = useState(null);
+  const [ledgerPage, setLedgerPage] = useState(1);
+  const [ledgerLimit, setLedgerLimit] = useState(20);
+  const [ledgerPagination, setLedgerPagination] = useState({ total: 0, totalPages: 0 });
   const [loadingLedger, setLoadingLedger] = useState(false);
   const [ledgerError, setLedgerError] = useState('');
 
@@ -65,29 +69,33 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
     searchTeachers('');
   }, [searchTeachers]);
 
-  const loadLedger = useCallback(async (teacherId) => {
+  const loadLedger = useCallback(async (teacherId, pageArg = ledgerPage, limitArg = ledgerLimit) => {
     if (!teacherId) return;
     setLoadingLedger(true);
     setLedgerError('');
     try {
-      const res = await getTeacherLedger(teacherId);
+      const res = await getTeacherLedger(teacherId, { page: pageArg, limit: limitArg });
       setLedger(res.data || null);
+      const pg = (res && res.pagination) || (res && res.data && res.data.pagination);
+      setLedgerPagination(pg || { total: 0, totalPages: 0 });
     } catch (err) {
       setLedgerError(
         err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setLedger(null);
+      setLedgerPagination({ total: 0, totalPages: 0 });
     } finally {
       setLoadingLedger(false);
     }
-  }, []);
+  }, [ledgerPage, ledgerLimit]);
 
   useEffect(() => {
     if (initialTeacherId) {
       setSelectedTeacherId(initialTeacherId);
-      loadLedger(initialTeacherId);
+      setLedgerPage(1);
+      loadLedger(initialTeacherId, 1, ledgerLimit);
     }
-  }, [initialTeacherId, loadLedger]);
+  }, [initialTeacherId, loadLedger, ledgerLimit]);
 
   function handleSearchSubmit(e) {
     e.preventDefault();
@@ -97,9 +105,10 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
   function handleSelectTeacher(teacher) {
     const id = teacher._id || teacher.id;
     setSelectedTeacherId(id);
+    setLedgerPage(1);
     setCorrectionTarget(null);
     setSuccessMsg('');
-    loadLedger(id);
+    loadLedger(id, 1, ledgerLimit);
   }
 
   function openCorrectionModal(entry) {
@@ -429,6 +438,24 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
                       ))}
                     </tbody>
                   </table>
+                  <div className="p-4 border-t border-slate-100">
+                    <Pagination
+                      page={ledgerPage}
+                      limit={ledgerLimit}
+                      total={ledgerPagination.total}
+                      totalPages={ledgerPagination.totalPages}
+                      onPageChange={(nextPage) => {
+                        setLedgerPage(nextPage);
+                        loadLedger(selectedTeacherId, nextPage, ledgerLimit);
+                      }}
+                      onLimitChange={(nextLimit) => {
+                        setLedgerLimit(nextLimit);
+                        setLedgerPage(1);
+                        loadLedger(selectedTeacherId, 1, nextLimit);
+                      }}
+                      itemLabel="entries"
+                    />
+                  </div>
                 </div>
               )}
             </>

@@ -2,6 +2,7 @@ const { Student } = require('../student/student-model');
 const { Attendance, ATTENDANCE_STATUSES } = require('./attendance-model');
 const { formatDateYMD, normalizeDateOnly } = require('./attendance-validator');
 const { getRecordTimestamp, resolveEffectiveAttendance } = require('./attendance-utils');
+const { paginateArray } = require('../../utils/pagination');
 
 function computeLedgerStats(records = []) {
   const effective = resolveEffectiveAttendance(records);
@@ -121,6 +122,7 @@ function createAttendanceCorrectionController({
         .sort((a, b) => getRecordTimestamp(b) - getRecordTimestamp(a));
 
       const stats = computeLedgerStats(sorted);
+      const { data: pagedEntries, pagination } = paginateArray(entries, req.query);
 
       return res.status(200).json({
         success: true,
@@ -134,9 +136,11 @@ function createAttendanceCorrectionController({
             roll_no: student.roll_no || '',
           },
           stats,
-          entries,
+          entries: pagedEntries,
           history,
+          pagination,
         },
+        pagination,
         message: 'Attendance ledger',
       });
     } catch (err) {
@@ -305,12 +309,16 @@ function createAttendanceCorrectionController({
         linkedAttendanceId: rec.linkedAttendanceId || null,
       }));
 
+      const { data: pagedRecords, pagination } = paginateArray(records, req.query);
+
       return res.status(200).json({
         success: true,
         data: {
           total: records.length,
-          records,
+          records: pagedRecords,
+          pagination,
         },
+        pagination,
         message: 'Attendance correction history',
       });
     } catch (err) {

@@ -1,6 +1,7 @@
 const { Teacher } = require('./teacher-model');
 const { isTeacherRole, resolveTeacherIds, sendScopeForbidden } = require('../../middlewares/teacher-scope');
 const { applySchoolFilter, withSchoolId } = require('../../middlewares/school-scope');
+const { parsePaginationQuery, buildPaginationMeta, paginateArray } = require('../../utils/pagination');
 const {
   validateTeacherQuery,
   validateTeacherCreate,
@@ -104,11 +105,74 @@ function createTeacherController({ TeacherModel = Teacher } = {}) {
         ];
       }
 
-      const teachers = await TeacherModel.find(applySchoolFilter(filter, req)).sort({ created_at: -1 });
+      const scopedFilter = applySchoolFilter(filter, req);
+      const { isPaginated, page, limit, skip } = parsePaginationQuery(req.query);
+      const canDbPaginate =
+        typeof TeacherModel.countDocuments === 'function' &&
+        typeof TeacherModel.distinct === 'function';
+
+      if (!canDbPaginate) {
+        const teachers = await TeacherModel.find(scopedFilter).sort({ created_at: -1 });
+        const activeCount = teachers.filter(
+          (t) => String(t.status || 'Active').toLowerCase() === 'active'
+        ).length;
+        const subjectSet = new Set();
+        teachers.forEach((t) => {
+          if (Array.isArray(t.subjects)) {
+            t.subjects.forEach((s) => {
+              if (s && s.trim()) subjectSet.add(s.trim());
+            });
+          }
+        });
+        const stats = {
+          total: teachers.length,
+          active: activeCount,
+          inactive: teachers.length - activeCount,
+          subjectsCount: subjectSet.size,
+        };
+        const { data, pagination } = paginateArray(teachers, req.query);
+        return res.status(200).json({
+          success: true,
+          data,
+          stats,
+          pagination,
+          message: 'Teacher list',
+        });
+      }
+
+      const activeFilter = status
+        ? String(status).toLowerCase() === 'active'
+          ? scopedFilter
+          : null
+        : { ...scopedFilter, status: { $regex: /^active$/i } };
+
+      const [totalCount, activeCount, distinctSubjects, teachers] = await Promise.all([
+        TeacherModel.countDocuments(scopedFilter),
+        activeFilter ? TeacherModel.countDocuments(activeFilter) : Promise.resolve(0),
+        TeacherModel.distinct('subjects', scopedFilter),
+        isPaginated
+          ? TeacherModel.find(scopedFilter).sort({ created_at: -1 }).skip(skip).limit(limit)
+          : TeacherModel.find(scopedFilter).sort({ created_at: -1 }),
+      ]);
+
+      const stats = {
+        total: totalCount,
+        active: activeCount,
+        inactive: Math.max(0, totalCount - activeCount),
+        subjectsCount: (distinctSubjects || []).filter((s) => String(s || '').trim()).length,
+      };
+      const pagination = buildPaginationMeta({
+        page,
+        limit: isPaginated ? limit : totalCount,
+        total: totalCount,
+        isPaginated,
+      });
 
       return res.status(200).json({
         success: true,
         data: teachers,
+        stats,
+        pagination,
         message: 'Teacher list',
       });
     } catch (err) {

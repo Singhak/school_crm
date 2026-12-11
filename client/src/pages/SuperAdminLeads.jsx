@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import StatsCard from '../components/StatsCard';
+import Pagination from '../components/Pagination';
 import Toast from '../components/Toast';
 import { BellIcon, ClipboardListIcon, UsersIcon } from '../components/Icons';
 import { MESSAGES } from '../constants/messages';
@@ -28,6 +29,9 @@ export default function SuperAdminLeads() {
   const [stats, setStats] = useState({ total: 0, New: 0, Contacted: 0, Approved: 0, Rejected: 0 });
   const [statusFilter, setStatusFilter] = useState('All');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
   const [loading, setLoading] = useState(true);
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -52,11 +56,15 @@ export default function SuperAdminLeads() {
     canRetry: false,
   });
 
+  useEffect(() => {
+    setPage(1);
+  }, [statusFilter, search]);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const [leadsRes, schoolsRes] = await Promise.all([
-        getLeads({ status: statusFilter, search }),
+        getLeads({ status: statusFilter, search, page, limit }),
         getSchools(),
       ]);
       const leadData = leadsRes && leadsRes.data ? leadsRes.data : {};
@@ -64,6 +72,8 @@ export default function SuperAdminLeads() {
       if (leadData.stats) {
         setStats(leadData.stats);
       }
+      const pg = (leadsRes && leadsRes.pagination) || leadData.pagination;
+      setPagination(pg || { total: 0, totalPages: 0 });
       setSchools(Array.isArray(schoolsRes && schoolsRes.data) ? schoolsRes.data : []);
     } catch (err) {
       setToast({
@@ -73,10 +83,11 @@ export default function SuperAdminLeads() {
         tone: 'error',
         canRetry: true,
       });
+      setPagination({ total: 0, totalPages: 0 });
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, search]);
+  }, [statusFilter, search, page, limit]);
 
   useEffect(() => {
     loadData();
@@ -438,6 +449,19 @@ export default function SuperAdminLeads() {
               </div>
             ))}
           </div>
+
+          <Pagination
+            page={page}
+            limit={limit}
+            total={pagination.total}
+            totalPages={pagination.totalPages}
+            onPageChange={setPage}
+            onLimitChange={(nextLimit) => {
+              setLimit(nextLimit);
+              setPage(1);
+            }}
+            itemLabel="leads"
+          />
         </>
       )}
 

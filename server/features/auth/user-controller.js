@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const { User, EXTRA_ROLE_VALUES } = require('./user-model');
 const { formatUserPayload } = require('./auth-controller');
+const { paginateModelQuery } = require('../../utils/pagination');
 
 function sendError(res, status, code, message) {
   return res.status(status).json({
@@ -44,16 +45,19 @@ async function listUsers(req, res) {
       filter.role = roleFilter;
     }
 
-    const users = await User.find(filter)
-      .select('name mobile email role extraRoles schoolId isActive createdAt updatedAt')
-      .sort({ createdAt: -1 })
-      .lean();
+    const { data: users, pagination } = await paginateModelQuery(User, filter, req.query, {
+      select: 'name mobile email role extraRoles schoolId isActive createdAt updatedAt',
+      sort: { createdAt: -1 },
+      lean: true,
+    });
 
     return res.json({
       success: true,
       data: {
         users: users.map(formatUserPayload),
+        pagination,
       },
+      pagination,
     });
   } catch (err) {
     return sendError(res, 500, 'SERVER_ERROR', 'Unable to load users. Please try again.');

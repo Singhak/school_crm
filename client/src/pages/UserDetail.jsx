@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import StatsCard from '../components/StatsCard';
+import Pagination from '../components/Pagination';
 import Toast from '../components/Toast';
 import { LayersIcon, SearchIcon, UsersIcon } from '../components/Icons';
 import { MESSAGES } from '../constants/messages';
@@ -27,6 +28,8 @@ export default function UserDetail({ sessionData }) {
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState('All');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [selectedExtraRoles, setSelectedExtraRoles] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -76,6 +79,10 @@ export default function UserDetail({ sessionData }) {
     fetchUsers();
   }, [fetchUsers]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [roleFilter, search]);
+
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return users.filter((u) => {
@@ -88,6 +95,12 @@ export default function UserDetail({ sessionData }) {
       );
     });
   }, [users, roleFilter, search]);
+
+  const totalUserPages = filteredUsers.length === 0 ? 0 : Math.ceil(filteredUsers.length / limit);
+  const pagedUsers = useMemo(() => {
+    const start = (page - 1) * limit;
+    return filteredUsers.slice(start, start + limit);
+  }, [filteredUsers, page, limit]);
 
   const selectedUser = useMemo(
     () => users.find((u) => u.id === selectedUserId) || null,
@@ -297,7 +310,7 @@ export default function UserDetail({ sessionData }) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-color)]">
-                    {filteredUsers.map((u) => {
+                    {pagedUsers.map((u) => {
                       const isSelected = selectedUser && selectedUser.id === u.id;
                       const extras = Array.isArray(u.extraRoles) ? u.extraRoles : [];
                       return (
@@ -367,7 +380,7 @@ export default function UserDetail({ sessionData }) {
 
               {/* Mobile Card List */}
               <div className="md:hidden divide-y divide-[var(--border-color)]">
-                {filteredUsers.map((u) => {
+                {pagedUsers.map((u) => {
                   const isSelected = selectedUser && selectedUser.id === u.id;
                   const extras = Array.isArray(u.extraRoles) ? u.extraRoles : [];
                   return (
@@ -409,6 +422,20 @@ export default function UserDetail({ sessionData }) {
                     </div>
                   );
                 })}
+              </div>
+              <div className="p-4 border-t border-[var(--border-color)]">
+                <Pagination
+                  page={page}
+                  limit={limit}
+                  total={filteredUsers.length}
+                  totalPages={totalUserPages}
+                  onPageChange={setPage}
+                  onLimitChange={(nextLimit) => {
+                    setLimit(nextLimit);
+                    setPage(1);
+                  }}
+                  itemLabel="users"
+                />
               </div>
             </>
           )}

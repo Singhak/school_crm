@@ -8,6 +8,7 @@ const {
   validateSingleReminderInput,
   validateBulkReminderInput,
 } = require('./fee-reminder-validator');
+const { paginateArray } = require('../../utils/pagination');
 
 function getTodayRange(now = new Date()) {
   const startOfDay = new Date(now);
@@ -182,9 +183,12 @@ function createFeeReminderController({
         }
       }
 
+      const { data: pagedDueList, pagination } = paginateArray(dueList, req.query);
+
       return res.status(200).json({
         success: true,
-        data: dueList,
+        data: pagedDueList,
+        pagination,
         stats: {
           totalDue: totalDueAll,
           dueStudents: dueStudentsCount,
@@ -443,10 +447,12 @@ function createFeeReminderController({
       const history = await FeeReminderModel.find(filter)
         .populate('studentId', 'student_name admission_no class_name section mobile')
         .sort({ sentAt: -1, created_at: -1 });
+      const { data, pagination } = paginateArray(history, req.query);
 
       return res.status(200).json({
         success: true,
-        data: history,
+        data,
+        pagination,
       });
     } catch (err) {
       if (err && err.name === 'CastError') {

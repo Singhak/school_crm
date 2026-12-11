@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import LedgerRow from '../components/LedgerRow';
+import Pagination from '../components/Pagination';
 import {
   AlertCircleIcon,
   BarChartIcon,
@@ -33,6 +34,9 @@ export default function MarksLedger() {
 
   const [filterExamId, setFilterExamId] = useState('');
   const [filterStudentId, setFilterStudentId] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
 
   const [ledgerData, setLedgerData] = useState({
     entries: [],
@@ -86,16 +90,22 @@ export default function MarksLedger() {
     loadInitialOptions();
   }, [loadInitialOptions]);
 
-  const loadLedger = useCallback(async (studentId, examId) => {
+  useEffect(() => {
+    setPage(1);
+  }, [filterStudentId, filterExamId]);
+
+  const loadLedger = useCallback(async (studentId, examId, pageArg = page, limitArg = limit) => {
     setLoading(true);
     setLoadError('');
     try {
-      const res = await getMarksLedger({ studentId, examId });
+      const res = await getMarksLedger({ studentId, examId, page: pageArg, limit: limitArg });
       const data = res.data || {};
       setLedgerData({
         entries: Array.isArray(data.entries) ? data.entries : [],
         summary: data.summary || { totalEntries: 0, originalCount: 0, correctionCount: 0 },
       });
+      const pg = (res && res.pagination) || data.pagination;
+      setPagination(pg || { total: 0, totalPages: 0 });
     } catch (err) {
       setLoadError(
         err.message || MESSAGES.SERVER_UNREACHABLE
@@ -104,14 +114,15 @@ export default function MarksLedger() {
         entries: [],
         summary: { totalEntries: 0, originalCount: 0, correctionCount: 0 },
       });
+      setPagination({ total: 0, totalPages: 0 });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, limit]);
 
   useEffect(() => {
-    loadLedger(filterStudentId, filterExamId);
-  }, [filterStudentId, filterExamId, loadLedger]);
+    loadLedger(filterStudentId, filterExamId, page, limit);
+  }, [filterStudentId, filterExamId, page, limit, loadLedger]);
 
   // Load marks for selected Exam + Student in Correction Form
   const loadCorrectionMarks = useCallback(async (examId, studentId) => {
@@ -607,6 +618,20 @@ export default function MarksLedger() {
                 ))}
               </tbody>
             </table>
+            <div className="p-4 border-t border-slate-100">
+              <Pagination
+                page={page}
+                limit={limit}
+                total={pagination.total}
+                totalPages={pagination.totalPages}
+                onPageChange={setPage}
+                onLimitChange={(nextLimit) => {
+                  setLimit(nextLimit);
+                  setPage(1);
+                }}
+                itemLabel="entries"
+              />
+            </div>
           </div>
         )}
       </div>

@@ -12,6 +12,7 @@ const {
   isClassAssigned,
   sendScopeForbidden,
 } = require('../../middlewares/teacher-scope');
+const { parsePaginationQuery, buildPaginationMeta } = require('../../utils/pagination');
 
 const MAX_BULK_NOTIFY = 50;
 
@@ -192,7 +193,7 @@ function createNotificationController({
 
   async function getNotifications(req, res) {
     try {
-      const { userId, studentId, channel, status, type, schoolId, limit } = req.query;
+      const { userId, studentId, channel, status, type, schoolId } = req.query;
       const filter = {};
 
       if (userId && mongoose.Types.ObjectId.isValid(userId)) {
@@ -214,33 +215,49 @@ function createNotificationController({
         filter.type = type;
       }
 
-      const maxLimit = Math.min(Math.max(parseInt(limit, 10) || 100, 1), 200);
+      const { isPaginated, page, limit: parsedLimit, skip } = parsePaginationQuery(req.query, {
+        defaultLimit: 20,
+        maxLimit: 200,
+      });
+      const effectiveLimit = isPaginated ? parsedLimit : 100;
 
-      const notifications = await NotificationModel.find(filter)
-        .populate('studentId', 'student_name parent_name class_name mobile')
-        .populate('userId', 'name mobile role')
-        .sort({ sentAt: -1, created_at: -1 })
-        .limit(maxLimit)
-        .lean();
+      const [total, allForStats, notifications] = await Promise.all([
+        NotificationModel.countDocuments(filter),
+        NotificationModel.find(filter).select('channel status').lean(),
+        NotificationModel.find(filter)
+          .populate('studentId', 'student_name parent_name class_name mobile')
+          .populate('userId', 'name mobile role')
+          .sort({ sentAt: -1, created_at: -1 })
+          .skip(isPaginated ? skip : 0)
+          .limit(effectiveLimit)
+          .lean(),
+      ]);
 
-      const unreadCount = notifications.filter((n) => n.status !== 'Read').length;
+      const unreadCount = allForStats.filter((n) => n.status !== 'Read').length;
       const stats = {
-        total: notifications.length,
+        total: allForStats.length,
         unread: unreadCount,
-        whatsappSent: notifications.filter(
+        whatsappSent: allForStats.filter(
           (n) => n.channel === 'WhatsApp' && n.status === 'Sent'
         ).length,
-        inAppCount: notifications.filter((n) => n.channel === 'InApp').length,
-        smsCount: notifications.filter((n) => n.channel === 'SMS').length,
-        readCount: notifications.filter((n) => n.status === 'Read').length,
-        failedCount: notifications.filter((n) => n.status === 'Failed').length,
+        inAppCount: allForStats.filter((n) => n.channel === 'InApp').length,
+        smsCount: allForStats.filter((n) => n.channel === 'SMS').length,
+        readCount: allForStats.filter((n) => n.status === 'Read').length,
+        failedCount: allForStats.filter((n) => n.status === 'Failed').length,
       };
+      const pagination = buildPaginationMeta({
+        page,
+        limit: effectiveLimit,
+        total,
+        isPaginated,
+      });
 
       return res.json({
         success: true,
         data: notifications,
         unreadCount,
         stats,
+        pagination,
       });
     } catch (err) {
       return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to load notifications.');
