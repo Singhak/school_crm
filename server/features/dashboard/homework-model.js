@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const HOMEWORK_STATUSES = ['Active', 'Inactive'];
+const HOMEWORK_TYPES = ['original', 'correction'];
 
 const homeworkSchema = new mongoose.Schema(
   {
@@ -44,6 +45,31 @@ const homeworkSchema = new mongoose.Schema(
       default: 'Active',
       trim: true,
     },
+    type: {
+      type: String,
+      enum: HOMEWORK_TYPES,
+      default: 'original',
+      trim: true,
+    },
+    linkedId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Homework',
+      default: null,
+    },
+    reason: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    correctedBy: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    correctedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     collection: 'homeworks',
@@ -53,10 +79,12 @@ const homeworkSchema = new mongoose.Schema(
 
 homeworkSchema.index({ status: 1, dueDate: 1, created_at: -1 });
 homeworkSchema.index({ className: 1, subject: 1 });
+homeworkSchema.index({ linkedId: 1, type: 1 });
 
 const Homework = mongoose.models.Homework || mongoose.model('Homework', homeworkSchema);
 
 module.exports = {
   Homework,
   HOMEWORK_STATUSES,
+  HOMEWORK_TYPES,
 };

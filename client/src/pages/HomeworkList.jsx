@@ -2,6 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import HomeworkCard from '../components/HomeworkCard';
 import StatsCard from '../components/StatsCard';
 import {
+  CorrectionLedgerModal,
+  CorrectionModal,
+  NotifyModal,
+} from '../components/CorrectionNotifyModals';
+import {
   AlertCircleIcon,
   CalendarIcon,
   CheckCircleIcon,
@@ -20,6 +25,7 @@ import {
   getHomeworkById,
   updateHomework,
 } from '../services/dashboardService';
+import { getDashboardNotifyHistory } from '../services/notificationService';
 
 const CLASS_OPTIONS = [
   'Nursery',
@@ -127,18 +133,36 @@ export default function HomeworkList({ onOpenHomework }) {
   const [detailLoading, setDetailLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState('');
 
+  // Correction & Notification Modals
+  const [correctionTarget, setCorrectionTarget] = useState(null);
+  const [notifyTarget, setNotifyTarget] = useState(null);
+  const [historyTarget, setHistoryTarget] = useState(null);
+  const [notifiedIds, setNotifiedIds] = useState(() => new Set());
+
   const loadHomework = useCallback(async () => {
     setLoading(true);
     setFetchError('');
     try {
-      const res = await getHomework({
-        className: filterClass,
-        subject: filterSubject,
-        status: filterStatus,
-        search: searchTitle,
-      });
+      const [res, histRes] = await Promise.all([
+        getHomework({
+          className: filterClass,
+          subject: filterSubject,
+          status: filterStatus,
+          search: searchTitle,
+        }),
+        getDashboardNotifyHistory({ type: 'Homework' }).catch(() => null),
+      ]);
       const list = Array.isArray(res && res.data) ? res.data : [];
       setHomeworkList(list);
+      if (histRes && Array.isArray(histRes.data)) {
+        setNotifiedIds(
+          new Set(
+            histRes.data
+              .filter((n) => n.status === 'Sent' && n.refId)
+              .map((n) => String(n.refId))
+          )
+        );
+      }
       if (res && res.stats) {
         setStats(res.stats);
       } else {
@@ -692,6 +716,10 @@ export default function HomeworkList({ onOpenHomework }) {
               homework={hw}
               onViewDetail={handleViewDetail}
               onToggleStatus={handleToggleStatus}
+              onCorrect={(item) => setCorrectionTarget(item)}
+              onNotify={(item) => setNotifyTarget(item)}
+              onViewHistory={(item) => setHistoryTarget(item)}
+              isNotified={notifiedIds.has(String(hw._id))}
               updatingId={updatingId}
             />
           ))}
@@ -812,6 +840,35 @@ export default function HomeworkList({ onOpenHomework }) {
           </div>
         </div>
       ) : null}
+
+      <CorrectionModal
+        isOpen={Boolean(correctionTarget)}
+        onClose={() => setCorrectionTarget(null)}
+        initialType="Homework"
+        initialItem={correctionTarget}
+        homeworks={homeworkList}
+        onSuccess={() => {
+          setSaveSuccess('Homework correction save ho gaya');
+          loadHomework();
+        }}
+      />
+
+      <NotifyModal
+        isOpen={Boolean(notifyTarget)}
+        onClose={() => setNotifyTarget(null)}
+        itemType="Homework"
+        item={notifyTarget}
+        onSuccess={(id) => {
+          setNotifiedIds((prev) => new Set([...prev, String(id)]));
+        }}
+      />
+
+      <CorrectionLedgerModal
+        isOpen={Boolean(historyTarget)}
+        onClose={() => setHistoryTarget(null)}
+        itemType="Homework"
+        item={historyTarget}
+      />
     </div>
   );
 }

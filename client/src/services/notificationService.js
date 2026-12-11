@@ -138,3 +138,48 @@ export async function getResultNotifyHistory(examId, studentId = '') {
   });
   return parseResponse(res);
 }
+
+export async function notifyNotice(noticeId, payload = {}) {
+  const res = await safeFetch(`${API_BASE}/notices/${encodeURIComponent(noticeId)}/notify`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function notifyHomework(homeworkId, payload = {}) {
+  const res = await safeFetch(`${API_BASE}/homework/${encodeURIComponent(homeworkId)}/notify`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function getDashboardNotifyHistory({ type = '', refId = '' } = {}) {
+  const params = new URLSearchParams();
+  if (type && String(type).trim()) params.set('type', String(type).trim());
+  if (refId && String(refId).trim()) params.set('refId', String(refId).trim());
+  const query = params.toString();
+  const base = `${API_BASE}/notices/notify/history`;
+  const url = query ? `${base}?${query}` : base;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getNotifyStudents({ className = '' } = {}) {
+  const params = new URLSearchParams();
+  if (className && String(className).trim()) params.set('className', String(className).trim());
+  const query = params.toString();
+  const base = `${API_BASE}/notices/notify/students`;
+  const url = query ? `${base}?${query}` : base;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}

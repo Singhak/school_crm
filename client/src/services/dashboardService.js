@@ -206,3 +206,37 @@ export async function updateSubmission(submissionId, payload) {
   });
   return parseResponse(res);
 }
+
+export async function correctNotice(payload) {
+  const url = `${NOTICES_API}/correction`;
+  const res = await safeFetch(url, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload || {}),
+  });
+  return parseResponse(res);
+}
+
+export async function correctHomework(payload) {
+  const url = `${HOMEWORK_API}/correction`;
+  const res = await safeFetch(url, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload || {}),
+  });
+  return parseResponse(res);
+}
+
+export async function getCorrectionHistory({ refId = '', type = '' } = {}) {
+  const params = new URLSearchParams();
+  if (refId && String(refId).trim()) params.set('refId', String(refId).trim());
+  if (type && String(type).trim()) params.set('type', String(type).trim());
+  const query = params.toString();
+  const base = `${NOTICES_API}/correction/history`;
+  const url = query ? `${base}?${query}` : base;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}

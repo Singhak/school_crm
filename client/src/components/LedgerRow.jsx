@@ -189,12 +189,76 @@ function MarksLedgerRow({ entry, onCorrect }) {
   );
 }
 
+function ContentLedgerRow({ entry }) {
+  const isCorrection = entry.type === 'correction';
+  const itemType = entry.itemType || (entry.subject ? 'Homework' : 'Notice');
+
+  return (
+    <tr
+      className={`border-b border-slate-100 transition-colors ${
+        isCorrection ? 'bg-amber-50/40 hover:bg-amber-50/70' : 'bg-white hover:bg-slate-50'
+      }`}
+      data-testid="content-ledger-row"
+    >
+      <td className="px-4 py-3.5 text-sm text-slate-700 whitespace-nowrap">
+        <div>{formatDate(isCorrection ? entry.correctedAt || entry.created_at : entry.created_at)}</div>
+        <div className="text-xs text-slate-500 mt-0.5">
+          {formatDateTime(isCorrection ? entry.correctedAt || entry.created_at : entry.created_at)}
+        </div>
+      </td>
+
+      <td className="px-4 py-3.5 text-sm whitespace-nowrap">
+        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+          {itemType}
+        </span>
+      </td>
+
+      <td className="px-4 py-3.5 text-sm whitespace-nowrap">
+        {isCorrection ? (
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+            Correction
+          </span>
+        ) : (
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+            Original
+          </span>
+        )}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm font-semibold text-slate-900 min-w-[180px]">
+        <div>{entry.title || '-'}</div>
+        {entry.className ? (
+          <div className="text-xs font-normal text-slate-500 mt-0.5">
+            Class: {entry.className}
+            {entry.subject ? ` • ${entry.subject}` : ''}
+          </div>
+        ) : null}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm text-slate-700 min-w-[220px]">
+        <p className="line-clamp-2">{entry.message || entry.description || '-'}</p>
+      </td>
+
+      <td className="px-4 py-3.5 text-sm text-slate-700 min-w-[160px]">
+        {isCorrection ? entry.reason || '-' : 'Initial Entry'}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm text-slate-700 whitespace-nowrap">
+        {isCorrection ? entry.correctedBy || 'Admin' : entry.createdBy || entry.assignedBy || 'Admin'}
+      </td>
+    </tr>
+  );
+}
+
 export default function LedgerRow({ variant = 'fee', entry, onReprint, onCorrect, reprintingId }) {
   if (variant === 'attendance') {
     return <AttendanceLedgerRow entry={entry} onCorrect={onCorrect} />;
   }
   if (variant === 'marks') {
     return <MarksLedgerRow entry={entry} onCorrect={onCorrect} />;
+  }
+  if (variant === 'content') {
+    return <ContentLedgerRow entry={entry} />;
   }
 
   const isCorrection = entry.type === 'correction';

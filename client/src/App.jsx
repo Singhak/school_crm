@@ -3,6 +3,7 @@ import Dashboard from './pages/Dashboard';
 import NoticeList from './pages/NoticeList';
 import HomeworkList from './pages/HomeworkList';
 import HomeworkDetail from './pages/HomeworkDetail';
+import NotificationHistory from './pages/NotificationHistory';
 import EnquiryList from './pages/EnquiryList';
 import StudentDetail from './pages/StudentDetail';
 import StudentEdit from './pages/StudentEdit';
@@ -48,6 +49,7 @@ const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', Icon: HomeIcon },
   { id: 'notices', label: 'Notice Board', title: 'Notice Board & Announcements', Icon: BellIcon },
   { id: 'homework', label: 'Homework', title: 'Homework Assign & View', Icon: ClipboardListIcon },
+  { id: 'notifications', label: 'Notify & Ledger', title: 'Corrections & WhatsApp Notifications', Icon: BellIcon },
   { id: 'enquiries', label: 'Enquiry List', title: 'Enquiry List', Icon: ClipboardListIcon },
   { id: 'students', label: 'Student List', title: 'Student List', Icon: UsersIcon },
   { id: 'teachers', label: 'Teacher List', title: 'Teacher Management', Icon: UsersIcon },
@@ -249,6 +251,8 @@ export default function App() {
               ) : (
                 <HomeworkList onOpenHomework={(hw) => setSelectedHomeworkId(hw._id)} />
               )
+            ) : activeTab === 'notifications' ? (
+              <NotificationHistory />
             ) : activeTab === 'enquiries' ? (
               <EnquiryList hideHeader externalSearch={topbarSearch} />
             ) : activeTab === 'attendance' ? (

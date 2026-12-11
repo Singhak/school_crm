@@ -129,21 +129,47 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
         filter.status = rawStatus;
       }
 
-      const [notices, allNotices] = await Promise.all([
+      const [notices, allNotices, allCorrections] = await Promise.all([
         NoticeModel.find(filter).sort({ priority: 1, publishDate: -1, created_at: -1 }),
-        NoticeModel.find({}, { priority: 1, status: 1 }),
+        NoticeModel.find({}, { priority: 1, status: 1, type: 1, linkedId: 1, created_at: 1 }),
+        NoticeModel.find(
+          { type: 'correction', linkedId: { $ne: null } },
+          { _id: 1, linkedId: 1, created_at: 1 }
+        ).sort({ created_at: -1 }),
       ]);
 
+      const supersededIds = new Set(allCorrections.map((c) => String(c.linkedId)));
+      const latestCorrectionByRoot = new Map();
+      for (const c of allCorrections) {
+        const rootKey = String(c.linkedId);
+        if (!latestCorrectionByRoot.has(rootKey)) {
+          latestCorrectionByRoot.set(rootKey, String(c._id));
+        }
+      }
+
+      const isLatestEntry = (doc) => {
+        const idStr = String(doc._id);
+        if (supersededIds.has(idStr)) return false;
+        if (doc.type === 'correction' && doc.linkedId) {
+          return latestCorrectionByRoot.get(String(doc.linkedId)) === idStr;
+        }
+        return true;
+      };
+
+      const visibleNotices = notices.filter(isLatestEntry);
+      const visibleAllNotices = allNotices.filter(isLatestEntry);
+
       const stats = {
-        total: allNotices.length,
-        important: allNotices.filter((n) => n.priority === 'Important' && n.status === 'Active').length,
-        active: allNotices.filter((n) => n.status === 'Active').length,
-        inactive: allNotices.filter((n) => n.status === 'Inactive').length,
+        total: visibleAllNotices.length,
+        important: visibleAllNotices.filter((n) => n.priority === 'Important' && n.status === 'Active').length,
+        active: visibleAllNotices.filter((n) => n.status === 'Active').length,
+        inactive: visibleAllNotices.filter((n) => n.status === 'Inactive').length,
+        corrections: allCorrections.length,
       };
 
       return res.status(200).json({
         success: true,
-        data: notices,
+        data: visibleNotices,
         stats,
       });
     } catch (err) {
