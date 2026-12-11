@@ -13,6 +13,7 @@ const { Homework } = require('../dashboard/homework-model');
 const { Notice } = require('../dashboard/notice-model');
 const { resolveEffectiveAttendance } = require('../attendance/attendance-utils');
 const { resolveEffectiveTeacherAttendance } = require('../teachers/teacher-correction-controller');
+const { getEnquiryCounts } = require('../../utils/enquiryCounts');
 
 function roundCurrency(value) {
   return Math.round((Number(value) || 0) * 100) / 100;
@@ -393,11 +394,9 @@ function createRoleDashboardController({
         return created >= todayStart && created <= todayEnd;
       }).length;
 
-      const followUpStatuses = new Set(['new', 'followup', 'visited']);
-      const followUpPending = allEnquiries.filter((e) => followUpStatuses.has(e.status)).length;
-      const callsPending = allEnquiries.filter(
-        (e) => e.status === 'new' || e.status === 'followup'
-      ).length;
+      const enquiryCounts = getEnquiryCounts(allEnquiries);
+      const followUpPending = enquiryCounts.pending;
+      const callsPending = enquiryCounts.pending;
 
       const enquiries = allEnquiries.slice(0, 25).map((e) => ({
         id: String(e._id),

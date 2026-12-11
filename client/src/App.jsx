@@ -187,11 +187,18 @@ export default function App() {
   const [enquirySavedToastOpen, setEnquirySavedToastOpen] = useState(false);
 
   function handleSelectTab(tabId) {
+    if (tabId === 'enquiries-pending') {
+      if (typeof window !== 'undefined' && window.history && window.history.pushState) {
+        window.history.pushState(null, '', '/enquiries?filter=pending');
+      }
+      setActiveTab('enquiries');
+      return;
+    }
     setActiveTab(tabId);
     if (typeof window !== 'undefined' && window.history && window.history.pushState) {
       if (tabId === 'enquiries-new' && window.location.pathname !== '/enquiries/new') {
         window.history.pushState(null, '', '/enquiries/new');
-      } else if (tabId === 'enquiries' && window.location.pathname !== '/enquiries') {
+      } else if (tabId === 'enquiries' && (window.location.pathname !== '/enquiries' || window.location.search)) {
         window.history.pushState(null, '', '/enquiries');
       }
     }

@@ -6,6 +6,7 @@ const {
   getLocalDateString,
   getUtcDayBounds,
 } = require('./enquiry-validator');
+const { getEnquiryCounts, filterEnquiriesByKey } = require('../../utils/enquiryCounts');
 
 const TERMINAL_STATUSES = ['admitted', 'lost', 'rejected', 'not_interested'];
 
@@ -55,15 +56,15 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
 
   async function listEnquiries(req, res) {
     try {
-      const { status, search, followup } = req.query || {};
-      const filter = {};
+      const { status, search, followup, filter: filterKey } = req.query || {};
+      const mongoFilter = {};
 
       if (status && typeof status === 'string' && status.trim()) {
         const normalizedStatus = status.trim().toLowerCase();
         if (normalizedStatus === 'rejected') {
-          filter.status = { $in: ['rejected', 'lost', 'not_interested'] };
+          mongoFilter.status = { $in: ['rejected', 'lost', 'not_interested'] };
         } else {
-          filter.status = normalizedStatus;
+          mongoFilter.status = normalizedStatus;
         }
       }
 
@@ -73,29 +74,29 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
         const { start: startOfToday, end: endOfToday } = getUtcDayBounds(todayStr);
 
         if (mode === 'today') {
-          filter.followup_date = { $gte: startOfToday, $lte: endOfToday };
-          if (!filter.status) {
-            filter.status = { $nin: TERMINAL_STATUSES };
+          mongoFilter.followup_date = { $gte: startOfToday, $lte: endOfToday };
+          if (!mongoFilter.status) {
+            mongoFilter.status = { $nin: TERMINAL_STATUSES };
           }
         } else if (mode === 'overdue') {
-          filter.followup_date = { $lt: startOfToday, $ne: null };
-          if (!filter.status) {
-            filter.status = { $nin: TERMINAL_STATUSES };
+          mongoFilter.followup_date = { $lt: startOfToday, $ne: null };
+          if (!mongoFilter.status) {
+            mongoFilter.status = { $nin: TERMINAL_STATUSES };
           }
         } else if (mode === 'upcoming') {
-          filter.followup_date = { $gt: endOfToday };
-          if (!filter.status) {
-            filter.status = { $nin: TERMINAL_STATUSES };
+          mongoFilter.followup_date = { $gt: endOfToday };
+          if (!mongoFilter.status) {
+            mongoFilter.status = { $nin: TERMINAL_STATUSES };
           }
         } else if (/^\d{4}-\d{2}-\d{2}$/.test(mode)) {
           const { start, end } = getUtcDayBounds(mode);
-          filter.followup_date = { $gte: start, $lte: end };
+          mongoFilter.followup_date = { $gte: start, $lte: end };
         }
       }
 
       if (search && typeof search === 'string' && search.trim()) {
         const regex = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-        filter.$or = [
+        mongoFilter.$or = [
           { student_name: regex },
           { parent_name: regex },
           { mobile: regex },
@@ -103,11 +104,20 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
         ];
       }
 
-      const enquiries = await EnquiryModel.find(filter).sort({ created_at: -1 });
+      const [allEnquiries, matchedEnquiries] = await Promise.all([
+        EnquiryModel.find({}).sort({ created_at: -1 }),
+        EnquiryModel.find(mongoFilter).sort({ created_at: -1 }),
+      ]);
+
+      const counts = getEnquiryCounts(allEnquiries);
+      const enquiries = filterKey
+        ? filterEnquiriesByKey(matchedEnquiries, filterKey)
+        : matchedEnquiries;
 
       return res.status(200).json({
         success: true,
         data: enquiries,
+        counts,
         message: 'Enquiry list',
       });
     } catch (err) {
@@ -115,7 +125,7 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
         success: false,
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Enquiry list lane me error aaya',
+          message: err.message || 'Unable to load enquiries.',
         },
       });
     }
