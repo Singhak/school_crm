@@ -1,0 +1,224 @@
+import React from 'react';
+import {
+  BarChartIcon,
+  BellIcon,
+  CalendarIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ClipboardListIcon,
+  HomeIcon,
+  LayersIcon,
+  UsersIcon,
+  WalletIcon,
+} from './Icons';
+
+export const NAV_GROUPS = [
+  {
+    group: 'MAIN',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', Icon: HomeIcon },
+      { id: 'notices', label: 'Notice Board', title: 'Notice Board & Announcements', Icon: BellIcon },
+      { id: 'homework', label: 'Homework', title: 'Homework Assign & View', Icon: ClipboardListIcon },
+      { id: 'notifications', label: 'Notify & Ledger', title: 'Corrections & WhatsApp Notifications', Icon: BellIcon },
+    ],
+  },
+  {
+    group: 'ADMISSION',
+    items: [
+      { id: 'enquiries', label: 'Enquiry List', title: 'Enquiry List', Icon: ClipboardListIcon },
+      { id: 'students', label: 'Student List', title: 'Student List', Icon: UsersIcon },
+    ],
+  },
+  {
+    group: 'TEACHER',
+    items: [
+      { id: 'teachers', label: 'Teacher List', title: 'Teacher Management', Icon: UsersIcon },
+      { id: 'teacher-assign', label: 'Class Assign', title: 'Class-Subject Assign', Icon: LayersIcon },
+      { id: 'timetable', label: 'Timetable', title: 'Weekly Timetable', Icon: CalendarIcon },
+      { id: 'teacher-leave', label: 'Teacher Leave', title: 'Teacher Leave & Approval', Icon: ClipboardListIcon },
+      { id: 'teacher-report', label: 'Teacher Report', title: 'Teacher Attendance Report', Icon: BarChartIcon },
+      { id: 'teacher-ledger', label: 'Teacher Ledger', title: 'Teacher Ledger & Correction', Icon: ClipboardListIcon },
+    ],
+  },
+  {
+    group: 'ATTENDANCE',
+    items: [
+      { id: 'attendance', label: 'Attendance', title: 'Mark Daily Attendance', Icon: CalendarIcon },
+      { id: 'attendance-report', label: 'Attendance Report', title: 'Attendance Report', Icon: BarChartIcon },
+      { id: 'absent-alerts', label: 'Absent Alerts', title: 'Absent Notification - WhatsApp', Icon: BellIcon },
+      { id: 'leave-management', label: 'Leave Requests', title: 'Leave Application & Approval', Icon: ClipboardListIcon },
+      { id: 'attendance-ledger', label: 'Attendance Ledger', title: 'Attendance Ledger & Correction', Icon: ClipboardListIcon },
+    ],
+  },
+  {
+    group: 'FEES',
+    items: [
+      { id: 'fees', label: 'Fee Structure', title: 'Fee Structure', Icon: LayersIcon },
+      { id: 'fee-collect', label: 'Fee Collect', title: 'Fee Collect', Icon: WalletIcon },
+      { id: 'fee-ledger', label: 'Fee Ledger', title: 'Fee Ledger', Icon: ClipboardListIcon },
+      { id: 'fee-due', label: 'Due List', title: 'Fee Due List & Reminders', Icon: BellIcon },
+      { id: 'fee-report', label: 'Reports', title: 'Fee Collection Report', Icon: BarChartIcon },
+    ],
+  },
+  {
+    group: 'EXAMS',
+    items: [
+      { id: 'exams', label: 'Exam Setup', title: 'Exam Setup', Icon: ClipboardListIcon },
+      { id: 'marks-entry', label: 'Marks Entry', title: 'Marks Entry', Icon: ClipboardListIcon },
+      { id: 'results', label: 'Results & Cards', title: 'Result & Report Card', Icon: BarChartIcon },
+      { id: 'result-notify', label: 'Result Notify', title: 'Result Publish & Notification', Icon: BellIcon },
+      { id: 'exam-analysis', label: 'Exam Analysis', title: 'Exam Analysis & Top 5', Icon: BarChartIcon },
+      { id: 'marks-ledger', label: 'Marks Ledger', title: 'Marks Ledger & Correction', Icon: ClipboardListIcon },
+    ],
+  },
+];
+
+export const NAV_ITEMS = NAV_GROUPS.flatMap((section) => section.items);
+
+export default function Sidebar({
+  activeTab,
+  onSelectTab,
+  collapsed,
+  onToggleCollapse,
+  mobileOpen = false,
+  onCloseMobile,
+}) {
+  return (
+    <>
+      {mobileOpen ? (
+        <div
+          className="fixed inset-0 bg-slate-950/50 z-40 md:hidden print:hidden"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
+      ) : null}
+
+      <aside
+        className={`print:hidden fixed md:sticky md:top-0 md:h-screen inset-y-0 left-0 z-50 shrink-0 bg-[var(--bg-card)] border-r border-[var(--border-color)] flex flex-col transition-all duration-200 ${
+          collapsed ? 'md:w-[72px]' : 'md:w-[260px]'
+        } w-[260px] ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        }`}
+        aria-label="Sidebar Navigation"
+      >
+        {/* Brand Header */}
+        <div
+          className={`h-16 border-b border-[var(--border-color)] flex items-center shrink-0 ${
+            collapsed ? 'md:justify-center md:px-2 px-5' : 'px-5'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-[10px] bg-[var(--primary)] text-white flex items-center justify-center font-bold text-sm shrink-0">
+              SC
+            </div>
+            <div className={collapsed ? 'md:hidden' : ''}>
+              <span className="block text-base font-bold text-[var(--text-primary)] leading-tight truncate">
+                School CRM
+              </span>
+              <span className="block text-xs text-[var(--text-muted)] truncate">
+                Admin Portal
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Grouped Navigation */}
+        <nav
+          className="flex-1 overflow-y-auto py-3 px-3 space-y-4"
+          aria-label="Primary Navigation"
+        >
+          {NAV_GROUPS.map((section, groupIdx) => (
+            <div key={section.group}>
+              {collapsed ? (
+                groupIdx > 0 ? (
+                  <div className="hidden md:block my-2 border-t border-[var(--border-color)]" />
+                ) : null
+              ) : null}
+              <p
+                className={`px-3 mb-1.5 text-[11px] font-bold tracking-wider uppercase text-[var(--text-muted)] ${
+                  collapsed ? 'md:hidden' : ''
+                }`}
+              >
+                {section.group}
+              </p>
+
+              <div className="space-y-1">
+                {section.items.map((item) => {
+                  const Icon = item.Icon;
+                  const isActive = activeTab === item.id;
+                  return (
+                    <div key={item.id} className="relative group">
+                      <button
+                        type="button"
+                        onClick={() => onSelectTab(item.id)}
+                        title={collapsed ? item.label : undefined}
+                        aria-label={item.label}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`w-full h-[44px] rounded-full text-sm font-semibold flex items-center cursor-pointer transition-colors ${
+                          collapsed
+                            ? 'md:w-11 md:h-11 md:mx-auto md:justify-center md:px-0 px-3.5 gap-3'
+                            : 'px-3.5 gap-3'
+                        } ${
+                          isActive
+                            ? 'bg-[var(--primary)] text-white shadow-sm'
+                            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <Icon
+                          className={`w-[18px] h-[18px] shrink-0 ${
+                            isActive ? 'text-white' : 'text-[var(--text-muted)]'
+                          }`}
+                        />
+                        <span className={`truncate ${collapsed ? 'md:hidden' : ''}`}>
+                          {item.label}
+                        </span>
+                      </button>
+
+                      {/* Tooltip on hover when collapsed (Desktop) */}
+                      {collapsed ? (
+                        <div
+                          role="tooltip"
+                          className="hidden md:block pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute left-full top-1/2 -translate-y-1/2 ml-3 px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-xs font-medium whitespace-nowrap shadow-lg z-50"
+                        >
+                          {item.label}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        {/* Bottom Collapse Button (Desktop) */}
+        <div className="p-3 border-t border-[var(--border-color)] shrink-0">
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className={`hidden md:flex w-full h-[40px] rounded-[10px] items-center text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors ${
+              collapsed ? 'justify-center px-0' : 'justify-between px-3'
+            }`}
+          >
+            {!collapsed ? <span>Collapse Sidebar</span> : null}
+            {collapsed ? (
+              <ChevronRightIcon className="w-[18px] h-[18px]" />
+            ) : (
+              <ChevronLeftIcon className="w-[18px] h-[18px]" />
+            )}
+          </button>
+
+          <p
+            className={`mt-2 text-[11px] text-[var(--text-muted)] text-center ${
+              collapsed ? 'md:hidden' : ''
+            }`}
+          >
+            Academic Year 2026-27
+          </p>
+        </div>
+      </aside>
+    </>
+  );
+}

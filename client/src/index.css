@@ -1,1 +1,47 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-app: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --bg-surface: #F1F5F9;
+  --bg-hover: #F1F5F9;
+  --text-primary: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #64748B;
+  --border-color: #E2E8F0;
+  --primary: #1E40AF;
+  --primary-hover: #1E3A8A;
+  --primary-soft: #EFF6FF;
+  --accent-amber-bg: #FEF3C7;
+  --accent-amber-text: #B45309;
+  --accent-green-bg: #DCFCE7;
+  --accent-green-text: #15803D;
+  --accent-red-bg: #FEE2E2;
+  --accent-red-text: #B91C1C;
+}
+
+.dark {
+  --bg-app: #0F172A;
+  --bg-card: #1E293B;
+  --bg-surface: #0F172A;
+  --bg-hover: #334155;
+  --text-primary: #FFFFFF;
+  --text-secondary: #E2E8F0;
+  --text-muted: #94A3B8;
+  --border-color: #334155;
+  --primary: #1E40AF;
+  --primary-hover: #1E3A8A;
+  --primary-soft: rgba(30, 64, 175, 0.25);
+  --accent-amber-bg: rgba(245, 158, 11, 0.2);
+  --accent-amber-text: #FCD34D;
+  --accent-green-bg: rgba(22, 163, 74, 0.2);
+  --accent-green-text: #86EFAC;
+  --accent-red-bg: rgba(220, 38, 38, 0.2);
+  --accent-red-text: #FCA5A5;
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+}

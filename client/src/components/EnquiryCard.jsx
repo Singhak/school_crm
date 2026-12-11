@@ -2,7 +2,7 @@ import React from 'react';
 
 const TERMINAL_STATUSES = ['admitted', 'lost', 'rejected', 'not_interested'];
 
-const STATUS_LABELS = {
+export const ENQUIRY_STATUS_LABELS = {
   new: 'New',
   followup: 'Follow-up',
   visited: 'Visited',
@@ -12,17 +12,17 @@ const STATUS_LABELS = {
   not_interested: 'Rejected',
 };
 
-const STATUS_CLASSES = {
-  new: 'bg-blue-100 text-blue-800',
-  followup: 'bg-amber-100 text-amber-800',
-  visited: 'bg-amber-100 text-amber-800',
-  admitted: 'bg-green-100 text-green-800',
-  lost: 'bg-red-100 text-red-800',
-  rejected: 'bg-red-100 text-red-800',
-  not_interested: 'bg-red-100 text-red-800',
+export const ENQUIRY_STATUS_CLASSES = {
+  new: 'bg-[var(--primary-soft)] text-[var(--primary)] dark:text-blue-300',
+  followup: 'bg-[var(--accent-amber-bg)] text-[var(--accent-amber-text)]',
+  visited: 'bg-[var(--accent-amber-bg)] text-[var(--accent-amber-text)]',
+  admitted: 'bg-[var(--accent-green-bg)] text-[var(--accent-green-text)]',
+  lost: 'bg-[var(--accent-red-bg)] text-[var(--accent-red-text)]',
+  rejected: 'bg-[var(--accent-red-bg)] text-[var(--accent-red-text)]',
+  not_interested: 'bg-[var(--accent-red-bg)] text-[var(--accent-red-text)]',
 };
 
-function formatDate(value) {
+export function formatEnquiryDate(value) {
   if (!value) return 'Not set';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Not set';
@@ -46,8 +46,9 @@ export function isEnquiryOverdue(enquiry) {
 export default function EnquiryCard({ enquiry, onFollowupClick, onConvertClick }) {
   const overdue = isEnquiryOverdue(enquiry);
   const statusKey = String(enquiry.status || 'new').toLowerCase();
-  const statusLabel = STATUS_LABELS[statusKey] || enquiry.status;
-  const badgeClass = STATUS_CLASSES[statusKey] || 'bg-slate-100 text-slate-700';
+  const statusLabel = ENQUIRY_STATUS_LABELS[statusKey] || enquiry.status;
+  const badgeClass =
+    ENQUIRY_STATUS_CLASSES[statusKey] || 'bg-[var(--bg-surface)] text-[var(--text-secondary)]';
   const followupDate = enquiry.next_followup_date || enquiry.followup_date;
   const isAdmitted = statusKey === 'admitted';
 
@@ -55,37 +56,47 @@ export default function EnquiryCard({ enquiry, onFollowupClick, onConvertClick }
     <article
       className={`rounded-2xl border shadow-sm hover:shadow-md transition-all duration-200 p-5 flex flex-col justify-between gap-3 ${
         overdue
-          ? 'border-red-600 bg-red-50'
-          : 'border-slate-200 bg-white hover:border-blue-200'
+          ? 'border-red-500/70 bg-[var(--accent-red-bg)]'
+          : 'border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--primary)]'
       }`}
       data-testid="enquiry-card"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-slate-900">{enquiry.student_name}</h3>
-          <p className="text-sm text-slate-500 mt-0.5">Class: {enquiry.class_seeking}</p>
+          <h3 className="text-base font-bold text-[var(--text-primary)]">
+            {enquiry.student_name}
+          </h3>
+          <p className="text-sm text-[var(--text-muted)] mt-0.5">
+            Class: {enquiry.class_seeking}
+          </p>
         </div>
         <span
-          className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${badgeClass}`}
+          className={`inline-block px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${badgeClass}`}
         >
           {statusLabel}
         </span>
       </div>
 
-      <div className="space-y-1 text-sm text-slate-500">
+      <div className="space-y-1 text-sm text-[var(--text-muted)]">
         <p>
-          <span className="font-medium text-slate-700">Mobile:</span> {enquiry.mobile}
+          <span className="font-medium text-[var(--text-secondary)]">Mobile:</span>{' '}
+          {enquiry.mobile}
         </p>
-        <p className={overdue ? 'text-red-600 font-semibold' : ''}>
-          <span className={overdue ? 'font-semibold' : 'font-medium text-slate-700'}>
+        <p className={overdue ? 'text-[var(--accent-red-text)] font-semibold' : ''}>
+          <span
+            className={
+              overdue ? 'font-semibold' : 'font-medium text-[var(--text-secondary)]'
+            }
+          >
             Follow-up Date:
           </span>{' '}
-          {formatDate(followupDate)}
+          {formatEnquiryDate(followupDate)}
           {overdue ? ' (Overdue)' : ''}
         </p>
         {enquiry.followup_remark ? (
           <p>
-            <span className="font-medium text-slate-700">Remark:</span> {enquiry.followup_remark}
+            <span className="font-medium text-[var(--text-secondary)]">Remark:</span>{' '}
+            {enquiry.followup_remark}
           </p>
         ) : null}
       </div>
@@ -94,7 +105,7 @@ export default function EnquiryCard({ enquiry, onFollowupClick, onConvertClick }
         {onConvertClick ? (
           <button
             type="button"
-            className="w-full md:w-auto h-[44px] px-4 rounded-[10px] bg-white border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            className="w-full md:w-auto h-[44px] px-4 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-secondary)] text-sm font-semibold hover:bg-[var(--bg-hover)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
             onClick={() => onConvertClick(enquiry)}
             disabled={isAdmitted}
           >
@@ -103,7 +114,7 @@ export default function EnquiryCard({ enquiry, onFollowupClick, onConvertClick }
         ) : null}
         <button
           type="button"
-          className="w-full md:w-auto h-[44px] px-4 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer transition-colors"
+          className="w-full md:w-auto h-[44px] px-4 rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold cursor-pointer transition-colors"
           onClick={() => onFollowupClick(enquiry)}
         >
           Follow-up
