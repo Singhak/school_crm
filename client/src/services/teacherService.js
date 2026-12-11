@@ -169,3 +169,58 @@ export async function rejectTeacherLeave(id, payload) {
   });
   return parseResponse(res);
 }
+
+export async function getTeacherReport({ date = '', subject = '' } = {}) {
+  const params = new URLSearchParams();
+  if (date && String(date).trim()) params.set('date', String(date).trim());
+  if (subject && String(subject).trim()) params.set('subject', String(subject).trim());
+
+  const query = params.toString();
+  const url = query
+    ? `${TEACHERS_API}/report/summary?${query}`
+    : `${TEACHERS_API}/report/summary`;
+
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getTeacherLedger(teacherId) {
+  const params = new URLSearchParams();
+  if (teacherId) params.set('teacherId', String(teacherId).trim());
+
+  const res = await safeFetch(`${TEACHERS_API}/ledger?${params.toString()}`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function createTeacherCorrection(payload) {
+  const res = await safeFetch(`${TEACHERS_API}/correction`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function getTeacherCorrectionHistory(teacherId = '') {
+  const params = new URLSearchParams();
+  if (teacherId && String(teacherId).trim()) {
+    params.set('teacherId', String(teacherId).trim());
+  }
+
+  const query = params.toString();
+  const url = query
+    ? `${TEACHERS_API}/correction/history?${query}`
+    : `${TEACHERS_API}/correction/history`;
+
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}

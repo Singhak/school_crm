@@ -19,6 +19,8 @@ import TeacherProfile from './pages/TeacherProfile';
 import TeacherAssign from './pages/TeacherAssign';
 import Timetable from './pages/Timetable';
 import TeacherLeave from './pages/TeacherLeave';
+import TeacherReport from './pages/TeacherReport';
+import TeacherLedger from './pages/TeacherLedger';
 import {
   BarChartIcon,
   BellIcon,
@@ -40,6 +42,8 @@ const NAV_ITEMS = [
   { id: 'teacher-assign', label: 'Class Assign', title: 'Class-Subject Assign', Icon: LayersIcon },
   { id: 'timetable', label: 'Timetable', title: 'Weekly Timetable', Icon: CalendarIcon },
   { id: 'teacher-leave', label: 'Teacher Leave', title: 'Teacher Leave & Approval', Icon: ClipboardListIcon },
+  { id: 'teacher-report', label: 'Teacher Report', title: 'Teacher Attendance Report', Icon: BarChartIcon },
+  { id: 'teacher-ledger', label: 'Teacher Ledger', title: 'Teacher Ledger & Correction', Icon: ClipboardListIcon },
   { id: 'attendance', label: 'Attendance', title: 'Mark Daily Attendance', Icon: CalendarIcon },
   {
     id: 'attendance-report',
@@ -77,6 +81,7 @@ export default function App() {
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [editingStudent, setEditingStudent] = useState(null);
   const [selectedTeacherId, setSelectedTeacherId] = useState(null);
+  const [ledgerTeacherId, setLedgerTeacherId] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [topbarSearch, setTopbarSearch] = useState('');
 
@@ -234,6 +239,15 @@ export default function App() {
               <Timetable onGoToAssign={() => handleSelectTab('teacher-assign')} />
             ) : activeTab === 'teacher-leave' ? (
               <TeacherLeave />
+            ) : activeTab === 'teacher-report' ? (
+              <TeacherReport
+                onOpenLedger={(tid) => {
+                  setLedgerTeacherId(tid);
+                  handleSelectTab('teacher-ledger');
+                }}
+              />
+            ) : activeTab === 'teacher-ledger' ? (
+              <TeacherLedger initialTeacherId={ledgerTeacherId} />
             ) : activeTab === 'teachers' ? (
               selectedTeacherId ? (
                 <TeacherProfile
