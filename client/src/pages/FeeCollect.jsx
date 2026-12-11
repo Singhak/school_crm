@@ -85,7 +85,7 @@ export default function FeeCollect() {
       const res = await getStudentFees(studentId);
       setFeeDetail(res.data || null);
     } catch (err) {
-      setFeeDetailError(err.message || 'Student fee detail lane me error aaya');
+      setFeeDetailError(err.message || 'Unable to load student fee details.');
       setFeeDetail(null);
     } finally {
       setLoadingFeeDetail(false);
@@ -130,7 +130,7 @@ export default function FeeCollect() {
     }
 
     if (!PAYMENT_MODES.includes(paymentMode)) {
-      nextErrors.paymentMode = 'Payment Mode chunein';
+      nextErrors.paymentMode = 'Please select a payment mode.';
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -174,17 +174,37 @@ export default function FeeCollect() {
       const res = await getReceiptById(paymentId);
       setActiveReceipt(res.data || null);
     } catch (err) {
-      setFormError(err.message || 'Receipt lane me error aaya');
+      setFormError(err.message || 'Unable to load receipt.');
     }
   }
 
-  const statTotalFee = feeDetail ? formatCurrency(feeDetail.totalFee) : '₹0';
-  const statPaid = feeDetail ? formatCurrency(feeDetail.paidAmount) : '₹0';
-  const statDue = feeDetail ? formatCurrency(feeDetail.dueAmount) : '₹0';
-  const statPayments = feeDetail && Array.isArray(feeDetail.payments)
+  const statTotalFee = !selectedStudentId
+    ? '--'
+    : loadingFeeDetail
+    ? 'Loading...'
+    : feeDetail
+    ? formatCurrency(feeDetail.totalFee)
+    : '--';
+  const statPaid = !selectedStudentId
+    ? '--'
+    : loadingFeeDetail
+    ? 'Loading...'
+    : feeDetail
+    ? formatCurrency(feeDetail.paidAmount)
+    : '--';
+  const statDue = !selectedStudentId
+    ? '--'
+    : loadingFeeDetail
+    ? 'Loading...'
+    : feeDetail
+    ? formatCurrency(feeDetail.dueAmount)
+    : '--';
+  const statPayments = !selectedStudentId
+    ? students.length
+    : feeDetail && Array.isArray(feeDetail.payments)
     ? feeDetail.payments.length
-    : students.length;
-  const statPaymentsLabel = feeDetail ? 'Payments' : 'Students Listed';
+    : 0;
+  const statPaymentsLabel = selectedStudentId && feeDetail ? 'Payments' : 'Students Listed';
 
   return (
     <div className="space-y-6">
@@ -197,6 +217,30 @@ export default function FeeCollect() {
         <ReportCard label="Due" value={statDue} Icon={AlertCircleIcon} />
         <ReportCard label={statPaymentsLabel} value={statPayments} Icon={ClipboardListIcon} />
       </section>
+
+      {!selectedStudentId ? (
+        <div className="print:hidden bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+              Select a student to view fees
+            </p>
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+              Choose a student from the list below to inspect total fees, paid amount, pending dues, and payment history.
+            </p>
+          </div>
+          <a
+            href="#fee-student-search"
+            onClick={(e) => {
+              e.preventDefault();
+              const el = document.getElementById('fee-student-search');
+              if (el) el.focus();
+            }}
+            className="h-9 px-4 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center justify-center shrink-0 transition-colors"
+          >
+            Select Student
+          </a>
+        </div>
+      ) : null}
 
       <div className="print:hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
         <div className="border-b border-slate-200 pb-4 mb-5">
