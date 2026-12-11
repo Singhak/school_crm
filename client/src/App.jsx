@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Dashboard from './pages/Dashboard';
 import NoticeList from './pages/NoticeList';
 import HomeworkList from './pages/HomeworkList';
+import HomeworkDetail from './pages/HomeworkDetail';
 import EnquiryList from './pages/EnquiryList';
 import StudentDetail from './pages/StudentDetail';
 import StudentEdit from './pages/StudentEdit';
@@ -95,6 +96,7 @@ const NAV_ITEMS = [
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [selectedHomeworkId, setSelectedHomeworkId] = useState(null);
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [editingStudent, setEditingStudent] = useState(null);
   const [selectedTeacherId, setSelectedTeacherId] = useState(null);
@@ -109,6 +111,9 @@ export default function App() {
   function handleSelectTab(tabId) {
     setActiveTab(tabId);
     setMobileMenuOpen(false);
+    if (tabId === 'homework') {
+      setSelectedHomeworkId(null);
+    }
     if (tabId === 'students') {
       setSelectedStudentId(null);
       setEditingStudent(null);
@@ -236,7 +241,14 @@ export default function App() {
             ) : activeTab === 'notices' ? (
               <NoticeList />
             ) : activeTab === 'homework' ? (
-              <HomeworkList />
+              selectedHomeworkId ? (
+                <HomeworkDetail
+                  homeworkId={selectedHomeworkId}
+                  onBack={() => setSelectedHomeworkId(null)}
+                />
+              ) : (
+                <HomeworkList onOpenHomework={(hw) => setSelectedHomeworkId(hw._id)} />
+              )
             ) : activeTab === 'enquiries' ? (
               <EnquiryList hideHeader externalSearch={topbarSearch} />
             ) : activeTab === 'attendance' ? (
