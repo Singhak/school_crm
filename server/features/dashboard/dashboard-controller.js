@@ -46,7 +46,7 @@ function parseDateAndRange(dateRaw, daysRaw, rangeRaw) {
   if (daysRaw !== undefined && daysRaw !== null && String(daysRaw).trim() !== '') {
     const parsedDays = Number(daysRaw);
     if (!Number.isInteger(parsedDays) || parsedDays < 1 || parsedDays > 90) {
-      return { error: 'Days 1 se 90 ke beech hona chahiye' };
+      return { error: 'Days must be between 1 and 90.' };
     }
     days = parsedDays;
   }
@@ -65,7 +65,7 @@ function parseDateAndRange(dateRaw, daysRaw, rangeRaw) {
     } else {
       const parsed = new Date(raw);
       if (Number.isNaN(parsed.getTime())) {
-        return { error: 'Date sahi nahi hai' };
+        return { error: 'Invalid date.' };
       }
       targetDate = parsed;
     }
@@ -196,7 +196,7 @@ function createDashboardController({
     } catch (err) {
       return res.status(500).json({
         success: false,
-        message: 'Dashboard summary load karne me error aaya',
+        message: 'Unable to load dashboard summary.',
         error: { code: 'SERVER_ERROR', message: err.message },
       });
     }
@@ -289,7 +289,7 @@ function createDashboardController({
     } catch (err) {
       return res.status(500).json({
         success: false,
-        message: 'Recent lists load karne me error aaya',
+        message: 'Unable to load recent lists.',
         error: { code: 'SERVER_ERROR', message: err.message },
       });
     }
@@ -377,7 +377,7 @@ function createDashboardController({
     } catch (err) {
       return res.status(500).json({
         success: false,
-        message: 'Charts load karne me error aaya',
+        message: 'Unable to load charts.',
         error: { code: 'SERVER_ERROR', message: err.message },
       });
     }

@@ -1,10 +1,11 @@
 import React from 'react';
 import { BellIcon, CheckCircleIcon } from './Icons';
+import { MESSAGES } from '../constants/messages';
 
 function formatNotifyDate(dateValue) {
-  if (!dateValue) return 'Abhi nahi bheja';
+  if (!dateValue) return MESSAGES.NOT_SENT_YET;
   const dt = new Date(dateValue);
-  if (Number.isNaN(dt.getTime())) return 'Abhi nahi bheja';
+  if (Number.isNaN(dt.getTime())) return MESSAGES.NOT_SENT_YET;
   return dt.toLocaleString('en-IN', {
     day: '2-digit',
     month: 'short',
@@ -53,7 +54,7 @@ export default function ResultNotifyCard({
             <p className="font-medium text-slate-800 truncate">
               {student.parentName || 'Parent'}
             </p>
-            <p className="text-xs text-slate-500">{student.mobile || 'Mobile nahi hai'}</p>
+            <p className="text-xs text-slate-500">{student.mobile || MESSAGES.RESULT_NO_MOBILE}</p>
           </div>
           <div>
             <p className="text-xs text-slate-500">Result Summary</p>
@@ -88,12 +89,12 @@ export default function ResultNotifyCard({
           {isNotified ? (
             <>
               <CheckCircleIcon className="w-4 h-4" />
-              <span>Notify kar diya</span>
+              <span>Notified</span>
             </>
           ) : (
             <>
               <BellIcon className="w-4 h-4" />
-              <span>{isSending ? 'Bhej rahe hain...' : 'Notify'}</span>
+              <span>{isSending ? MESSAGES.BTN_SENDING : MESSAGES.BTN_NOTIFY}</span>
             </>
           )}
         </button>

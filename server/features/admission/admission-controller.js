@@ -46,7 +46,7 @@ function createAdmissionController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Enquiry nahi mili',
+            message: 'Enquiry not found.',
           },
         });
       }
@@ -57,7 +57,7 @@ function createAdmissionController({
           success: false,
           error: {
             code: 'ENQUIRY_LOST',
-            message: 'Lost enquiry se Admission nahi hoga',
+            message: 'Cannot admit a lost enquiry.',
           },
         });
       }
@@ -68,7 +68,7 @@ function createAdmissionController({
           success: false,
           error: {
             code: 'ALREADY_ADMITTED',
-            message: 'Is enquiry ka Admission pehle hi ho chuka hai',
+            message: 'This enquiry has already been admitted.',
           },
         });
       }
@@ -151,7 +151,7 @@ function createAdmissionController({
           student,
           enquiry: updatedEnquiry,
         },
-        message: 'Admission save ho gaya',
+        message: 'Admission saved successfully.',
       });
     } catch (err) {
       if (err && err.name === 'CastError') {
@@ -159,7 +159,7 @@ function createAdmissionController({
           success: false,
           error: {
             code: 'INVALID_ID',
-            message: 'Enquiry ID sahi nahi hai',
+            message: 'Invalid enquiry ID.',
           },
         });
       }
@@ -168,7 +168,7 @@ function createAdmissionController({
           success: false,
           error: {
             code: 'DUPLICATE_ADMISSION',
-            message: 'Duplicate Admission No ya Enquiry pehle se admitted hai',
+            message: 'Duplicate admission number or enquiry already admitted.',
           },
         });
       }
@@ -176,7 +176,7 @@ function createAdmissionController({
         success: false,
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Admission save karne me error aaya',
+          message: err.message || 'Unable to save admission.',
         },
       });
     }
@@ -196,7 +196,7 @@ function createAdmissionController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Admission nahi mila',
+            message: 'Admission not found.',
           },
         });
       }
@@ -212,7 +212,7 @@ function createAdmissionController({
           success: false,
           error: {
             code: 'INVALID_ID',
-            message: 'Admission ID sahi nahi hai',
+            message: 'Invalid admission ID.',
           },
         });
       }
@@ -240,7 +240,7 @@ function createAdmissionController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Admission nahi mila',
+            message: 'Admission not found.',
           },
         });
       }
@@ -282,7 +282,7 @@ function createAdmissionController({
           success: false,
           error: {
             code: 'INVALID_ID',
-            message: 'Admission ID sahi nahi hai',
+            message: 'Invalid admission ID.',
           },
         });
       }

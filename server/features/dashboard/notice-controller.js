@@ -31,7 +31,7 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
       const message = typeof body.message === 'string' ? body.message.trim() : '';
 
       if (!title || !message) {
-        return sendError(res, 400, 'VALIDATION_ERROR', 'Title / Message required hai');
+        return sendError(res, 400, 'VALIDATION_ERROR', 'Title and message are required.');
       }
 
       const className =
@@ -47,7 +47,7 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
             : 'Normal';
 
       if (!priority) {
-        return sendError(res, 400, 'VALIDATION_ERROR', 'Priority Normal ya Important honi chahiye');
+        return sendError(res, 400, 'VALIDATION_ERROR', 'Priority must be Normal or Important.');
       }
 
       const status =
@@ -58,12 +58,12 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
             : 'Active';
 
       if (!status) {
-        return sendError(res, 400, 'VALIDATION_ERROR', 'Status Active ya Inactive hona chahiye');
+        return sendError(res, 400, 'VALIDATION_ERROR', 'Status must be Active or Inactive.');
       }
 
       const publishDate = parsePublishDate(body.publishDate);
       if (!publishDate) {
-        return sendError(res, 400, 'VALIDATION_ERROR', 'Publish Date sahi nahi hai');
+        return sendError(res, 400, 'VALIDATION_ERROR', 'Invalid publish date.');
       }
 
       const createdBy =
@@ -83,11 +83,11 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
 
       return res.status(201).json({
         success: true,
-        message: 'Notice save ho gaya',
+        message: 'Notice saved successfully.',
         data: created,
       });
     } catch (err) {
-      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Notice save karne me error aaya');
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to save notice.');
     }
   }
 
@@ -117,14 +117,14 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
 
       if (rawPriority) {
         if (!NOTICE_PRIORITIES.includes(rawPriority)) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Priority Normal ya Important honi chahiye');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Priority must be Normal or Important.');
         }
         filter.priority = rawPriority;
       }
 
       if (rawStatus) {
         if (!NOTICE_STATUSES.includes(rawStatus)) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Status Active ya Inactive hona chahiye');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Status must be Active or Inactive.');
         }
         filter.status = rawStatus;
       }
@@ -173,7 +173,7 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
         stats,
       });
     } catch (err) {
-      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Notices load karne me error aaya');
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to load notices.');
     }
   }
 
@@ -181,12 +181,12 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
     try {
       const { id } = req.params;
       if (!mongoose.Types.ObjectId.isValid(id)) {
-        return sendError(res, 400, 'INVALID_ID', 'Notice ID sahi nahi hai');
+        return sendError(res, 400, 'INVALID_ID', 'Invalid notice ID.');
       }
 
       const notice = await NoticeModel.findById(id);
       if (!notice) {
-        return sendError(res, 404, 'NOT_FOUND', 'Notice nahi mila');
+        return sendError(res, 404, 'NOT_FOUND', 'Notice not found.');
       }
 
       return res.status(200).json({
@@ -194,7 +194,7 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
         data: notice,
       });
     } catch (err) {
-      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Notice load karne me error aaya');
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to load notice.');
     }
   }
 
@@ -202,12 +202,12 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
     try {
       const { id } = req.params;
       if (!mongoose.Types.ObjectId.isValid(id)) {
-        return sendError(res, 400, 'INVALID_ID', 'Notice ID sahi nahi hai');
+        return sendError(res, 400, 'INVALID_ID', 'Invalid notice ID.');
       }
 
       const existing = await NoticeModel.findById(id);
       if (!existing) {
-        return sendError(res, 404, 'NOT_FOUND', 'Notice nahi mila');
+        return sendError(res, 404, 'NOT_FOUND', 'Notice not found.');
       }
 
       const body = req.body || {};
@@ -216,7 +216,7 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
       if (Object.prototype.hasOwnProperty.call(body, 'title')) {
         const title = typeof body.title === 'string' ? body.title.trim() : '';
         if (!title) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Title / Message required hai');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Title and message are required.');
         }
         updates.title = title;
       }
@@ -224,7 +224,7 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
       if (Object.prototype.hasOwnProperty.call(body, 'message')) {
         const message = typeof body.message === 'string' ? body.message.trim() : '';
         if (!message) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Title / Message required hai');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Title and message are required.');
         }
         updates.message = message;
       }
@@ -237,7 +237,7 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
       if (Object.prototype.hasOwnProperty.call(body, 'publishDate')) {
         const publishDate = parsePublishDate(body.publishDate);
         if (!publishDate) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Publish Date sahi nahi hai');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Invalid publish date.');
         }
         updates.publishDate = publishDate;
       }
@@ -245,7 +245,7 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
       if (Object.prototype.hasOwnProperty.call(body, 'priority')) {
         const priority = typeof body.priority === 'string' ? body.priority.trim() : '';
         if (!NOTICE_PRIORITIES.includes(priority)) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Priority Normal ya Important honi chahiye');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Priority must be Normal or Important.');
         }
         updates.priority = priority;
       }
@@ -253,7 +253,7 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
       if (Object.prototype.hasOwnProperty.call(body, 'status')) {
         const status = typeof body.status === 'string' ? body.status.trim() : '';
         if (!NOTICE_STATUSES.includes(status)) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Status Active ya Inactive hona chahiye');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Status must be Active or Inactive.');
         }
         updates.status = status;
       }
@@ -270,11 +270,11 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
 
       return res.status(200).json({
         success: true,
-        message: 'Notice update ho gaya',
+        message: 'Notice updated successfully.',
         data: updated,
       });
     } catch (err) {
-      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Notice update karne me error aaya');
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to update notice.');
     }
   }
 
@@ -283,7 +283,7 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
       res,
       405,
       'DELETE_NOT_ALLOWED',
-      'Notice delete nahi kar sakte, sirf Inactive kar sakte hain'
+      'Deletion is not allowed. You can only mark notices as Inactive.'
     );
   }
 

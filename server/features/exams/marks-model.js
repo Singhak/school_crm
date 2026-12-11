@@ -5,21 +5,21 @@ const marksSchema = new mongoose.Schema(
     examId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Exam',
-      required: [true, 'Exam ID chahiye'],
+      required: [true, 'Exam ID is required.'],
     },
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Student',
-      required: [true, 'Student ID chahiye'],
+      required: [true, 'Student ID is required.'],
     },
     subject: {
       type: String,
-      required: [true, 'Subject chahiye'],
+      required: [true, 'Subject is required.'],
       trim: true,
     },
     marksObtained: {
       type: Number,
-      required: [true, 'Marks chahiye'],
+      required: [true, 'Marks are required.'],
       validate: {
         validator(val) {
           if (this.isAbsent) {
@@ -27,15 +27,15 @@ const marksSchema = new mongoose.Schema(
           }
           return Number.isFinite(val) && val >= 0 && val <= this.totalMarks;
         },
-        message: 'Marks 0 se Total Marks ke beech me hone chahiye',
+        message: 'Marks must be between 0 and total marks.',
       },
     },
     totalMarks: {
       type: Number,
-      required: [true, 'Total Marks chahiye'],
+      required: [true, 'Total marks are required.'],
       validate: {
         validator: (val) => Number.isFinite(val) && val > 0,
-        message: 'Total Marks 0 se zyada hona chahiye',
+        message: 'Total marks must be greater than 0.',
       },
     },
     isAbsent: {

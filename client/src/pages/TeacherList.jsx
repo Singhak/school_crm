@@ -13,6 +13,7 @@ import {
   UsersIcon,
 } from '../components/Icons';
 import { SERVER_ERROR_MSG } from '../services/api';
+import { MESSAGES } from '../constants/messages';
 import { createTeacher, getTeachers } from '../services/teacherService';
 
 const DEFAULT_SUBJECTS = [
@@ -147,14 +148,14 @@ export default function TeacherList({ onSelectTeacher }) {
   function validateForm() {
     const errs = {};
     if (!form.name.trim()) {
-      errs.name = 'Teacher Naam chahiye';
+      errs.name = MESSAGES.TEACHER_NAME_REQUIRED;
     }
     const cleanMobile = form.mobile.trim();
     if (!cleanMobile || !/^\d{10}$/.test(cleanMobile)) {
-      errs.mobile = 'Mobile 10 digit ka hona chahiye';
+      errs.mobile = MESSAGES.MOBILE_INVALID;
     }
     if (form.salary !== '' && (!Number.isFinite(Number(form.salary)) || Number(form.salary) < 0)) {
-      errs.salary = 'Salary valid number honi chahiye';
+      errs.salary = 'Salary must be a valid number.';
     }
     return errs;
   }
@@ -181,10 +182,10 @@ export default function TeacherList({ onSelectTeacher }) {
       setForm(INITIAL_FORM);
       setFieldErrors({});
       setShowAddForm(false);
-      setSuccessMsg('Teacher Save ho gaya');
+      setSuccessMsg(MESSAGES.TEACHER_SAVED);
       await loadTeachers();
     } catch (err) {
-      const msg = err.message || 'Teacher save karne me error aaya';
+      const msg = err.message || MESSAGES.SAVE_FAILED;
       if (msg.toLowerCase().includes('mobile')) {
         setFieldErrors((prev) => ({ ...prev, mobile: msg }));
       } else {
@@ -234,7 +235,7 @@ export default function TeacherList({ onSelectTeacher }) {
                 className={INPUT_WITH_ICON_CLASS}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Naam ya Mobile likho"
+                placeholder="Search by name or mobile..."
               />
             </div>
           </div>
@@ -318,7 +319,7 @@ export default function TeacherList({ onSelectTeacher }) {
           noValidate
         >
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="text-lg font-semibold text-slate-900">Naya Teacher Add Karo</h2>
+            <h2 className="text-lg font-semibold text-slate-900">{MESSAGES.TEACHER_ADD_BUTTON}</h2>
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
@@ -340,7 +341,7 @@ export default function TeacherList({ onSelectTeacher }) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label htmlFor="teacher-name" className={LABEL_CLASS}>
-                Naam <span className="text-red-600">*</span>
+                Name <span className="text-red-600">*</span>
               </label>
               <input
                 id="teacher-name"
@@ -351,7 +352,7 @@ export default function TeacherList({ onSelectTeacher }) {
                   setForm((prev) => ({ ...prev, name: e.target.value }));
                   setFieldErrors((prev) => ({ ...prev, name: '' }));
                 }}
-                placeholder="Teacher ka naam likho"
+                placeholder="Enter teacher name"
               />
               {fieldErrors.name ? (
                 <p className="text-xs text-red-600 mt-1">{fieldErrors.name}</p>
@@ -463,7 +464,7 @@ export default function TeacherList({ onSelectTeacher }) {
                 className={INPUT_CLASS}
                 value={customSubject}
                 onChange={(e) => setCustomSubject(e.target.value)}
-                placeholder="Naya subject add karo"
+                placeholder="Add new subject"
               />
               <button
                 type="button"
@@ -513,11 +514,11 @@ export default function TeacherList({ onSelectTeacher }) {
           <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto mb-3">
             <UsersIcon className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-slate-900">Koi Teacher nahi hai</h3>
+          <h3 className="text-base font-bold text-slate-900">{MESSAGES.TEACHER_EMPTY_TITLE}</h3>
           <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
             {hasFilters
-              ? 'Search ya filter badlo, ya reset karo.'
-              : 'School me naya teacher register karne ke liye Add Teacher button dabao.'}
+              ? 'Try changing or resetting your search or filters.'
+              : 'Click Add Teacher to register a new teacher.'}
           </p>
           <button
             type="button"
@@ -559,7 +560,7 @@ export default function TeacherList({ onSelectTeacher }) {
       <Toast
         open={toastOpen}
         title={SERVER_ERROR_MSG}
-        subtitle="Thodi der baad dobara try karein"
+        subtitle={MESSAGES.SERVER_RETRY_SUBTITLE}
         onRetry={loadTeachers}
         onClose={() => setToastOpen(false)}
       />

@@ -6,13 +6,13 @@ const feeItemSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, 'Fee item naam chahiye'],
+      required: [true, 'Fee item name is required.'],
       trim: true,
     },
     amount: {
       type: Number,
-      required: [true, 'Fee item amount chahiye'],
-      min: [0, 'Amount 0 ya usse zyada hona chahiye'],
+      required: [true, 'Fee item amount is required.'],
+      min: [0, 'Amount must be 0 or greater.'],
     },
     type: {
       type: String,
@@ -28,25 +28,25 @@ const feeStructureSchema = new mongoose.Schema(
   {
     className: {
       type: String,
-      required: [true, 'Class chahiye'],
+      required: [true, 'Class is required.'],
       trim: true,
     },
     academicYear: {
       type: String,
-      required: [true, 'Academic Year chahiye'],
+      required: [true, 'Academic year is required.'],
       trim: true,
     },
     feeItems: {
       type: [feeItemSchema],
       validate: {
         validator: (items) => Array.isArray(items) && items.length > 0,
-        message: 'Kam se kam ek Fee Item chahiye',
+        message: 'At least one fee item is required.',
       },
     },
     totalAmount: {
       type: Number,
-      required: [true, 'Total Amount chahiye'],
-      min: [0, 'Total Amount 0 ya usse zyada hona chahiye'],
+      required: [true, 'Total amount is required.'],
+      min: [0, 'Total amount must be 0 or greater.'],
     },
     isActive: {
       type: Boolean,

@@ -7,28 +7,28 @@ const teacherAssignSchema = new mongoose.Schema(
     teacherId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Teacher',
-      required: [true, 'Teacher chahiye'],
+      required: [true, 'Teacher is required.'],
     },
     className: {
       type: String,
-      required: [true, 'Class chahiye'],
+      required: [true, 'Class is required.'],
       trim: true,
     },
     subject: {
       type: String,
-      required: [true, 'Subject chahiye'],
+      required: [true, 'Subject is required.'],
       trim: true,
     },
     day: {
       type: String,
       enum: DAYS,
-      required: [true, 'Day chahiye'],
+      required: [true, 'Day is required.'],
     },
     period: {
       type: Number,
-      required: [true, 'Period chahiye'],
-      min: [1, 'Period 1 se 8 ke beech hona chahiye'],
-      max: [8, 'Period 1 se 8 ke beech hona chahiye'],
+      required: [true, 'Period is required.'],
+      min: [1, 'Period must be between 1 and 8.'],
+      max: [8, 'Period must be between 1 and 8.'],
     },
     startTime: {
       type: String,

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import HomeworkCard from '../components/HomeworkCard';
 import StatsCard from '../components/StatsCard';
+import { MESSAGES } from '../constants/messages';
 import {
   CorrectionLedgerModal,
   CorrectionModal,
@@ -174,7 +175,7 @@ export default function HomeworkList({ onOpenHomework }) {
         });
       }
     } catch (err) {
-      setFetchError(err.message || 'Homework load nahi ho paaya');
+      setFetchError(err.message || MESSAGES.LOAD_FAILED);
     } finally {
       setLoading(false);
     }
@@ -202,27 +203,27 @@ export default function HomeworkList({ onOpenHomework }) {
     const nextErrors = {};
 
     if (!className) {
-      nextErrors.className = 'Class required hai';
+      nextErrors.className = MESSAGES.CLASS_REQUIRED;
     }
     if (!subject) {
-      nextErrors.subject = 'Subject required hai';
+      nextErrors.subject = 'Subject is required.';
     }
     if (!trimmedTitle) {
-      nextErrors.title = 'Title / Description required hai';
+      nextErrors.title = 'Title and description are required.';
     }
     if (!trimmedDescription) {
-      nextErrors.description = 'Title / Description required hai';
+      nextErrors.description = 'Title and description are required.';
     }
     if (!dueDate || dueDate <= todayStr) {
-      nextErrors.dueDate = 'Due Date aaj se aage honi chahiye';
+      nextErrors.dueDate = MESSAGES.HOMEWORK_DUE_DATE_FUTURE;
     }
 
     if (Object.keys(nextErrors).length > 0) {
       setFormErrors(nextErrors);
       setSaveError(
         nextErrors.title || nextErrors.description
-          ? 'Title / Description required hai'
-          : nextErrors.dueDate || 'Kripya sabhi required fields sahi se bharein'
+          ? 'Title and description are required.'
+          : nextErrors.dueDate || MESSAGES.REQUIRED_FIELDS
       );
       return;
     }
@@ -240,14 +241,14 @@ export default function HomeworkList({ onOpenHomework }) {
         assignedBy: assignedBy.trim() || 'Teacher',
       });
 
-      setSaveSuccess((res && res.message) || 'Homework assign ho gaya');
+      setSaveSuccess((res && res.message) || 'Homework assigned successfully.');
       setTitle('');
       setDescription('');
       setDueDate(tomorrowDateInput());
       setAttachmentLink('');
       await loadHomework();
     } catch (err) {
-      setSaveError(err.message || 'Homework save nahi ho paaya');
+      setSaveError(err.message || MESSAGES.SAVE_FAILED);
     } finally {
       setSaving(false);
     }
@@ -284,7 +285,7 @@ export default function HomeworkList({ onOpenHomework }) {
       }
       await loadHomework();
     } catch (err) {
-      setSaveError(err.message || 'Status update nahi ho paaya');
+      setSaveError(err.message || MESSAGES.UPDATE_FAILED);
     } finally {
       setUpdatingId('');
     }
@@ -337,9 +338,9 @@ export default function HomeworkList({ onOpenHomework }) {
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-6">
         <div className="flex items-center justify-between gap-3 mb-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">Naya Homework Assign Karo</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Assign New Homework</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Class-wise homework assign karo — Due Date aaj se aage honi chahiye
+              Assign class-wise homework — due date must be in the future.
             </p>
           </div>
         </div>
@@ -417,7 +418,7 @@ export default function HomeworkList({ onOpenHomework }) {
                   setTitle(e.target.value);
                   if (formErrors.title) setFormErrors((prev) => ({ ...prev, title: '' }));
                 }}
-                placeholder="Jaise: Maths Homework 1"
+                placeholder="e.g. Maths Homework 1"
                 className={INPUT_CLASS}
               />
             </div>
@@ -450,10 +451,10 @@ export default function HomeworkList({ onOpenHomework }) {
             ) : null}
           </div>
 
-          {/* Attachment Link (Optional - sirf Link) */}
+          {/* Attachment Link (Optional - Link Only) */}
           <div>
             <label htmlFor="hw-link" className={LABEL_CLASS}>
-              Attachment Link (Optional - sirf Link)
+              Attachment Link (Optional - Link Only)
             </label>
             <div className="relative">
               <ClipboardListIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -501,7 +502,7 @@ export default function HomeworkList({ onOpenHomework }) {
                   setFormErrors((prev) => ({ ...prev, description: '' }));
                 }
               }}
-              placeholder="Homework ke questions ya instructions likho..."
+              placeholder="Enter homework questions or instructions..."
               className="w-full rounded-[10px] border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
             />
             {formErrors.description ? (
@@ -652,9 +653,9 @@ export default function HomeworkList({ onOpenHomework }) {
           <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
             <AlertCircleIcon className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-slate-900">Homework Load Nahi Ho Paaya</h3>
+          <h3 className="text-base font-bold text-slate-900">Unable to Load Homework</h3>
           <p className="text-sm text-red-700">{fetchError}</p>
-          <p className="text-xs text-slate-600">Server chal raha hai? Check karo</p>
+          <p className="text-xs text-slate-600">{MESSAGES.SERVER_UNREACHABLE}</p>
           <button
             type="button"
             onClick={loadHomework}
@@ -682,11 +683,11 @@ export default function HomeworkList({ onOpenHomework }) {
           <div className="w-14 h-14 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
             <ClipboardListIcon className="w-7 h-7" />
           </div>
-          <h3 className="text-lg font-bold text-slate-900">Koi Homework nahi mila</h3>
+          <h3 className="text-lg font-bold text-slate-900">No Homework Found</h3>
           <p className="text-sm text-slate-500 max-w-md mx-auto">
             {hasActiveFilters
-              ? 'Is filter ke liye koi homework nahi hai. Filter reset karein ya naya homework assign karein.'
-              : 'Abhi tak koi homework assign nahi hua hai. Upar form se naya homework assign karo.'}
+              ? 'No homework matches your filters. Reset filters or assign new homework.'
+              : 'No homework has been assigned yet. Use the form above to assign homework.'}
           </p>
           <div className="pt-1 flex items-center justify-center gap-3">
             {hasActiveFilters ? (
@@ -695,7 +696,7 @@ export default function HomeworkList({ onOpenHomework }) {
                 onClick={handleResetFilters}
                 className="h-[44px] px-5 rounded-[10px] border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
-                Filter Reset Karo
+                Reset Filters
               </button>
             ) : null}
             <button
@@ -704,7 +705,7 @@ export default function HomeworkList({ onOpenHomework }) {
               className="h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
               <PlusIcon className="w-4 h-4" />
-              Naya Homework Assign Karo
+              Assign Homework
             </button>
           </div>
         </section>
@@ -808,7 +809,7 @@ export default function HomeworkList({ onOpenHomework }) {
                   {selectedHomework.attachmentLink}
                 </a>
               ) : (
-                <span className="text-slate-500 text-xs">Koi attachment link nahi hai</span>
+                <span className="text-slate-500 text-xs">No attachment link</span>
               )}
             </div>
 
@@ -848,7 +849,7 @@ export default function HomeworkList({ onOpenHomework }) {
         initialItem={correctionTarget}
         homeworks={homeworkList}
         onSuccess={() => {
-          setSaveSuccess('Homework correction save ho gaya');
+          setSaveSuccess('Homework correction saved successfully.');
           loadHomework();
         }}
       />

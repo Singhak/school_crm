@@ -1,5 +1,6 @@
 import React from 'react';
 import { UsersIcon } from './Icons';
+import { MESSAGES } from '../constants/messages';
 
 export default function TeacherCard({ teacher, onSelect }) {
   const statusValue = String(teacher.status || 'Active');
@@ -49,7 +50,7 @@ export default function TeacherCard({ teacher, onSelect }) {
               </span>
             ))
           ) : (
-            <span className="text-xs text-slate-400">Koi subject nahi</span>
+            <span className="text-xs text-slate-400">{MESSAGES.TEACHER_NO_SUBJECT}</span>
           )}
         </div>
       </div>

@@ -11,6 +11,7 @@ import {
 } from '../components/Icons';
 import { SERVER_ERROR_MSG } from '../services/api';
 import { getStudents } from '../services/studentService';
+import { MESSAGES } from '../constants/messages';
 
 const INPUT_CLASS =
   'w-full h-[44px] rounded-[10px] border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
@@ -77,7 +78,7 @@ export default function StudentList({ onGoToEnquiries, onSelectStudent }) {
             className={INPUT_CLASS}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Student naam, Admission No, mobile ya class likho"
+            placeholder="Search by student name, admission no., mobile, or class..."
           />
         </div>
       </div>
@@ -100,11 +101,11 @@ export default function StudentList({ onGoToEnquiries, onSelectStudent }) {
           <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto mb-3">
             <UsersIcon className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-slate-900">Koi Student nahi mila</h3>
+          <h3 className="text-base font-bold text-slate-900">{MESSAGES.STUDENT_EMPTY_TITLE}</h3>
           <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
             {search
-              ? 'Search filter badlo ya reset karo.'
-              : 'Naya student admit karne ke liye Enquiry List dekho.'}
+              ? 'Try changing or resetting your search filter.'
+              : 'View the Enquiry List to admit a new student.'}
           </p>
           {search ? (
             <button
@@ -120,7 +121,7 @@ export default function StudentList({ onGoToEnquiries, onSelectStudent }) {
               className="mt-4 w-full md:w-auto h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer transition-colors"
               onClick={onGoToEnquiries}
             >
-              Enquiry List Dekho
+              View Enquiry List
             </button>
           ) : null}
         </div>
@@ -138,7 +139,7 @@ export default function StudentList({ onGoToEnquiries, onSelectStudent }) {
       <Toast
         open={toastOpen}
         title={SERVER_ERROR_MSG}
-        subtitle="Thodi der baad dobara try karein"
+        subtitle={MESSAGES.SERVER_RETRY_SUBTITLE}
         onRetry={loadStudents}
         onClose={() => setToastOpen(false)}
       />

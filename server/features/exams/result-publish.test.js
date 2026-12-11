@@ -186,7 +186,7 @@ test('Test 2 - Duplicate Publish Blocked with exact message', async () => {
   const res = await apiRequest('POST', `/exams/${unitExamId}/publish`);
   assert.equal(res.status, 409);
   assert.equal(res.json.success, false);
-  assert.equal(res.json.error.message, 'Result pehle se Published hai');
+  assert.equal(res.json.error.message, 'Result is already published.');
 });
 
 test('Test 3 - Single Notify Creates DB Entry with Total / % / Grade', async () => {
@@ -195,10 +195,10 @@ test('Test 3 - Single Notify Creates DB Entry with Total / % / Grade', async () 
   assert.equal(res.json.success, true);
   assert.equal(res.json.data.channel, 'WhatsApp');
   assert.equal(res.json.data.status, 'Sent');
-  assert.match(res.json.data.message, /Rajesh Sharma ji/);
+  assert.match(res.json.data.message, /Hello Rajesh Sharma/);
   assert.match(res.json.data.message, /Aarav Sharma/);
   assert.match(res.json.data.message, /Total: 150\/200/);
-  assert.match(res.json.data.message, /%: 75%/);
+  assert.match(res.json.data.message, /Percentage: 75%/);
   assert.match(res.json.data.message, /Grade: B\+/);
   assert.match(res.json.data.message, /Result: Pass/);
 
@@ -213,7 +213,7 @@ test('Test 4 - Duplicate Notify Blocked with exact message and no second DB entr
   const res = await apiRequest('POST', `/exams/${unitExamId}/notify/${studentAId}`);
   assert.equal(res.status, 409);
   assert.equal(res.json.success, false);
-  assert.equal(res.json.error.message, 'Is Exam ka Notification pehle hi bheja gaya hai');
+  assert.equal(res.json.error.message, 'Notification for this exam has already been sent.');
 
   const dbCount = await ResultNotification.countDocuments({
     examId: unitExamId,

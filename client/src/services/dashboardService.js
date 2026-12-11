@@ -1,3 +1,5 @@
+import { MESSAGES } from '../constants/messages';
+
 const API_ORIGIN = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
 const DASHBOARD_API = `${API_ORIGIN.replace(/\/$/, '')}/dashboard`;
 const NOTICES_API = `${API_ORIGIN.replace(/\/$/, '')}/notices`;
@@ -18,7 +20,7 @@ async function safeFetch(url, options) {
   try {
     return await fetch(url, options);
   } catch {
-    throw new Error('Server se connect nahi ho pa raha. Server chal raha hai? Check karo');
+    throw new Error(MESSAGES.SERVER_UNREACHABLE);
   }
 }
 

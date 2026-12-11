@@ -50,8 +50,8 @@ function createAttendanceCorrectionController({
       if (!studentId) {
         return res.status(400).json({
           success: false,
-          message: 'Student ID chahiye',
-          error: { code: 'VALIDATION_ERROR', message: 'Student ID chahiye' },
+          message: 'Student ID is required.',
+          error: { code: 'VALIDATION_ERROR', message: 'Student ID is required.' },
         });
       }
 
@@ -59,8 +59,8 @@ function createAttendanceCorrectionController({
       if (!student) {
         return res.status(404).json({
           success: false,
-          message: 'Student nahi mila',
-          error: { code: 'NOT_FOUND', message: 'Student nahi mila' },
+          message: 'Student not found.',
+          error: { code: 'NOT_FOUND', message: 'Student not found.' },
         });
       }
 
@@ -170,10 +170,10 @@ function createAttendanceCorrectionController({
       if (!ATTENDANCE_STATUSES.includes(newStatus)) {
         return res.status(400).json({
           success: false,
-          message: 'Sahi status select karo (Present / Absent / Late / Leave)',
+          message: 'Please select a valid status (Present, Absent, Late, or Leave).',
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'Sahi status select karo (Present / Absent / Late / Leave)',
+            message: 'Please select a valid status (Present, Absent, Late, or Leave).',
           },
         });
       }
@@ -208,10 +208,10 @@ function createAttendanceCorrectionController({
       if (!original) {
         return res.status(404).json({
           success: false,
-          message: 'Original attendance record nahi mila',
+          message: 'Original attendance record not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Original attendance record nahi mila',
+            message: 'Original attendance record not found.',
           },
         });
       }
@@ -249,7 +249,7 @@ function createAttendanceCorrectionController({
 
       return res.status(201).json({
         success: true,
-        message: 'Attendance correction save ho gayi',
+        message: 'Attendance correction saved successfully.',
         data: {
           _id: saved._id,
           studentId: saved.studentId,
@@ -268,10 +268,10 @@ function createAttendanceCorrectionController({
     } catch (err) {
       return res.status(500).json({
         success: false,
-        message: err.message || 'Attendance correction save karne me error aaya',
+        message: err.message || 'Unable to save attendance correction.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Attendance correction save karne me error aaya',
+          message: err.message || 'Unable to save attendance correction.',
         },
       });
     }
@@ -328,10 +328,10 @@ function createAttendanceCorrectionController({
   function blockDeleteAttendance(_req, res) {
     return res.status(405).json({
       success: false,
-      message: 'Attendance delete karna allowed nahi hai. Sirf Correction Entry kar sakte ho',
+      message: 'Deletion is not allowed. Only correction entries are permitted.',
       error: {
         code: 'METHOD_NOT_ALLOWED',
-        message: 'Attendance delete karna allowed nahi hai. Sirf Correction Entry kar sakte ho',
+        message: 'Deletion is not allowed. Only correction entries are permitted.',
       },
     });
   }

@@ -9,7 +9,7 @@ function authCheck(req, res, next) {
   if (!authHeader) {
     return res.status(401).json({
       success: false,
-      error: { code: 'NO_TOKEN', message: 'Login chahiye' },
+      error: { code: 'NO_TOKEN', message: 'Login Required' },
     });
   }
 
@@ -17,7 +17,7 @@ function authCheck(req, res, next) {
   if (!token) {
     return res.status(401).json({
       success: false,
-      error: { code: 'NO_TOKEN', message: 'Login chahiye' },
+      error: { code: 'NO_TOKEN', message: 'Login Required' },
     });
   }
 
@@ -28,7 +28,7 @@ function authCheck(req, res, next) {
   } catch (err) {
     return res.status(401).json({
       success: false,
-      error: { code: 'INVALID_TOKEN', message: 'Token invalid ya expire ho gaya hai' },
+      error: { code: 'INVALID_TOKEN', message: 'Your session has expired. Please log in again.' },
     });
   }
 }
@@ -40,7 +40,7 @@ function roleCheck(allowedRoles) {
     if (!normalizedAllowed.includes(userRole)) {
       return res.status(403).json({
         success: false,
-        error: { code: 'FORBIDDEN', message: 'Is kaam ki permission nahi hai' },
+        error: { code: 'FORBIDDEN', message: 'You do not have permission to perform this action.' },
       });
     }
     return next();

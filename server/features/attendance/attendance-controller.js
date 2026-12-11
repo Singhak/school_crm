@@ -78,8 +78,8 @@ function createAttendanceController({
       if (!targetDate) {
         return res.status(400).json({
           success: false,
-          message: 'Sahi date select karo',
-          error: { code: 'INVALID_DATE', message: 'Sahi date select karo' },
+          message: 'Please select a valid date.',
+          error: { code: 'INVALID_DATE', message: 'Please select a valid date.' },
         });
       }
 
@@ -93,7 +93,7 @@ function createAttendanceController({
             records: [],
             stats: { total: 0, present: 0, absent: 0, late: 0 },
           },
-          message: 'Class select karo',
+          message: 'Please select a class.',
         });
       }
 
@@ -183,10 +183,10 @@ function createAttendanceController({
       if (existingClassRecord) {
         return res.status(409).json({
           success: false,
-          message: 'Is Class ki Attendance aaj ho chuki hai',
+          message: 'Attendance for this class has already been marked today.',
           error: {
             code: 'DUPLICATE_ATTENDANCE',
-            message: 'Is Class ki Attendance aaj ho chuki hai',
+            message: 'Attendance for this class has already been marked today.',
           },
         });
       }
@@ -198,10 +198,10 @@ function createAttendanceController({
       if (existingStudentRecord) {
         return res.status(409).json({
           success: false,
-          message: 'Is Class ki Attendance aaj ho chuki hai',
+          message: 'Attendance for this class has already been marked today.',
           error: {
             code: 'DUPLICATE_ATTENDANCE',
-            message: 'Is Class ki Attendance aaj ho chuki hai',
+            message: 'Attendance for this class has already been marked today.',
           },
         });
       }
@@ -224,7 +224,7 @@ function createAttendanceController({
 
       return res.status(201).json({
         success: true,
-        message: 'Attendance save ho gayi',
+        message: 'Attendance saved successfully.',
         data: {
           className,
           date: dateStr,
@@ -237,19 +237,19 @@ function createAttendanceController({
       if (err && err.code === 11000) {
         return res.status(409).json({
           success: false,
-          message: 'Is Class ki Attendance aaj ho chuki hai',
+          message: 'Attendance for this class has already been marked today.',
           error: {
             code: 'DUPLICATE_ATTENDANCE',
-            message: 'Is Class ki Attendance aaj ho chuki hai',
+            message: 'Attendance for this class has already been marked today.',
           },
         });
       }
       return res.status(500).json({
         success: false,
-        message: err.message || 'Attendance save karne me error aaya',
+        message: err.message || 'Unable to save attendance.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Attendance save karne me error aaya',
+          message: err.message || 'Unable to save attendance.',
         },
       });
     }

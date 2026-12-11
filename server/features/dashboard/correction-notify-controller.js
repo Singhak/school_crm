@@ -41,7 +41,7 @@ function buildNoticeWhatsAppMessage({
   const safeParent = String(parentName || '').trim() || 'Parent';
   const safeTitle = String(title || '').trim() || 'Notice';
   const safeMessage = String(message || '').trim();
-  return `Namaste, ${safeParent} ji,\nSchool Notice: ${safeTitle}\n${safeMessage}\n- ${schoolName}`;
+  return `Hello ${safeParent},\nSchool Notice: ${safeTitle}\n${safeMessage}\n- ${schoolName}`;
 }
 
 function buildHomeworkWhatsAppMessage({
@@ -59,7 +59,7 @@ function buildHomeworkWhatsAppMessage({
   const safeSubject = String(subject || '').trim() || 'Subject';
   const safeTitle = String(title || '').trim() || 'Homework';
   const safeDue = formatDueDate(dueDate);
-  return `Namaste, ${safeParent} ji,\n${safeStudent} (Class ${safeClass}) ko Homework mila hai:\n${safeSubject} - ${safeTitle}, Due Date: ${safeDue}\n- ${schoolName}`;
+  return `Hello ${safeParent},\n${safeStudent} (Class ${safeClass}) has been assigned homework:\n${safeSubject} - ${safeTitle}, Due Date: ${safeDue}\n- ${schoolName}`;
 }
 
 function isValidMobile(mobile) {
@@ -83,12 +83,12 @@ function createCorrectionNotifyController({
       }
 
       if (!refId || !mongoose.Types.ObjectId.isValid(refId)) {
-        return sendError(res, 400, 'INVALID_ID', 'Notice ID sahi nahi hai');
+        return sendError(res, 400, 'INVALID_ID', 'Invalid notice ID.');
       }
 
       const existing = await NoticeModel.findById(refId);
       if (!existing) {
-        return sendError(res, 404, 'NOT_FOUND', 'Original Notice nahi mila');
+        return sendError(res, 404, 'NOT_FOUND', 'Original notice not found.');
       }
 
       const rootId = existing.linkedId || existing._id;
@@ -109,7 +109,7 @@ function createCorrectionNotifyController({
       let priority = existing.priority;
       if (typeof body.priority === 'string' && body.priority.trim()) {
         if (!NOTICE_PRIORITIES.includes(body.priority.trim())) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Priority Normal ya Important honi chahiye');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Priority must be Normal or Important.');
         }
         priority = body.priority.trim();
       }
@@ -136,7 +136,7 @@ function createCorrectionNotifyController({
 
       return res.status(201).json({
         success: true,
-        message: 'Notice correction save ho gaya',
+        message: 'Notice correction saved successfully.',
         data: created,
       });
     } catch (err) {
@@ -155,12 +155,12 @@ function createCorrectionNotifyController({
       }
 
       if (!refId || !mongoose.Types.ObjectId.isValid(refId)) {
-        return sendError(res, 400, 'INVALID_ID', 'Homework ID sahi nahi hai');
+        return sendError(res, 400, 'INVALID_ID', 'Invalid homework ID.');
       }
 
       const existing = await HomeworkModel.findById(refId);
       if (!existing) {
-        return sendError(res, 404, 'NOT_FOUND', 'Original Homework nahi mila');
+        return sendError(res, 404, 'NOT_FOUND', 'Original homework not found.');
       }
 
       const rootId = existing.linkedId || existing._id;
@@ -186,7 +186,7 @@ function createCorrectionNotifyController({
       if (body.dueDate) {
         const parsed = new Date(body.dueDate);
         if (Number.isNaN(parsed.getTime())) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Due Date sahi nahi hai');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Invalid due date.');
         }
         dueDate = parsed;
       }
@@ -219,7 +219,7 @@ function createCorrectionNotifyController({
 
       return res.status(201).json({
         success: true,
-        message: 'Homework correction save ho gaya',
+        message: 'Homework correction saved successfully.',
         data: created,
       });
     } catch (err) {
@@ -234,7 +234,7 @@ function createCorrectionNotifyController({
 
       if (refId) {
         if (!mongoose.Types.ObjectId.isValid(refId)) {
-          return sendError(res, 400, 'INVALID_ID', 'Reference ID sahi nahi hai');
+          return sendError(res, 400, 'INVALID_ID', 'Invalid reference ID.');
         }
 
         let resolvedType = rawType;
@@ -255,7 +255,7 @@ function createCorrectionNotifyController({
         }
 
         if (!doc) {
-          return sendError(res, 404, 'NOT_FOUND', 'Record nahi mila');
+          return sendError(res, 404, 'NOT_FOUND', 'Record not found.');
         }
 
         const Model = resolvedType === 'Homework' ? HomeworkModel : NoticeModel;
@@ -311,7 +311,7 @@ function createCorrectionNotifyController({
         },
       });
     } catch (err) {
-      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Correction history load karne me error aaya');
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to load correction history.');
     }
   }
 
@@ -319,12 +319,12 @@ function createCorrectionNotifyController({
     try {
       const { id } = req.params;
       if (!mongoose.Types.ObjectId.isValid(id)) {
-        return sendError(res, 400, 'INVALID_ID', `${itemType} ID sahi nahi hai`);
+        return sendError(res, 400, 'INVALID_ID', `Invalid ${itemType} ID.`);
       }
 
       const item = await Model.findById(id);
       if (!item) {
-        return sendError(res, 404, 'NOT_FOUND', `${itemType} nahi mila`);
+        return sendError(res, 404, 'NOT_FOUND', `${itemType} not found.`);
       }
 
       const body = req.body || {};
@@ -356,12 +356,12 @@ function createCorrectionNotifyController({
       // Single Student Notify
       if (body.studentId) {
         if (!mongoose.Types.ObjectId.isValid(body.studentId)) {
-          return sendError(res, 400, 'INVALID_ID', 'Student ID sahi nahi hai');
+          return sendError(res, 400, 'INVALID_ID', 'Invalid student ID.');
         }
 
         const student = await StudentModel.findById(body.studentId);
         if (!student) {
-          return sendError(res, 404, 'NOT_FOUND', 'Student nahi mila');
+          return sendError(res, 404, 'NOT_FOUND', 'Student not found.');
         }
 
         const existingSent = await NotificationModel.findOne({
@@ -376,7 +376,7 @@ function createCorrectionNotifyController({
             res,
             409,
             'DUPLICATE_NOTIFICATION',
-            'Notification pehle hi bheja gaya hai'
+            'Notification has already been sent.'
           );
         }
 
@@ -401,7 +401,7 @@ function createCorrectionNotifyController({
 
         return res.status(201).json({
           success: true,
-          message: status === 'Sent' ? 'Notify kar diya' : 'Mobile number galat hai, Notification Failed mark hua',
+          message: status === 'Sent' ? 'Notification sent.' : 'Invalid mobile number; notification marked as failed.',
           data: saved,
         });
       }
@@ -411,19 +411,19 @@ function createCorrectionNotifyController({
       if (Array.isArray(body.studentIds)) {
         const uniqueIds = [...new Set(body.studentIds.map((s) => String(s).trim()).filter(Boolean))];
         if (uniqueIds.length === 0) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Kam se kam 1 Student select karo');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Please select at least 1 student.');
         }
         if (uniqueIds.length > MAX_BULK_NOTIFY) {
           return sendError(
             res,
             400,
             'BULK_LIMIT_EXCEEDED',
-            `Bulk notification me ek saath ${MAX_BULK_NOTIFY} se zyada student nahi bhej sakte`
+            `Cannot send bulk notification to more than ${MAX_BULK_NOTIFY} students at once.`
           );
         }
         const invalidId = uniqueIds.find((sid) => !mongoose.Types.ObjectId.isValid(sid));
         if (invalidId) {
-          return sendError(res, 400, 'INVALID_ID', 'Student ID list me galat ID hai');
+          return sendError(res, 400, 'INVALID_ID', 'Student ID list contains an invalid ID.');
         }
         targetStudents = await StudentModel.find({ _id: { $in: uniqueIds } });
       } else {
@@ -443,7 +443,7 @@ function createCorrectionNotifyController({
 
         const allMatchingCount = await StudentModel.countDocuments(studentFilter);
         if (allMatchingCount === 0) {
-          return sendError(res, 404, 'NOT_FOUND', 'Is class me koi active student nahi mila');
+          return sendError(res, 404, 'NOT_FOUND', 'No active students found in this class.');
         }
 
         targetStudents = await StudentModel.find({
@@ -458,7 +458,7 @@ function createCorrectionNotifyController({
             res,
             409,
             'DUPLICATE_NOTIFICATION',
-            'Notification pehle hi bheja gaya hai'
+            'Notification has already been sent.'
           );
         }
       }
@@ -516,7 +516,7 @@ function createCorrectionNotifyController({
           res,
           409,
           'DUPLICATE_NOTIFICATION',
-          'Notification pehle hi bheja gaya hai'
+          'Notification has already been sent.'
         );
       }
 
@@ -531,7 +531,7 @@ function createCorrectionNotifyController({
         },
       });
     } catch (err) {
-      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Notification bhejne me error aaya');
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to send notification.');
     }
   }
 
@@ -554,7 +554,7 @@ function createCorrectionNotifyController({
       }
       if (rawRefId) {
         if (!mongoose.Types.ObjectId.isValid(rawRefId)) {
-          return sendError(res, 400, 'INVALID_ID', 'Reference ID sahi nahi hai');
+          return sendError(res, 400, 'INVALID_ID', 'Invalid reference ID.');
         }
         filter.refId = rawRefId;
       }
@@ -597,7 +597,7 @@ function createCorrectionNotifyController({
         },
       });
     } catch (err) {
-      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Notification history load karne me error aaya');
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to load notification history.');
     }
   }
 
@@ -623,7 +623,7 @@ function createCorrectionNotifyController({
         data: students,
       });
     } catch (err) {
-      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Students load karne me error aaya');
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to load students.');
     }
   }
 

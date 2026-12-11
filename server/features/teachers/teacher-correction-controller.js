@@ -86,10 +86,10 @@ function createTeacherCorrectionController({
         if (!parsed) {
           return res.status(400).json({
             success: false,
-            message: 'Sahi Date select karo (YYYY-MM-DD)',
+            message: 'Please select a valid date (YYYY-MM-DD).',
             error: {
               code: 'VALIDATION_ERROR',
-              message: 'Sahi Date select karo (YYYY-MM-DD)',
+              message: 'Please select a valid date (YYYY-MM-DD).',
             },
           });
         }
@@ -201,8 +201,8 @@ function createTeacherCorrectionController({
       if (!teacherId) {
         return res.status(400).json({
           success: false,
-          message: 'Teacher ID chahiye',
-          error: { code: 'VALIDATION_ERROR', message: 'Teacher ID chahiye' },
+          message: 'Teacher ID is required.',
+          error: { code: 'VALIDATION_ERROR', message: 'Teacher ID is required.' },
         });
       }
 
@@ -210,8 +210,8 @@ function createTeacherCorrectionController({
       if (!teacher) {
         return res.status(404).json({
           success: false,
-          message: 'Teacher nahi mila',
-          error: { code: 'NOT_FOUND', message: 'Teacher nahi mila' },
+          message: 'Teacher not found.',
+          error: { code: 'NOT_FOUND', message: 'Teacher not found.' },
         });
       }
 
@@ -293,8 +293,8 @@ function createTeacherCorrectionController({
       if (err && err.name === 'CastError') {
         return res.status(400).json({
           success: false,
-          message: 'Teacher ID sahi nahi hai',
-          error: { code: 'VALIDATION_ERROR', message: 'Teacher ID sahi nahi hai' },
+          message: 'Invalid teacher ID.',
+          error: { code: 'VALIDATION_ERROR', message: 'Invalid teacher ID.' },
         });
       }
       return res.status(500).json({
@@ -327,10 +327,10 @@ function createTeacherCorrectionController({
       if (!TEACHER_ATTENDANCE_STATUSES.includes(newStatus)) {
         return res.status(400).json({
           success: false,
-          message: 'Sahi status select karo (Present / Absent / Late / Leave)',
+          message: 'Please select a valid status (Present, Absent, Late, or Leave).',
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'Sahi status select karo (Present / Absent / Late / Leave)',
+            message: 'Please select a valid status (Present, Absent, Late, or Leave).',
           },
         });
       }
@@ -367,10 +367,10 @@ function createTeacherCorrectionController({
       if (!original) {
         return res.status(404).json({
           success: false,
-          message: 'Original teacher attendance record nahi mila',
+          message: 'Original teacher attendance record not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Original teacher attendance record nahi mila',
+            message: 'Original teacher attendance record not found.',
           },
         });
       }
@@ -406,22 +406,22 @@ function createTeacherCorrectionController({
       return res.status(201).json({
         success: true,
         data: saved,
-        message: 'Teacher attendance correction save ho gayi',
+        message: 'Teacher attendance correction saved successfully.',
       });
     } catch (err) {
       if (err && err.name === 'CastError') {
         return res.status(400).json({
           success: false,
-          message: 'ID sahi nahi hai',
-          error: { code: 'VALIDATION_ERROR', message: 'ID sahi nahi hai' },
+          message: 'Invalid ID.',
+          error: { code: 'VALIDATION_ERROR', message: 'Invalid ID.' },
         });
       }
       return res.status(500).json({
         success: false,
-        message: err.message || 'Teacher correction save karne me error aaya',
+        message: err.message || 'Unable to save teacher correction.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Teacher correction save karne me error aaya',
+          message: err.message || 'Unable to save teacher correction.',
         },
       });
     }
@@ -448,8 +448,8 @@ function createTeacherCorrectionController({
       if (err && err.name === 'CastError') {
         return res.status(400).json({
           success: false,
-          message: 'Teacher ID sahi nahi hai',
-          error: { code: 'VALIDATION_ERROR', message: 'Teacher ID sahi nahi hai' },
+          message: 'Invalid teacher ID.',
+          error: { code: 'VALIDATION_ERROR', message: 'Invalid teacher ID.' },
         });
       }
       return res.status(500).json({

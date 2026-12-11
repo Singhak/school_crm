@@ -25,14 +25,14 @@ function validateFeeCollectInput(body = {}, { dueAmount } = {}) {
   if (body.paymentDate !== undefined && body.paymentDate !== null && body.paymentDate !== '') {
     const parsedDate = new Date(body.paymentDate);
     if (Number.isNaN(parsedDate.getTime())) {
-      errors.push('Payment Date sahi nahi hai');
+      errors.push('Invalid payment date.');
     } else {
       paymentDate = parsedDate;
     }
   }
 
   if (!studentId) {
-    errors.push('Student select karna zaroori hai');
+    errors.push('Please select a student.');
   }
 
   if (
@@ -42,18 +42,18 @@ function validateFeeCollectInput(body = {}, { dueAmount } = {}) {
     !Number.isFinite(amountPaid) ||
     amountPaid <= 0
   ) {
-    errors.push('Amount 0 se zyada hona chahiye');
+    errors.push('Amount must be greater than 0.');
   } else if (
     dueAmount !== undefined &&
     dueAmount !== null &&
     Number.isFinite(Number(dueAmount)) &&
     amountPaid > Number(dueAmount)
   ) {
-    errors.push('Due se zyada Fee nahi le sakte');
+    errors.push('Amount paid cannot exceed the due amount.');
   }
 
   if (!paymentMode || !PAYMENT_MODES.includes(paymentMode)) {
-    errors.push('Payment Mode Cash, UPI ya Card hona chahiye');
+    errors.push('Payment mode must be Cash, UPI, or Card.');
   }
 
   return {
@@ -86,7 +86,7 @@ function validateCorrectionInput(body = {}) {
   }
 
   if (!originalReceiptNo) {
-    errors.push('Original Receipt No zaroori hai');
+    errors.push('Original receipt number is required.');
   }
 
   if (
@@ -96,7 +96,7 @@ function validateCorrectionInput(body = {}) {
     !Number.isFinite(correctionAmount) ||
     correctionAmount >= 0
   ) {
-    errors.push('Correction amount negative hona chahiye (e.g. -500)');
+    errors.push('Correction amount must be negative (e.g., -500).');
   }
 
   return {

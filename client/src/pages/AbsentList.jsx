@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import AbsentCard from '../components/AbsentCard';
 import ReportCard from '../components/ReportCard';
+import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
   BellIcon,
@@ -91,7 +92,7 @@ export default function AbsentList() {
       }
     } catch (err) {
       setListError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setAbsentList([]);
     } finally {
@@ -133,7 +134,7 @@ export default function AbsentList() {
       const res = await sendAlert(studentId, { date: selectedDate, channel: 'WhatsApp' });
       const sentAt = (res && res.data && res.data.sentAt) || new Date().toISOString();
 
-      setSuccessMap((prev) => ({ ...prev, [studentId]: 'Alert bhej diya' }));
+      setSuccessMap((prev) => ({ ...prev, [studentId]: MESSAGES.ATTENDANCE_ALERT_SENT }));
       setAbsentList((prev) =>
         prev.map((item) =>
           String(item.studentId || item._id) === String(studentId)
@@ -149,7 +150,7 @@ export default function AbsentList() {
     } catch (err) {
       setErrorMap((prev) => ({
         ...prev,
-        [studentId]: err.message || 'Alert bhejne me error aaya',
+        [studentId]: err.message || MESSAGES.NOTIFICATION_SEND_FAILED,
       }));
     } finally {
       setSendingMap((prev) => ({ ...prev, [studentId]: false }));
@@ -170,7 +171,7 @@ export default function AbsentList() {
         .map((item) => item.studentId || item._id);
 
       if (targetIds.length === 0) {
-        setBulkError('Sabhi absent students ko aaj alert pehle hi bheja ja chuka hai');
+        setBulkError(MESSAGES.ATTENDANCE_ALL_ALERTS_SENT);
         setIsBulkSending(false);
         return;
       }
@@ -186,14 +187,14 @@ export default function AbsentList() {
       const skippedCount = res && res.data ? res.data.skippedCount : 0;
 
       setBulkSuccess(
-        `${sentCount} parents ko WhatsApp alert bhej diya${
+        `${sentCount} parent(s) notified via WhatsApp${
           skippedCount > 0 ? ` (${skippedCount} skipped)` : ''
         }`
       );
 
       await loadAbsentList({ date: selectedDate, className: selectedClass, search: searchTerm });
     } catch (err) {
-      setBulkError(err.message || 'Bulk alert bhejne me error aaya');
+      setBulkError(err.message || MESSAGES.NOTIFICATION_SEND_FAILED);
     } finally {
       setIsBulkSending(false);
     }
@@ -222,7 +223,7 @@ export default function AbsentList() {
         <ReportCard
           title="Pending Alert"
           value={stats.pendingAlert}
-          subtitle="Alert bhejna baaki"
+          subtitle="Alerts pending"
           tone="amber"
           Icon={ClockIcon}
         />
@@ -290,7 +291,7 @@ export default function AbsentList() {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Student naam ya admission no..."
+                placeholder="Search by student name or admission no..."
                 className={INPUT_CLASS}
               />
             </div>
@@ -328,8 +329,8 @@ export default function AbsentList() {
             <BellIcon className="w-[18px] h-[18px]" />
             <span>
               {isBulkSending
-                ? 'Bulk Alert Bhej Rahe Hain...'
-                : `Bulk Alert Bhejo (Max 50)`}
+                ? 'Sending Bulk Alerts...'
+                : 'Send Bulk Alert (Max 50)'}
             </span>
           </button>
         </div>
@@ -362,7 +363,7 @@ export default function AbsentList() {
           <div className="flex items-start gap-3">
             <AlertCircleIcon className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
             <div>
-              <h3 className="text-base font-bold text-red-800">Data load nahi ho paya</h3>
+              <h3 className="text-base font-bold text-red-800">{MESSAGES.LOAD_FAILED}</h3>
               <p className="text-sm text-red-600 mt-0.5">{listError}</p>
             </div>
           </div>
@@ -382,7 +383,7 @@ export default function AbsentList() {
       {/* Loading State */}
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center text-sm text-slate-500">
-          Absent students load ho rahe hain...
+          Loading absent students...
         </div>
       ) : null}
 
@@ -392,9 +393,9 @@ export default function AbsentList() {
           <div className="w-14 h-14 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center">
             <CheckCircleIcon className="w-7 h-7" />
           </div>
-          <h3 className="text-lg font-bold text-slate-900">Koi Absent Student nahi mila</h3>
+          <h3 className="text-lg font-bold text-slate-900">No Absent Students Found</h3>
           <p className="text-sm text-slate-500 max-w-md">
-            Selected date ({selectedDate}) ke liye koi absent student record nahi hai.
+            No absent student records found for {selectedDate}.
           </p>
           <button
             type="button"

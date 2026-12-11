@@ -40,14 +40,14 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
       return res.status(201).json({
         success: true,
         data: enquiry,
-        message: 'Enquiry save ho gayi',
+        message: 'Enquiry saved successfully.',
       });
     } catch (err) {
       return res.status(500).json({
         success: false,
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Enquiry save karne me error aaya',
+          message: err.message || 'Unable to save enquiry.',
         },
       });
     }
@@ -131,7 +131,7 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Enquiry nahi mili',
+            message: 'Enquiry not found.',
           },
         });
       }
@@ -147,7 +147,7 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
           success: false,
           error: {
             code: 'INVALID_ID',
-            message: 'Enquiry ID sahi nahi hai',
+            message: 'Invalid enquiry ID.',
           },
         });
       }
@@ -182,7 +182,7 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Enquiry nahi mili',
+            message: 'Enquiry not found.',
           },
         });
       }
@@ -221,7 +221,7 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
       return res.status(200).json({
         success: true,
         data: updated,
-        message: 'Follow-up update ho gaya',
+        message: 'Follow-up updated successfully.',
       });
     } catch (err) {
       if (err && err.name === 'CastError') {
@@ -229,7 +229,7 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
           success: false,
           error: {
             code: 'INVALID_ID',
-            message: 'Enquiry ID sahi nahi hai',
+            message: 'Invalid enquiry ID.',
           },
         });
       }
@@ -237,7 +237,7 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
         success: false,
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Follow-up update karne me error aaya',
+          message: err.message || 'Unable to update follow-up.',
         },
       });
     }

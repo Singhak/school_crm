@@ -29,7 +29,7 @@ app.use(
 app.use(express.json());
 
 app.get('/api/health', (req, res) => {
-  res.json({ success: true, message: 'School CRM API chal rahi hai', version: '1.0.0' });
+  res.json({ success: true, message: 'School CRM API is running.', version: '1.0.0' });
 });
 
 app.use('/api/enquiries', enquiryRoutes);
@@ -49,7 +49,7 @@ app.use('/api/homework', homeworkRoutes);
 const PORT = process.env.PORT || 5000;
 if (require.main === module) {
   connectDB();
-  app.listen(PORT, () => console.log('Server chal raha hai port ' + PORT + ' par'));
+  app.listen(PORT, () => console.log('Server is running on port ' + PORT));
 }
 
 module.exports = app;

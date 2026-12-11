@@ -17,7 +17,7 @@ function buildResultNotificationMessage({
   const safeParent = String(parentName || '').trim() || 'Parent';
   const safeStudent = String(studentName || '').trim() || 'Student';
   const safeExam = String(examName || '').trim() || 'Exam';
-  return `Namaste, ${safeParent} ji, ${safeStudent} ka ${safeExam} ka Result aa gaya hai. Total: ${totalObtained}/${totalMarks}, %: ${percentage}%, Grade: ${grade}, Result: ${result} - ${schoolName}`;
+  return `Hello ${safeParent}, ${safeStudent}'s result for ${safeExam} has been published. Total: ${totalObtained}/${totalMarks}, Percentage: ${percentage}%, Grade: ${grade}, Result: ${result} - ${schoolName}`;
 }
 
 module.exports = {

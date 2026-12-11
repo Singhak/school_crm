@@ -190,7 +190,7 @@ test('Test 5: Correction out of range (> totalMarks) blocked', async () => {
 
   assert.equal(res.status, 400);
   assert.equal(res.json.success, false);
-  assert.equal(res.json.error.message, 'Marks 0 se Total Marks ke beech me hone chahiye');
+  assert.equal(res.json.error.message, 'Marks must be between 0 and total marks.');
 
   const afterCount = await Marks.countDocuments({ examId: unitExamId, studentId: studentAId });
   assert.equal(afterCount, beforeCount);

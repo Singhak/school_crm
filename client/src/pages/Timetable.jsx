@@ -10,6 +10,7 @@ import {
   UsersIcon,
 } from '../components/Icons';
 import { deleteAssign, getTimetable } from '../services/teacherService';
+import { MESSAGES } from '../constants/messages';
 
 const CLASS_OPTIONS = [
   'Nursery',
@@ -89,7 +90,7 @@ export default function Timetable({ onGoToAssign }) {
       await deleteAssign(id);
       await loadTimetable();
     } catch (err) {
-      setError(err.message || 'Assign delete karne me error aaya');
+      setError(err.message || MESSAGES.DELETE_FAILED);
     } finally {
       setDeletingId('');
     }
@@ -142,7 +143,7 @@ export default function Timetable({ onGoToAssign }) {
                   onChange={(e) => setClassName(e.target.value)}
                   className={INPUT_WITH_ICON_CLASS}
                 >
-                  <option value="">Sabhi Classes</option>
+                  <option value="">All Classes</option>
                   {CLASS_OPTIONS.map((cls) => (
                     <option key={cls} value={cls}>
                       {cls}
@@ -164,7 +165,7 @@ export default function Timetable({ onGoToAssign }) {
                   onChange={(e) => setDay(e.target.value)}
                   className={INPUT_WITH_ICON_CLASS}
                 >
-                  <option value="">Sabhi Days</option>
+                  <option value="">All Days</option>
                   {DAY_OPTIONS.map((d) => (
                     <option key={d} value={d}>
                       {d}
@@ -198,7 +199,7 @@ export default function Timetable({ onGoToAssign }) {
       {/* Timetable Table */}
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center text-sm text-slate-500">
-          Timetable load ho raha hai...
+          Loading timetable...
         </div>
       ) : error ? (
         <div className="bg-red-50 rounded-2xl border border-red-200 p-6 text-center space-y-3">
@@ -206,7 +207,7 @@ export default function Timetable({ onGoToAssign }) {
             <AlertCircleIcon className="w-6 h-6" />
           </div>
           <p className="text-base font-semibold text-red-700">{error}</p>
-          <p className="text-sm text-red-600">Server chal raha hai? Check karo</p>
+          <p className="text-sm text-red-600">{MESSAGES.SERVER_UNREACHABLE}</p>
           <button
             type="button"
             onClick={loadTimetable}
@@ -221,9 +222,9 @@ export default function Timetable({ onGoToAssign }) {
           <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
             <CalendarIcon className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-slate-900">Koi Timetable nahi mila</h3>
+          <h3 className="text-base font-bold text-slate-900">No Timetable Found</h3>
           <p className="text-sm text-slate-500">
-            Selected Class ya Day ke liye abhi koi Teacher assign nahi hai
+            No teacher is assigned for the selected class or day yet.
           </p>
           {onGoToAssign ? (
             <button
@@ -232,7 +233,7 @@ export default function Timetable({ onGoToAssign }) {
               className="h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
               <LayersIcon className="w-[18px] h-[18px]" />
-              <span>Teacher Assign Karo</span>
+              <span>Assign Teacher</span>
             </button>
           ) : null}
         </div>

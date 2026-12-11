@@ -40,19 +40,19 @@ function validateAssignCreate(body = {}) {
   const endTime = cleanString(String(body.endTime || ''));
 
   if (!teacherId) {
-    errors.push('Teacher select karna zaroori hai');
+    errors.push('Please select a teacher.');
   }
   if (!className) {
-    errors.push('Class select karna zaroori hai');
+    errors.push('Please select a class.');
   }
   if (!subject) {
-    errors.push('Subject select karna zaroori hai');
+    errors.push('Please select a subject.');
   }
   if (!day || !DAYS.includes(day)) {
-    errors.push('Day Monday se Saturday ke beech hona chahiye');
+    errors.push('Day must be between Monday and Saturday.');
   }
   if (!Number.isInteger(periodNum) || periodNum < 1 || periodNum > 8) {
-    errors.push('Period 1 se 8 ke beech hona chahiye');
+    errors.push('Period must be between 1 and 8.');
   }
 
   return {
@@ -78,7 +78,7 @@ function validateAssignQuery(query = {}) {
   const day = rawDay ? normalizeDay(rawDay) : '';
 
   if (rawDay && day === null) {
-    errors.push('Day Monday se Saturday ke beech hona chahiye');
+    errors.push('Day must be between Monday and Saturday.');
   }
 
   return {

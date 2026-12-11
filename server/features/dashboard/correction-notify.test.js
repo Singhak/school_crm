@@ -217,7 +217,7 @@ test('Test 4, 5 & 6: Single Notification, Duplicate Blocked, Bulk Max 50', async
   assert.equal(notifyNoticeRes.json.data.type, 'Notice');
   assert.equal(notifyNoticeRes.json.data.channel, 'WhatsApp');
   assert.equal(notifyNoticeRes.json.data.status, 'Sent');
-  assert.match(notifyNoticeRes.json.data.message, /Namaste, Ramesh Sharma ji/);
+  assert.match(notifyNoticeRes.json.data.message, /Hello Ramesh Sharma/);
   assert.match(notifyNoticeRes.json.data.message, /School Notice:/);
   createdNotificationIds.push(notifyNoticeRes.json.data._id);
 
@@ -227,7 +227,7 @@ test('Test 4, 5 & 6: Single Notification, Duplicate Blocked, Bulk Max 50', async
   });
   assert.equal(dupNoticeRes.status, 409);
   assert.equal(dupNoticeRes.json.success, false);
-  assert.equal(dupNoticeRes.json.message, 'Notification pehle hi bheja gaya hai');
+  assert.equal(dupNoticeRes.json.message, 'Notification has already been sent.');
 
   const countNoticeNotif = await Notification.countDocuments({
     type: 'Notice',
@@ -242,7 +242,7 @@ test('Test 4, 5 & 6: Single Notification, Duplicate Blocked, Bulk Max 50', async
   });
   assert.equal(notifyHwRes.status, 201);
   assert.equal(notifyHwRes.json.data.type, 'Homework');
-  assert.match(notifyHwRes.json.data.message, /ko Homework mila hai:/);
+  assert.match(notifyHwRes.json.data.message, /has been assigned homework:/);
   assert.match(notifyHwRes.json.data.message, /Maths - /);
   createdNotificationIds.push(notifyHwRes.json.data._id);
 

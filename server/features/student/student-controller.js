@@ -73,7 +73,7 @@ function createStudentController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Student nahi mila',
+            message: 'Student not found.',
           },
         });
       }
@@ -102,7 +102,7 @@ function createStudentController({
           success: false,
           error: {
             code: 'INVALID_ID',
-            message: 'Student ID sahi nahi hai',
+            message: 'Invalid student ID.',
           },
         });
       }
@@ -142,7 +142,7 @@ function createStudentController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Student nahi mila',
+            message: 'Student not found.',
           },
         });
       }
@@ -150,7 +150,7 @@ function createStudentController({
       return res.status(200).json({
         success: true,
         data: updated,
-        message: 'Student update ho gaya',
+        message: 'Student updated successfully.',
       });
     } catch (err) {
       if (err && err.name === 'CastError') {
@@ -158,7 +158,7 @@ function createStudentController({
           success: false,
           error: {
             code: 'INVALID_ID',
-            message: 'Student ID sahi nahi hai',
+            message: 'Invalid student ID.',
           },
         });
       }
@@ -166,7 +166,7 @@ function createStudentController({
         success: false,
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Student update karne me error aaya',
+          message: err.message || 'Unable to update student.',
         },
       });
     }

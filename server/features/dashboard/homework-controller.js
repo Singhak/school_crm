@@ -30,25 +30,25 @@ function getStartOfTodayUTC() {
 }
 
 function parseAndValidateFutureDueDate(val) {
-  if (!val) return { error: 'Due Date aaj se aage honi chahiye' };
+  if (!val) return { error: 'Due date must be in the future.' };
   const str = String(val).trim();
-  if (!str) return { error: 'Due Date aaj se aage honi chahiye' };
+  if (!str) return { error: 'Due date must be in the future.' };
 
   const parsed = new Date(str);
   if (Number.isNaN(parsed.getTime())) {
-    return { error: 'Due Date aaj se aage honi chahiye' };
+    return { error: 'Due date must be in the future.' };
   }
 
   if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
     const todayYMD = getTodayYMD();
     if (str <= todayYMD) {
-      return { error: 'Due Date aaj se aage honi chahiye' };
+      return { error: 'Due date must be in the future.' };
     }
     return { date: new Date(`${str}T00:00:00.000Z`) };
   }
 
   if (parsed.getTime() <= Date.now()) {
-    return { error: 'Due Date aaj se aage honi chahiye' };
+    return { error: 'Due date must be in the future.' };
   }
 
   return { date: parsed };
@@ -79,14 +79,14 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
       const description = typeof body.description === 'string' ? body.description.trim() : '';
 
       if (!title || !description) {
-        return sendError(res, 400, 'VALIDATION_ERROR', 'Title / Description required hai');
+        return sendError(res, 400, 'VALIDATION_ERROR', 'Title and description are required.');
       }
 
       const className = typeof body.className === 'string' ? body.className.trim() : '';
       const subject = typeof body.subject === 'string' ? body.subject.trim() : '';
 
       if (!className || !subject) {
-        return sendError(res, 400, 'VALIDATION_ERROR', 'Class aur Subject required hai');
+        return sendError(res, 400, 'VALIDATION_ERROR', 'Class and subject are required.');
       }
 
       const dueResult = parseAndValidateFutureDueDate(body.dueDate);
@@ -110,7 +110,7 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
             : 'Active';
 
       if (!status) {
-        return sendError(res, 400, 'VALIDATION_ERROR', 'Status Active ya Inactive hona chahiye');
+        return sendError(res, 400, 'VALIDATION_ERROR', 'Status must be Active or Inactive.');
       }
 
       const created = await HomeworkModel.create({
@@ -126,11 +126,11 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
 
       return res.status(201).json({
         success: true,
-        message: 'Homework assign ho gaya',
+        message: 'Homework assigned successfully.',
         data: serializeHomework(created),
       });
     } catch (err) {
-      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Homework save karne me error aaya');
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to save homework.');
     }
   }
 
@@ -167,7 +167,7 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
           filter.status = 'Active';
           filter.dueDate = { $gte: startOfToday };
         } else {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Status sahi nahi hai');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Invalid status.');
         }
       }
 
@@ -219,7 +219,7 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
         stats,
       });
     } catch (err) {
-      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Homework load karne me error aaya');
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to load homework.');
     }
   }
 
@@ -227,12 +227,12 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
     try {
       const { id } = req.params;
       if (!mongoose.Types.ObjectId.isValid(id)) {
-        return sendError(res, 400, 'INVALID_ID', 'Homework ID sahi nahi hai');
+        return sendError(res, 400, 'INVALID_ID', 'Invalid homework ID.');
       }
 
       const homework = await HomeworkModel.findById(id);
       if (!homework) {
-        return sendError(res, 404, 'NOT_FOUND', 'Homework nahi mila');
+        return sendError(res, 404, 'NOT_FOUND', 'Homework not found.');
       }
 
       return res.status(200).json({
@@ -240,7 +240,7 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
         data: serializeHomework(homework),
       });
     } catch (err) {
-      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Homework load karne me error aaya');
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to load homework.');
     }
   }
 
@@ -248,12 +248,12 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
     try {
       const { id } = req.params;
       if (!mongoose.Types.ObjectId.isValid(id)) {
-        return sendError(res, 400, 'INVALID_ID', 'Homework ID sahi nahi hai');
+        return sendError(res, 400, 'INVALID_ID', 'Invalid homework ID.');
       }
 
       const existing = await HomeworkModel.findById(id);
       if (!existing) {
-        return sendError(res, 404, 'NOT_FOUND', 'Homework nahi mila');
+        return sendError(res, 404, 'NOT_FOUND', 'Homework not found.');
       }
 
       const body = req.body || {};
@@ -262,7 +262,7 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
       if (Object.prototype.hasOwnProperty.call(body, 'title')) {
         const title = typeof body.title === 'string' ? body.title.trim() : '';
         if (!title) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Title / Description required hai');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Title and description are required.');
         }
         updates.title = title;
       }
@@ -270,7 +270,7 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
       if (Object.prototype.hasOwnProperty.call(body, 'description')) {
         const description = typeof body.description === 'string' ? body.description.trim() : '';
         if (!description) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Title / Description required hai');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Title and description are required.');
         }
         updates.description = description;
       }
@@ -278,7 +278,7 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
       if (Object.prototype.hasOwnProperty.call(body, 'className')) {
         const className = typeof body.className === 'string' ? body.className.trim() : '';
         if (!className) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Class aur Subject required hai');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Class and subject are required.');
         }
         updates.className = className;
       }
@@ -286,7 +286,7 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
       if (Object.prototype.hasOwnProperty.call(body, 'subject')) {
         const subject = typeof body.subject === 'string' ? body.subject.trim() : '';
         if (!subject) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Class aur Subject required hai');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Class and subject are required.');
         }
         updates.subject = subject;
       }
@@ -312,7 +312,7 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
       if (Object.prototype.hasOwnProperty.call(body, 'status')) {
         const status = typeof body.status === 'string' ? body.status.trim() : '';
         if (!HOMEWORK_STATUSES.includes(status)) {
-          return sendError(res, 400, 'VALIDATION_ERROR', 'Status Active ya Inactive hona chahiye');
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Status must be Active or Inactive.');
         }
         updates.status = status;
       }
@@ -324,11 +324,11 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
 
       return res.status(200).json({
         success: true,
-        message: 'Homework update ho gaya',
+        message: 'Homework updated successfully.',
         data: serializeHomework(updated),
       });
     } catch (err) {
-      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Homework update karne me error aaya');
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to update homework.');
     }
   }
 
@@ -337,7 +337,7 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
       res,
       405,
       'DELETE_NOT_ALLOWED',
-      'Homework delete nahi kar sakte, sirf Inactive kar sakte hain'
+      'Deletion is not allowed. You can only mark homework as Inactive.'
     );
   }
 

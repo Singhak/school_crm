@@ -9,21 +9,21 @@ const notificationSchema = new mongoose.Schema(
     type: {
       type: String,
       enum: NOTIFICATION_TYPES,
-      required: [true, 'Notification type required hai'],
+      required: [true, 'Notification type is required.'],
       trim: true,
     },
     refId: {
       type: mongoose.Schema.Types.ObjectId,
-      required: [true, 'Reference ID required hai'],
+      required: [true, 'Reference ID is required.'],
     },
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Student',
-      required: [true, 'Student ID required hai'],
+      required: [true, 'Student ID is required.'],
     },
     message: {
       type: String,
-      required: [true, 'Notification message required hai'],
+      required: [true, 'Notification message is required.'],
       trim: true,
     },
     channel: {

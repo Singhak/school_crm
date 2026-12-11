@@ -14,7 +14,7 @@ function buildAbsentAlertMessage(student, className, dateObj) {
   const cls = className || student.class_name || '';
   const dateStr = formatDateYMD(dateObj);
   const schoolName = process.env.SCHOOL_NAME || 'School CRM Academy';
-  return `Namaste, ${parentOrStudent} ji, ${student.student_name} (Class ${cls}) aaj ${dateStr} ko School nahi aaya hai. Kripya batayein, kya wajah hai? - ${schoolName}`;
+  return `Hello ${parentOrStudent}, ${student.student_name} (Class ${cls}) was absent from school on ${dateStr}. Please let us know the reason. - ${schoolName}`;
 }
 
 function getTodaySentRange(now = new Date()) {
@@ -198,10 +198,10 @@ function createAttendanceReminderController({
       if (!student) {
         return res.status(404).json({
           success: false,
-          message: 'Student nahi mila',
+          message: 'Student not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Student nahi mila',
+            message: 'Student not found.',
           },
         });
       }
@@ -214,10 +214,10 @@ function createAttendanceReminderController({
       if (!attendance) {
         return res.status(400).json({
           success: false,
-          message: 'Student ki attendance mark nahi hui hai',
+          message: 'Attendance has not been marked for this student.',
           error: {
             code: 'ATTENDANCE_NOT_FOUND',
-            message: 'Student ki attendance mark nahi hui hai',
+            message: 'Attendance has not been marked for this student.',
           },
         });
       }
@@ -225,10 +225,10 @@ function createAttendanceReminderController({
       if (attendance.status !== 'Absent') {
         return res.status(400).json({
           success: false,
-          message: 'Present student ko alert nahi bhej sakte',
+          message: 'Cannot send an absent alert to a present student.',
           error: {
             code: 'STUDENT_NOT_ABSENT',
-            message: 'Present student ko alert nahi bhej sakte',
+            message: 'Cannot send an absent alert to a present student.',
           },
         });
       }
@@ -242,10 +242,10 @@ function createAttendanceReminderController({
       if (existingAlert) {
         return res.status(400).json({
           success: false,
-          message: 'Aaj Alert pehle hi bheja gaya hai',
+          message: 'Alert has already been sent today.',
           error: {
             code: 'DUPLICATE_ALERT_TODAY',
-            message: 'Aaj Alert pehle hi bheja gaya hai',
+            message: 'Alert has already been sent today.',
           },
         });
       }
@@ -269,10 +269,10 @@ function createAttendanceReminderController({
         });
         return res.status(400).json({
           success: false,
-          message: 'Parent ka Mobile 10 digit ka hona chahiye',
+          message: 'Parent mobile number must be 10 digits.',
           error: {
             code: 'INVALID_MOBILE',
-            message: 'Parent ka Mobile 10 digit ka hona chahiye',
+            message: 'Parent mobile number must be 10 digits.',
           },
         });
       }
@@ -296,26 +296,26 @@ function createAttendanceReminderController({
 
       return res.status(201).json({
         success: true,
-        message: 'Alert bhej diya',
+        message: 'Alert sent successfully.',
         data: reminder,
       });
     } catch (err) {
       if (err && err.name === 'CastError') {
         return res.status(404).json({
           success: false,
-          message: 'Student nahi mila',
+          message: 'Student not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Student nahi mila',
+            message: 'Student not found.',
           },
         });
       }
       return res.status(500).json({
         success: false,
-        message: err.message || 'Alert bhejne me error aaya',
+        message: err.message || 'Unable to send alert.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Alert bhejne me error aaya',
+          message: err.message || 'Unable to send alert.',
         },
       });
     }
@@ -350,7 +350,7 @@ function createAttendanceReminderController({
       if (!Array.isArray(absentAttendances) || absentAttendances.length === 0) {
         return res.status(200).json({
           success: true,
-          message: '0 students ko alert bhej diya',
+          message: 'Alert sent to 0 students.',
           data: {
             sentCount: 0,
             skippedCount: 0,
@@ -391,7 +391,7 @@ function createAttendanceReminderController({
           skipped.push({
             studentId: student._id,
             student_name: student.student_name,
-            reason: 'Aaj Alert pehle hi bheja gaya hai',
+            reason: 'Alert has already been sent today.',
           });
           continue;
         }
@@ -430,7 +430,7 @@ function createAttendanceReminderController({
           skipped.push({
             studentId: student._id,
             student_name: student.student_name,
-            reason: 'Parent ka Mobile 10 digit ka hona chahiye',
+            reason: 'Parent mobile number must be 10 digits.',
           });
           continue;
         }
@@ -455,7 +455,7 @@ function createAttendanceReminderController({
 
       return res.status(200).json({
         success: true,
-        message: `${reminders.length} students ko alert bhej diya`,
+        message: `Alert sent to ${reminders.length} student(s).`,
         data: {
           sentCount: reminders.length,
           skippedCount: skipped.length,
@@ -466,10 +466,10 @@ function createAttendanceReminderController({
     } catch (err) {
       return res.status(500).json({
         success: false,
-        message: err.message || 'Bulk alert bhejne me error aaya',
+        message: err.message || 'Unable to send bulk alerts.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Bulk alert bhejne me error aaya',
+          message: err.message || 'Unable to send bulk alerts.',
         },
       });
     }
@@ -495,10 +495,10 @@ function createAttendanceReminderController({
       if (err && err.name === 'CastError') {
         return res.status(400).json({
           success: false,
-          message: 'Student ID sahi nahi hai',
+          message: 'Invalid student ID.',
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'Student ID sahi nahi hai',
+            message: 'Invalid student ID.',
           },
         });
       }

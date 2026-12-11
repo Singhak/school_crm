@@ -7,16 +7,16 @@ const homeworkSubmissionSchema = new mongoose.Schema(
     homeworkId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Homework',
-      required: [true, 'Homework ID required hai'],
+      required: [true, 'Homework ID is required.'],
     },
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Student',
-      required: [true, 'Student ID required hai'],
+      required: [true, 'Student ID is required.'],
     },
     submitText: {
       type: String,
-      required: [true, 'Submit Text required hai'],
+      required: [true, 'Submission text is required.'],
       trim: true,
     },
     submitLink: {

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import LedgerRow from './LedgerRow';
+import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
   BellIcon,
@@ -122,12 +123,12 @@ export function CorrectionModal({
     setSubmitError('');
 
     if (!selectedId) {
-      setSubmitError(`Original ${itemType} select karo`);
+      setSubmitError(MESSAGES.CORRECTION_SELECT_ORIGINAL);
       return;
     }
 
     if (!reason.trim()) {
-      setReasonError('Reason required for correction');
+      setReasonError(MESSAGES.CORRECTION_REASON_REQUIRED);
       return;
     }
 
@@ -160,7 +161,7 @@ export function CorrectionModal({
       }
       onClose();
     } catch (err) {
-      const msg = err.message || 'Correction save karne me error aaya';
+      const msg = err.message || MESSAGES.CORRECTION_SAVE_ERROR;
       if (msg.toLowerCase().includes('reason')) {
         setReasonError(msg);
       } else {
@@ -189,7 +190,7 @@ export function CorrectionModal({
                 Correction Form
               </h2>
               <p className="text-xs text-slate-500">
-                Original delete nahi hoga — naya Correction entry save hoga
+                {MESSAGES.CORRECTION_NOTICE_INFO}
               </p>
             </div>
           </div>
@@ -246,7 +247,7 @@ export function CorrectionModal({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Updated title likho"
+              placeholder={MESSAGES.UPDATED_TITLE_PLACEHOLDER}
               className={INPUT_CLASS}
               data-testid="correction-title-input"
             />
@@ -262,8 +263,8 @@ export function CorrectionModal({
               onChange={(e) => setContent(e.target.value)}
               placeholder={
                 itemType === 'Homework'
-                  ? 'Updated homework description likho'
-                  : 'Updated notice message likho'
+                  ? MESSAGES.UPDATED_HOMEWORK_PLACEHOLDER
+                  : MESSAGES.UPDATED_NOTICE_PLACEHOLDER
               }
               className="w-full rounded-[10px] border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
               data-testid="correction-content-input"
@@ -282,7 +283,7 @@ export function CorrectionModal({
                   setReason(e.target.value);
                   if (reasonError) setReasonError('');
                 }}
-                placeholder="Galat time likha tha..."
+                placeholder={MESSAGES.INCORRECT_TIME_PLACEHOLDER}
                 className={INPUT_CLASS}
                 data-testid="correction-reason-input"
               />
@@ -363,7 +364,7 @@ export function NotifyModal({ isOpen, onClose, itemType = 'Notice', item = null,
         }
       })
       .catch((err) => {
-        setError(err.message || 'Students load nahi ho paaye');
+        setError(err.message || MESSAGES.STUDENTS_LOAD_FAILED);
       })
       .finally(() => {
         setLoadingStudents(false);
@@ -374,7 +375,7 @@ export function NotifyModal({ isOpen, onClose, itemType = 'Notice', item = null,
 
   async function handleSingleNotify() {
     if (!selectedStudentId) {
-      setError('Pehle Student select karo');
+      setError(MESSAGES.SELECT_STUDENT_FIRST);
       return;
     }
     setError('');
@@ -383,10 +384,10 @@ export function NotifyModal({ isOpen, onClose, itemType = 'Notice', item = null,
     try {
       const fn = itemType === 'Homework' ? notifyHomework : notifyNotice;
       const res = await fn(item._id, { studentId: selectedStudentId });
-      setSuccessMsg(res.message || 'Notify kar diya');
+      setSuccessMsg(res.message || 'Notification sent.');
       if (onSuccess) onSuccess(item._id);
     } catch (err) {
-      setError(err.message || 'Notification bhejne me error aaya');
+      setError(err.message || MESSAGES.NOTIFICATION_SEND_FAILED);
     } finally {
       setSendingSingle(false);
     }
@@ -399,10 +400,10 @@ export function NotifyModal({ isOpen, onClose, itemType = 'Notice', item = null,
     try {
       const fn = itemType === 'Homework' ? notifyHomework : notifyNotice;
       const res = await fn(item._id, { bulk: true });
-      setSuccessMsg(res.message || 'Bulk Notify kar diya');
+      setSuccessMsg(res.message || 'Bulk notifications sent.');
       if (onSuccess) onSuccess(item._id);
     } catch (err) {
-      setError(err.message || 'Bulk notification bhejne me error aaya');
+      setError(err.message || MESSAGES.NOTIFICATION_SEND_FAILED);
     } finally {
       setSendingBulk(false);
     }
@@ -442,7 +443,7 @@ export function NotifyModal({ isOpen, onClose, itemType = 'Notice', item = null,
 
         <div className="mt-4 space-y-4">
           <div>
-            <label className={LABEL_CLASS}>Single Student Select Karo</label>
+            <label className={LABEL_CLASS}>Select Single Student</label>
             <select
               value={selectedStudentId}
               onChange={(e) => setSelectedStudentId(e.target.value)}
@@ -451,9 +452,9 @@ export function NotifyModal({ isOpen, onClose, itemType = 'Notice', item = null,
               data-testid="notify-student-select"
             >
               {loadingStudents ? (
-                <option value="">Students load ho rahe hain...</option>
+                <option value="">Loading students...</option>
               ) : students.length === 0 ? (
-                <option value="">Koi active student nahi mila</option>
+                <option value="">No active students found.</option>
               ) : (
                 students.map((st) => (
                   <option key={st._id} value={st._id}>
@@ -526,7 +527,7 @@ export function CorrectionLedgerModal({ isOpen, onClose, itemType = 'Notice', it
         setEntries(Array.isArray(res?.data) ? res.data : []);
       })
       .catch((err) => {
-        setError(err.message || 'History load nahi ho paayi');
+        setError(err.message || MESSAGES.LOAD_FAILED);
       })
       .finally(() => {
         setLoading(false);
@@ -548,7 +549,7 @@ export function CorrectionLedgerModal({ isOpen, onClose, itemType = 'Notice', it
               {itemType} Correction Ledger
             </h2>
             <p className="text-xs text-slate-500">
-              Original + sabhi Corrections audit trail
+              Original and all correction audit trail entries
             </p>
           </div>
           <button
@@ -563,11 +564,11 @@ export function CorrectionLedgerModal({ isOpen, onClose, itemType = 'Notice', it
 
         <div className="mt-4">
           {loading ? (
-            <p className="text-sm text-slate-500 py-6 text-center">Ledger load ho raha hai...</p>
+            <p className="text-sm text-slate-500 py-6 text-center">Loading ledger...</p>
           ) : error ? (
             <p className="text-sm text-red-600 py-6 text-center">{error}</p>
           ) : entries.length === 0 ? (
-            <p className="text-sm text-slate-500 py-6 text-center">Koi history nahi mili</p>
+            <p className="text-sm text-slate-500 py-6 text-center">{MESSAGES.NO_DATA}</p>
           ) : (
             <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <table className="w-full text-left border-collapse">

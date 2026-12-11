@@ -12,6 +12,7 @@ import {
   SearchIcon,
 } from '../components/Icons';
 import { createExam, getExams, updateExam } from '../services/examService';
+import { MESSAGES } from '../constants/messages';
 
 const CLASS_OPTIONS = [
   'Nursery',
@@ -139,7 +140,7 @@ export default function ExamList() {
 
   function handleEditExam(exam) {
     if (exam.status === 'Published') {
-      setFormError('Published Exam Edit nahi kar sakte');
+      setFormError('Cannot edit a published exam.');
       setSuccessMsg('');
       return;
     }
@@ -170,13 +171,13 @@ export default function ExamList() {
 
     const nextErrors = {};
     if (!name.trim()) {
-      nextErrors.name = 'Exam Naam chahiye';
+      nextErrors.name = 'Exam name is required.';
     }
     if (!className.trim()) {
-      nextErrors.className = 'Class select karein';
+      nextErrors.className = MESSAGES.ATTENDANCE_CLASS_REQUIRED;
     }
     if (!academicYear.trim()) {
-      nextErrors.academicYear = 'Academic Year select karein';
+      nextErrors.academicYear = 'Please select an academic year.';
     }
 
     const subjectErrors = {};
@@ -188,7 +189,7 @@ export default function ExamList() {
       const numericMarks = Number(rawMarks);
 
       if (!trimmedSubject) {
-        errForIndex.subject = 'Subject Naam chahiye';
+        errForIndex.subject = 'Subject name is required.';
       }
       if (
         rawMarks === '' ||
@@ -197,7 +198,7 @@ export default function ExamList() {
         !Number.isFinite(numericMarks) ||
         numericMarks <= 0
       ) {
-        errForIndex.totalMarks = 'Total Marks 0 se zyada hona chahiye';
+        errForIndex.totalMarks = 'Total marks must be greater than 0.';
       }
 
       if (Object.keys(errForIndex).length > 0) {
@@ -236,15 +237,15 @@ export default function ExamList() {
     try {
       if (editingId) {
         await updateExam(editingId, payload);
-        setSuccessMsg('Exam update ho gaya');
+        setSuccessMsg('Exam updated successfully.');
       } else {
         await createExam(payload);
-        setSuccessMsg('Exam save ho gaya');
+        setSuccessMsg('Exam saved successfully.');
       }
       resetForm();
       await loadExams();
     } catch (err) {
-      setFormError(err.message || 'Exam save karne me error aaya');
+      setFormError(err.message || MESSAGES.SAVE_FAILED);
     } finally {
       setIsSaving(false);
     }
@@ -308,10 +309,10 @@ export default function ExamList() {
         <div className="flex items-center justify-between gap-3 mb-5">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              {editingId ? 'Exam Edit Karein' : 'Naya Exam Banayein'}
+              {editingId ? 'Edit Exam' : 'Create New Exam'}
             </h2>
             <p className="text-sm text-slate-500">
-              Har Class ke Exam ke Subjects aur Total Marks yahan set karein
+              Configure subjects and total marks for each class exam here.
             </p>
           </div>
           {editingId ? (
@@ -349,7 +350,7 @@ export default function ExamList() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label htmlFor="exam-name" className={LABEL_CLASS}>
-                Exam Naam <span className="text-red-600">*</span>
+                Exam Name <span className="text-red-600">*</span>
               </label>
               <div className="relative">
                 <ClipboardListIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -359,7 +360,7 @@ export default function ExamList() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Jaise Unit Test, Half Yearly"
+                  placeholder="e.g., Unit Test, Half Yearly"
                   className={`${INPUT_CLASS} pl-10`}
                 />
               </div>
@@ -378,7 +379,7 @@ export default function ExamList() {
                 onChange={(e) => setClassName(e.target.value)}
                 className={INPUT_CLASS}
               >
-                <option value="">Class select karein</option>
+                <option value="">Select Class</option>
                 {CLASS_OPTIONS.map((cls) => (
                   <option key={cls} value={cls}>
                     {cls}
@@ -472,14 +473,14 @@ export default function ExamList() {
                   >
                     <div className="md:col-span-6">
                       <label htmlFor={`subject-name-${idx}`} className={LABEL_CLASS}>
-                        Subject Naam <span className="text-red-600">*</span>
+                        Subject Name <span className="text-red-600">*</span>
                       </label>
                       <input
                         id={`subject-name-${idx}`}
                         type="text"
                         value={item.subject}
                         onChange={(e) => handleSubjectChange(idx, 'subject', e.target.value)}
-                        placeholder="Jaise Maths, Hindi"
+                        placeholder="e.g., Maths, Hindi"
                         className={INPUT_CLASS}
                       />
                       {subErr && subErr.subject ? (
@@ -537,7 +538,7 @@ export default function ExamList() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <div>
             <label htmlFor="filter-search" className={LABEL_CLASS}>
-              Search Exam Naam
+              Search Exam Name
             </label>
             <div className="relative">
               <SearchIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -546,7 +547,7 @@ export default function ExamList() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Exam naam search karein"
+                placeholder="Search by exam name..."
                 className={`${INPUT_CLASS} pl-10`}
               />
             </div>
@@ -562,7 +563,7 @@ export default function ExamList() {
               onChange={(e) => setFilterClass(e.target.value)}
               className={INPUT_CLASS}
             >
-              <option value="">Sabhi Class</option>
+              <option value="">All Classes</option>
               {CLASS_OPTIONS.map((cls) => (
                 <option key={cls} value={cls}>
                   {cls}
@@ -581,7 +582,7 @@ export default function ExamList() {
               onChange={(e) => setFilterYear(e.target.value)}
               className={INPUT_CLASS}
             >
-              <option value="">Sabhi Years</option>
+              <option value="">All Years</option>
               {YEAR_OPTIONS.map((yr) => (
                 <option key={yr} value={yr}>
                   {yr}
@@ -613,7 +614,7 @@ export default function ExamList() {
             <AlertCircleIcon className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
             <div>
               <h3 className="text-base font-bold text-red-800">{listError}</h3>
-              <p className="text-sm text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-sm text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
             </div>
           </div>
           <button
@@ -627,16 +628,16 @@ export default function ExamList() {
         </div>
       ) : loadingList ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center text-sm text-slate-500">
-          Exams load ho rahe hain...
+          Loading exams...
         </div>
       ) : exams.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center flex flex-col items-center gap-3">
           <div className="w-14 h-14 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center">
             <ClipboardListIcon className="w-7 h-7" />
           </div>
-          <h3 className="text-lg font-semibold text-slate-900">Koi Exam nahi hai</h3>
+          <h3 className="text-lg font-semibold text-slate-900">No Exams Found</h3>
           <p className="text-sm text-slate-500">
-            Shuru karne ke liye upar form me naya Exam add karein
+            Add a new exam using the form above to get started.
           </p>
           <button
             type="button"

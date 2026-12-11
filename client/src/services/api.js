@@ -1,9 +1,11 @@
+import { MESSAGES } from '../constants/messages';
+
 const API_ORIGIN =
   (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
 
 export const SESSION_EXPIRED_KEY = 'session_expired_toast';
-export const SESSION_EXPIRED_MSG = 'Session khatam ho gaya, dobara login karein';
-export const SERVER_ERROR_MSG = 'Server se connect nahi ho raha';
+export const SESSION_EXPIRED_MSG = MESSAGES.AUTH_SESSION_EXPIRED;
+export const SERVER_ERROR_MSG = MESSAGES.SERVER_UNREACHABLE;
 
 export function getAuthHeaders() {
   const token =

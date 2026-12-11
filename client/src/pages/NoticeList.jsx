@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import NoticeCard from '../components/NoticeCard';
 import StatsCard from '../components/StatsCard';
+import { MESSAGES } from '../constants/messages';
 import {
   CorrectionLedgerModal,
   CorrectionModal,
@@ -135,7 +136,7 @@ export default function NoticeList() {
         });
       }
     } catch (err) {
-      setFetchError(err.message || 'Notices load nahi ho paaye');
+      setFetchError(err.message || MESSAGES.LOAD_FAILED);
     } finally {
       setLoading(false);
     }
@@ -162,15 +163,15 @@ export default function NoticeList() {
     const nextErrors = {};
 
     if (!trimmedTitle) {
-      nextErrors.title = 'Title / Message required hai';
+      nextErrors.title = MESSAGES.NOTICE_TITLE_MESSAGE_REQUIRED;
     }
     if (!trimmedMessage) {
-      nextErrors.message = 'Title / Message required hai';
+      nextErrors.message = MESSAGES.NOTICE_TITLE_MESSAGE_REQUIRED;
     }
 
     if (Object.keys(nextErrors).length > 0) {
       setFormErrors(nextErrors);
-      setSaveError('Title / Message required hai');
+      setSaveError(MESSAGES.NOTICE_TITLE_MESSAGE_REQUIRED);
       return;
     }
 
@@ -191,10 +192,10 @@ export default function NoticeList() {
       setPublishDate(todayDateInput());
       setPriority('Normal');
       setCreatedBy('Admin');
-      setSaveSuccess((res && res.message) || 'Notice save ho gaya');
+      setSaveSuccess((res && res.message) || 'Notice saved successfully.');
       await loadNotices();
     } catch (err) {
-      setSaveError(err.message || 'Notice save nahi ho paaya');
+      setSaveError(err.message || MESSAGES.SAVE_FAILED);
     } finally {
       setSaving(false);
     }
@@ -228,7 +229,7 @@ export default function NoticeList() {
       }
       await loadNotices();
     } catch (err) {
-      setFetchError(err.message || 'Notice status update nahi ho paaya');
+      setFetchError(err.message || MESSAGES.UPDATE_FAILED);
     } finally {
       setUpdatingId('');
     }
@@ -281,9 +282,9 @@ export default function NoticeList() {
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-6">
         <div className="flex items-center justify-between gap-3 mb-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">Naya Notice Banao</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Create New Notice</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              All ya kisi specific class ke liye notice publish karo
+              Publish a notice for all or a specific class.
             </p>
           </div>
         </div>
@@ -305,7 +306,7 @@ export default function NoticeList() {
                   setTitle(e.target.value);
                   if (formErrors.title) setFormErrors((prev) => ({ ...prev, title: '' }));
                 }}
-                placeholder="Jaise: Holiday Notice"
+                placeholder="e.g. Holiday Notice"
                 className={INPUT_CLASS}
               />
             </div>
@@ -406,7 +407,7 @@ export default function NoticeList() {
                 setMessage(e.target.value);
                 if (formErrors.message) setFormErrors((prev) => ({ ...prev, message: '' }));
               }}
-              placeholder="Notice ka poora message likho..."
+              placeholder="Enter full notice message..."
               className="w-full rounded-[10px] border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
             />
             {formErrors.message ? (
@@ -452,7 +453,7 @@ export default function NoticeList() {
                 onChange={(e) => setFilterClass(e.target.value)}
                 className={INPUT_CLASS}
               >
-                <option value="">Sab Classes</option>
+                <option value="">All Classes</option>
                 {CLASS_OPTIONS.map((cls) => (
                   <option key={cls} value={cls}>
                     {cls}
@@ -474,7 +475,7 @@ export default function NoticeList() {
                 onChange={(e) => setFilterPriority(e.target.value)}
                 className={INPUT_CLASS}
               >
-                <option value="">Sab Priority</option>
+                <option value="">All Priorities</option>
                 {PRIORITY_OPTIONS.map((item) => (
                   <option key={item} value={item}>
                     {item}
@@ -511,7 +512,7 @@ export default function NoticeList() {
             <AlertCircleIcon className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-red-700">{fetchError}</p>
-              <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
             </div>
           </div>
           <button
@@ -543,9 +544,9 @@ export default function NoticeList() {
           <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mb-3">
             <BellIcon className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-semibold text-slate-900">Koi Notice nahi hai</h3>
+          <h3 className="text-base font-semibold text-slate-900">No Notices Found</h3>
           <p className="text-sm text-slate-500 mt-1 mb-4">
-            School ke students aur parents ke liye pehla notice create karo.
+            Create your first notice for students and parents.
           </p>
           <button
             type="button"
@@ -672,7 +673,7 @@ export default function NoticeList() {
         initialItem={correctionTarget}
         notices={notices}
         onSuccess={() => {
-          setSaveSuccess('Notice correction save ho gaya');
+          setSaveSuccess('Notice correction saved successfully.');
           loadNotices();
         }}
       />

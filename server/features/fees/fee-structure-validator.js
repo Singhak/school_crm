@@ -13,15 +13,15 @@ function validateFeeStructureInput(body = {}) {
   const isActive = body.isActive !== undefined ? Boolean(body.isActive) : true;
 
   if (!className) {
-    errors.push('Class chahiye');
+    errors.push('Class is required.');
   }
 
   if (!academicYear) {
-    errors.push('Academic Year chahiye');
+    errors.push('Academic year is required.');
   }
 
   if (rawItems.length === 0) {
-    errors.push('Kam se kam ek Fee Item chahiye');
+    errors.push('At least one fee item is required.');
   }
 
   const sanitizedItems = [];
@@ -32,7 +32,7 @@ function validateFeeStructureInput(body = {}) {
     const rawType = cleanString(item && item.type).toLowerCase() || 'monthly';
 
     if (!name) {
-      errors.push(`Fee item #${index + 1} ka naam chahiye`);
+      errors.push(`Fee item #${index + 1} name is required.`);
     }
 
     if (
@@ -42,11 +42,11 @@ function validateFeeStructureInput(body = {}) {
       !Number.isFinite(amount) ||
       amount < 0
     ) {
-      errors.push(`Fee item "${name || `#${index + 1}`}" ka amount 0 ya usse zyada hona chahiye`);
+      errors.push(`Fee item "${name || `#${index + 1}`}" amount must be 0 or greater.`);
     }
 
     if (!FEE_ITEM_TYPES.includes(rawType)) {
-      errors.push(`Fee item "${name || `#${index + 1}`}" ka type invalid hai`);
+      errors.push(`Fee item "${name || `#${index + 1}`}" has an invalid type.`);
     }
 
     sanitizedItems.push({

@@ -12,6 +12,7 @@ import {
 } from '../components/Icons';
 import { createCorrection, getLedger, getReceipt } from '../services/feeService';
 import { getStudents } from '../services/studentService';
+import { MESSAGES } from '../constants/messages';
 
 const INPUT_CLASS =
   'w-full h-[44px] rounded-[10px] border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
@@ -57,7 +58,7 @@ export default function FeeLedger() {
       setStudents(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       setSearchError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setStudents([]);
     } finally {
@@ -79,7 +80,7 @@ export default function FeeLedger() {
       setLedger(res.data || null);
     } catch (err) {
       setLedgerError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setLedger(null);
     } finally {
@@ -110,7 +111,7 @@ export default function FeeLedger() {
       setActiveReceipt(res.data || null);
     } catch (err) {
       setReprintError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
     } finally {
       setReprintingId('');
@@ -153,9 +154,9 @@ export default function FeeLedger() {
       !Number.isFinite(numericAmount) ||
       numericAmount >= 0
     ) {
-      nextErrors.correctionAmount = 'Correction amount negative hona chahiye (e.g. -500)';
+      nextErrors.correctionAmount = 'Correction amount must be negative (e.g., -500).';
     } else if (Math.abs(numericAmount) > Number(correctionTarget.amountPaid || 0)) {
-      nextErrors.correctionAmount = 'Correction amount original payment se zyada nahi ho sakti';
+      nextErrors.correctionAmount = 'Correction amount cannot exceed the original payment.';
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -177,11 +178,11 @@ export default function FeeLedger() {
 
       setCorrectionTarget(null);
       setSuccessMsg(
-        `Correction entry ${correctionTarget.receiptNo} ke liye save ho gayi`
+        `Correction entry saved for ${correctionTarget.receiptNo}.`
       );
       await loadLedger(selectedStudentId);
     } catch (err) {
-      setCorrectionFormError(err.message || 'Correction entry save karne me error aaya');
+      setCorrectionFormError(err.message || MESSAGES.SAVE_FAILED);
     } finally {
       setSubmittingCorrection(false);
     }
@@ -250,7 +251,7 @@ export default function FeeLedger() {
       {/* Student Search Card */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 print:hidden">
         <h2 className="text-lg font-semibold text-slate-900 mb-3">
-          Student Search (Naam / Admission No)
+          Search Student (Name / Admission No.)
         </h2>
 
         <form onSubmit={handleSearchSubmit} className="flex flex-col md:flex-row gap-3">
@@ -260,7 +261,7 @@ export default function FeeLedger() {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Student ka naam ya Admission No likho..."
+              placeholder="Search by student name or admission no..."
               className="w-full h-[44px] rounded-[10px] border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
               data-testid="ledger-student-search"
             />
@@ -278,7 +279,7 @@ export default function FeeLedger() {
           <div className="mt-4 p-4 rounded-xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-red-700">{searchError}</p>
-              <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
             </div>
             <button
               type="button"
@@ -320,7 +321,7 @@ export default function FeeLedger() {
           </div>
         ) : !searching && !searchError ? (
           <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-600 flex items-center justify-between gap-3">
-            <span>Koi student nahi mila.</span>
+            <span>{MESSAGES.STUDENT_EMPTY_TEXT}</span>
             {searchTerm ? (
               <button
                 type="button"
@@ -364,7 +365,7 @@ export default function FeeLedger() {
         <div className="p-5 rounded-2xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
           <div>
             <p className="text-sm font-semibold text-red-700">{ledgerError}</p>
-            <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+            <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
           </div>
           <button
             type="button"
@@ -410,7 +411,7 @@ export default function FeeLedger() {
 
           {loadingLedger ? (
             <div className="py-12 text-center text-sm text-slate-500">
-              Ledger load ho raha hai...
+              Loading ledger...
             </div>
           ) : entries.length === 0 ? (
             <div className="py-12 px-4 text-center">
@@ -418,10 +419,10 @@ export default function FeeLedger() {
                 <ClipboardListIcon className="w-6 h-6" />
               </div>
               <h3 className="text-base font-bold text-slate-900">
-                Koi Fee Entry nahi mili
+                No Fee Entries Found
               </h3>
               <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-                Is student ki abhi tak koi fee payment ya correction entry record nahi hui hai.
+                No fee payments or correction entries have been recorded for this student yet.
               </p>
               <button
                 type="button"
@@ -468,10 +469,10 @@ export default function FeeLedger() {
             <UsersIcon className="w-6 h-6" />
           </div>
           <h3 className="text-base font-bold text-slate-900">
-            Student Select Karo
+            Select a Student
           </h3>
           <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-            Fee Ledger, Receipt Reprint aur Correction Entry dekhne ke liye upar se kisi student ko select karo.
+            Select a student above to view their Fee Ledger, reprint receipts, and add correction entries.
           </p>
           <button
             type="button"
@@ -479,7 +480,7 @@ export default function FeeLedger() {
             className="mt-4 h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
           >
             <SearchIcon className="w-4 h-4" />
-            <span>Students Load Karo</span>
+            <span>Load Students</span>
           </button>
         </div>
       ) : null}
@@ -513,7 +514,7 @@ export default function FeeLedger() {
                   Create Correction Entry
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Original payment delete nahi hogi, negative correction entry add hogi.
+                  Original payment will not be deleted; a negative correction entry will be added.
                 </p>
               </div>
               <button

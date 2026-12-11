@@ -29,7 +29,7 @@ function validateTeacherQuery(query = {}) {
   const status = normalizeStatus(query.status);
 
   if (query.status !== undefined && cleanString(query.status) !== '' && status === null) {
-    errors.push('Status Active ya Inactive hona chahiye');
+    errors.push('Status must be Active or Inactive.');
   }
 
   return {
@@ -53,20 +53,20 @@ function validateTeacherCreate(body = {}) {
   const status = rawStatus ? normalizeStatus(rawStatus) : 'Active';
 
   if (!name) {
-    errors.push('Teacher Naam chahiye');
+    errors.push('Teacher name is required.');
   }
   if (!mobile || !/^\d{10}$/.test(mobile)) {
-    errors.push('Mobile 10 digit ka hona chahiye');
+    errors.push('Mobile number must be 10 digits.');
   }
   if (status === null || !TEACHER_STATUSES.includes(status)) {
-    errors.push('Status Active ya Inactive hona chahiye');
+    errors.push('Status must be Active or Inactive.');
   }
 
   let joiningDate = new Date();
   if (body.joiningDate !== undefined && body.joiningDate !== null && cleanString(String(body.joiningDate)) !== '') {
     const parsed = new Date(body.joiningDate);
     if (Number.isNaN(parsed.getTime())) {
-      errors.push('Joining Date sahi nahi hai');
+      errors.push('Invalid joining date.');
     } else {
       joiningDate = parsed;
     }
@@ -76,7 +76,7 @@ function validateTeacherCreate(body = {}) {
   if (body.salary !== undefined && body.salary !== null && String(body.salary).trim() !== '') {
     const num = Number(body.salary);
     if (!Number.isFinite(num) || num < 0) {
-      errors.push('Salary valid number honi chahiye');
+      errors.push('Salary must be a valid number.');
     } else {
       salary = num;
     }
@@ -104,7 +104,7 @@ function validateTeacherUpdate(body = {}) {
   if (Object.prototype.hasOwnProperty.call(body, 'name')) {
     const name = cleanString(body.name);
     if (!name) {
-      errors.push('Teacher Naam chahiye');
+      errors.push('Teacher name is required.');
     } else {
       sanitized.name = name;
     }
@@ -125,7 +125,7 @@ function validateTeacherUpdate(body = {}) {
     } else {
       const parsed = new Date(raw);
       if (Number.isNaN(parsed.getTime())) {
-        errors.push('Joining Date sahi nahi hai');
+        errors.push('Invalid joining date.');
       } else {
         sanitized.joiningDate = parsed;
       }
@@ -139,7 +139,7 @@ function validateTeacherUpdate(body = {}) {
     } else {
       const num = Number(raw);
       if (!Number.isFinite(num) || num < 0) {
-        errors.push('Salary valid number honi chahiye');
+        errors.push('Salary must be a valid number.');
       } else {
         sanitized.salary = num;
       }
@@ -149,7 +149,7 @@ function validateTeacherUpdate(body = {}) {
   if (Object.prototype.hasOwnProperty.call(body, 'status')) {
     const status = normalizeStatus(body.status);
     if (!status || !TEACHER_STATUSES.includes(status)) {
-      errors.push('Status Active ya Inactive hona chahiye');
+      errors.push('Status must be Active or Inactive.');
     } else {
       sanitized.status = status;
     }

@@ -5,6 +5,7 @@ import {
   getFeeStructures,
   updateFeeStructure,
 } from '../services/feeService';
+import { MESSAGES } from '../constants/messages';
 
 const CLASS_OPTIONS = [
   'Nursery',
@@ -147,10 +148,10 @@ export default function FeeStructure() {
 
     const nextErrors = {};
     if (!className.trim()) {
-      nextErrors.className = 'Class select karein';
+      nextErrors.className = MESSAGES.ATTENDANCE_CLASS_REQUIRED;
     }
     if (!academicYear.trim()) {
-      nextErrors.academicYear = 'Academic Year select karein';
+      nextErrors.academicYear = 'Please select an academic year.';
     }
 
     const itemErrors = {};
@@ -162,7 +163,7 @@ export default function FeeStructure() {
       const numericAmount = Number(rawAmount);
 
       if (!trimmedName) {
-        errForIndex.name = 'Item naam chahiye';
+        errForIndex.name = 'Item name is required.';
       }
       if (
         rawAmount === '' ||
@@ -171,7 +172,7 @@ export default function FeeStructure() {
         !Number.isFinite(numericAmount) ||
         numericAmount < 0
       ) {
-        errForIndex.amount = 'Amount 0 ya usse zyada hona chahiye';
+        errForIndex.amount = 'Amount must be 0 or greater.';
       }
 
       if (Object.keys(errForIndex).length > 0) {
@@ -210,15 +211,15 @@ export default function FeeStructure() {
     try {
       if (editingId) {
         await updateFeeStructure(editingId, payload);
-        setSuccessMsg('Fee Structure update ho gaya');
+        setSuccessMsg('Fee structure updated successfully.');
       } else {
         await createFeeStructure(payload);
-        setSuccessMsg('Fee Structure save ho gaya');
+        setSuccessMsg(MESSAGES.FEE_STRUCTURE_SAVED);
       }
       resetForm();
       await loadStructures();
     } catch (err) {
-      setFormError(err.message || 'Fee Structure save karne me error aaya');
+      setFormError(err.message || MESSAGES.SAVE_FAILED);
     } finally {
       setIsSaving(false);
     }
@@ -233,7 +234,7 @@ export default function FeeStructure() {
               {editingId ? 'Edit Fee Structure' : 'Fee Structure Banayein'}
             </h2>
             <p className="text-sm text-slate-500 mt-0.5">
-              Class aur Academic Year ke hisaab se fee items set karein
+              Configure fee items by Class and Academic Year
             </p>
           </div>
           {editingId ? (
@@ -331,7 +332,7 @@ export default function FeeStructure() {
                   >
                     <div>
                       <label htmlFor={`fee-item-name-${index}`} className={LABEL_CLASS}>
-                        Fee Item Naam <span className="text-red-600">*</span>
+                        Fee Item Name <span className="text-red-600">*</span>
                       </label>
                       <input
                         id={`fee-item-name-${index}`}
@@ -339,7 +340,7 @@ export default function FeeStructure() {
                         className={INPUT_CLASS}
                         value={item.name}
                         onChange={(e) => handleItemChange(index, 'name', e.target.value)}
-                        placeholder="Jaise Tuition, Admission, Exam"
+                        placeholder="e.g., Tuition, Admission, Exam"
                       />
                       {itemErr.name ? (
                         <p className="text-xs text-red-600 mt-1">{itemErr.name}</p>
@@ -454,7 +455,7 @@ export default function FeeStructure() {
               value={filterClass}
               onChange={(e) => setFilterClass(e.target.value)}
             >
-              <option value="">Sabhi Classes</option>
+              <option value="">All Classes</option>
               {CLASS_OPTIONS.map((cls) => (
                 <option key={cls} value={cls}>
                   {cls}
@@ -473,7 +474,7 @@ export default function FeeStructure() {
               value={filterYear}
               onChange={(e) => setFilterYear(e.target.value)}
             >
-              <option value="">Sabhi Years</option>
+              <option value="">All Years</option>
               {YEAR_OPTIONS.map((yr) => (
                 <option key={yr} value={yr}>
                   {yr}
@@ -493,7 +494,7 @@ export default function FeeStructure() {
           <p className="text-center text-slate-500 py-8 text-sm">Loading fee structures...</p>
         ) : structures.length === 0 ? (
           <div className="rounded-xl border border-slate-200 p-8 text-center">
-            <p className="text-slate-500 text-sm">Koi Fee Structure nahi mila</p>
+            <p className="text-slate-500 text-sm">No fee structures found.</p>
           </div>
         ) : (
           <section

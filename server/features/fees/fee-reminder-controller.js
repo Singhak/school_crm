@@ -20,7 +20,7 @@ function getTodayRange(now = new Date()) {
 function buildDefaultReminderMessage(student, dueAmount) {
   const parentOrStudent = student.parent_name || student.student_name;
   const schoolName = process.env.SCHOOL_NAME || 'School CRM Academy';
-  return `Namaste, ${parentOrStudent} ji,\n${student.student_name} (Class ${student.class_name}) ki Fee Rs ${dueAmount} due hai.\nKripya jald se jald Fee jama karwayein.\n- ${schoolName}`;
+  return `Hello ${parentOrStudent},\n${student.student_name} (Class ${student.class_name}) has a pending fee of Rs. ${dueAmount}.\nPlease pay the fee at your earliest convenience.\n- ${schoolName}`;
 }
 
 function pickFeeStructureForClass(structures, className) {
@@ -224,10 +224,10 @@ function createFeeReminderController({
       if (!student) {
         return res.status(404).json({
           success: false,
-          message: 'Student nahi mila',
+          message: 'Student not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Student nahi mila',
+            message: 'Student not found.',
           },
         });
       }
@@ -245,10 +245,10 @@ function createFeeReminderController({
       if (dueAmount <= 0) {
         return res.status(400).json({
           success: false,
-          message: 'Due 0 hai, Reminder nahi bheja',
+          message: 'Due amount is 0; no reminder sent.',
           error: {
             code: 'NO_DUE',
-            message: 'Due 0 hai, Reminder nahi bheja',
+            message: 'Due amount is 0; no reminder sent.',
           },
         });
       }
@@ -270,10 +270,10 @@ function createFeeReminderController({
         });
         return res.status(400).json({
           success: false,
-          message: 'Parent ka Mobile 10 digit ka hona chahiye',
+          message: 'Parent mobile number must be 10 digits.',
           error: {
             code: 'INVALID_MOBILE',
-            message: 'Parent ka Mobile 10 digit ka hona chahiye',
+            message: 'Parent mobile number must be 10 digits.',
           },
         });
       }
@@ -288,10 +288,10 @@ function createFeeReminderController({
       if (existingToday) {
         return res.status(400).json({
           success: false,
-          message: 'Aaj Reminder pehle hi bheja gaya hai',
+          message: 'Reminder has already been sent today.',
           error: {
             code: 'DUPLICATE_REMINDER_TODAY',
-            message: 'Aaj Reminder pehle hi bheja gaya hai',
+            message: 'Reminder has already been sent today.',
           },
         });
       }
@@ -319,26 +319,26 @@ function createFeeReminderController({
 
       return res.status(201).json({
         success: true,
-        message: 'Reminder bhej diya',
+        message: 'Reminder sent successfully.',
         data: reminder,
       });
     } catch (err) {
       if (err && err.name === 'CastError') {
         return res.status(404).json({
           success: false,
-          message: 'Student nahi mila',
+          message: 'Student not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Student nahi mila',
+            message: 'Student not found.',
           },
         });
       }
       return res.status(500).json({
         success: false,
-        message: err.message || 'Reminder bhejne me error aaya',
+        message: err.message || 'Unable to send reminder.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Reminder bhejne me error aaya',
+          message: err.message || 'Unable to send reminder.',
         },
       });
     }
@@ -370,7 +370,7 @@ function createFeeReminderController({
           skipped.push({
             studentId: item.studentId,
             student_name: item.student_name,
-            reason: 'Aaj Reminder pehle hi bheja gaya hai',
+            reason: 'Reminder has already been sent today.',
           });
           continue;
         }
@@ -412,7 +412,7 @@ function createFeeReminderController({
 
       return res.status(200).json({
         success: true,
-        message: `${reminders.length} students ko reminder bhej diya`,
+        message: `Reminder sent to ${reminders.length} student(s).`,
         data: {
           sentCount: reminders.length,
           skippedCount: skipped.length,
@@ -423,10 +423,10 @@ function createFeeReminderController({
     } catch (err) {
       return res.status(500).json({
         success: false,
-        message: err.message || 'Bulk reminder bhejne me error aaya',
+        message: err.message || 'Unable to send bulk reminders.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Bulk reminder bhejne me error aaya',
+          message: err.message || 'Unable to send bulk reminders.',
         },
       });
     }
@@ -452,10 +452,10 @@ function createFeeReminderController({
       if (err && err.name === 'CastError') {
         return res.status(400).json({
           success: false,
-          message: 'Student ID sahi nahi hai',
+          message: 'Invalid student ID.',
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'Student ID sahi nahi hai',
+            message: 'Invalid student ID.',
           },
         });
       }

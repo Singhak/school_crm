@@ -120,7 +120,7 @@ test('STORY-604 Golden Tests 1-5: Submit, Duplicate Block, Edit Block, Teacher C
   });
   assert.equal(dupRes.status, 400);
   assert.equal(dupRes.json.success, false);
-  assert.equal(dupRes.json.message, 'Homework pehle se Submit ho chuka hai');
+  assert.equal(dupRes.json.message, 'This homework has already been submitted.');
 
   const countAfterDup = await HomeworkSubmission.countDocuments({
     homeworkId,
@@ -134,7 +134,7 @@ test('STORY-604 Golden Tests 1-5: Submit, Duplicate Block, Edit Block, Teacher C
   });
   assert.equal(editRes.status, 400);
   assert.equal(editRes.json.success, false);
-  assert.equal(editRes.json.message, 'Submit ke baad Edit nahi kar sakte');
+  assert.equal(editRes.json.message, 'You cannot edit after submitting.');
 
   // List submissions with ?studentId= filter
   const listRes = await apiRequest(
@@ -166,7 +166,7 @@ test('STORY-604 Golden Tests 1-5: Submit, Duplicate Block, Edit Block, Teacher C
   });
   assert.equal(afterCheckRes.status, 400);
   assert.equal(afterCheckRes.json.success, false);
-  assert.equal(afterCheckRes.json.message, 'Checked Homework par Submit nahi kar sakte');
+  assert.equal(afterCheckRes.json.message, 'You cannot submit a checked homework.');
 
   // Acceptance Criteria 7: Overdue Homework par bhi Submit allowed hai
   const overdueHomework = await Homework.create({

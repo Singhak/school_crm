@@ -2,14 +2,14 @@ const mongoose = require('mongoose');
 
 const ENQUIRY_SOURCES = ['Walk-in', 'Phone', 'WhatsApp', 'Website', 'Referral', 'Banner'];
 const ENQUIRY_STATUSES = ['new', 'followup', 'visited', 'admitted', 'lost', 'rejected', 'not_interested'];
-const LOST_REASONS = ['Fees Zyada', 'Distance', 'Seat Nahi', 'Dusre School Me Gaya', 'Phone Nahi Utha'];
+const LOST_REASONS = ['Fees Too High', 'Distance', 'No Seats Available', 'Joined Another School', 'No Response'];
 const ENQUIRY_GENDERS = ['Male', 'Female', 'Other'];
 
 const enquirySchema = new mongoose.Schema(
   {
     student_name: {
       type: String,
-      required: [true, 'Student Naam chahiye'],
+      required: [true, 'Student name is required.'],
       trim: true,
     },
     dob: {
@@ -23,18 +23,18 @@ const enquirySchema = new mongoose.Schema(
     },
     class_seeking: {
       type: String,
-      required: [true, 'Class Seeking chahiye'],
+      required: [true, 'Class seeking is required.'],
       trim: true,
     },
     parent_name: {
       type: String,
-      required: [true, 'Parent Naam chahiye'],
+      required: [true, 'Parent name is required.'],
       trim: true,
     },
     mobile: {
       type: String,
-      required: [true, 'Mobile chahiye'],
-      match: [/^\d{10}$/, 'Mobile 10 digit ka hona chahiye'],
+      required: [true, 'Mobile number is required.'],
+      match: [/^\d{10}$/, 'Mobile number must be 10 digits.'],
       trim: true,
     },
     whatsapp_no: {
@@ -44,7 +44,7 @@ const enquirySchema = new mongoose.Schema(
     },
     source: {
       type: String,
-      required: [true, 'Source chahiye'],
+      required: [true, 'Source is required.'],
       enum: ENQUIRY_SOURCES,
     },
     previous_school: {

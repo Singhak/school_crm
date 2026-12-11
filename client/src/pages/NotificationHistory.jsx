@@ -16,6 +16,7 @@ import {
   getNotices,
 } from '../services/dashboardService';
 import { getDashboardNotifyHistory } from '../services/notificationService';
+import { MESSAGES } from '../constants/messages';
 
 function formatDateTime(dateVal) {
   if (!dateVal) return '-';
@@ -64,7 +65,7 @@ export default function NotificationHistory() {
       setNotices(Array.isArray(noticeRes?.data) ? noticeRes.data : []);
       setHomeworks(Array.isArray(hwRes?.data) ? hwRes.data : []);
     } catch (err) {
-      setFetchError(err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo');
+      setFetchError(err.message || MESSAGES.SERVER_UNREACHABLE);
     } finally {
       setLoading(false);
     }
@@ -148,7 +149,7 @@ export default function NotificationHistory() {
             <AlertCircleIcon className="w-6 h-6 shrink-0" />
             <div>
               <p className="font-semibold text-sm">{fetchError}</p>
-              <p className="text-xs text-slate-500 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-xs text-slate-500 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
             </div>
           </div>
           <button
@@ -168,7 +169,7 @@ export default function NotificationHistory() {
             Correction Ledger (Original + Corrections)
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Original entries kabhi delete nahi hoti — dono ledger me dikhti hain
+            Original entries are never deleted — both appear in the ledger.
           </p>
         </div>
 
@@ -176,9 +177,9 @@ export default function NotificationHistory() {
           <p className="text-sm text-slate-500 py-8 text-center">Loading ledger...</p>
         ) : ledgerEntries.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-sm font-semibold text-slate-700">Abhi koi correction nahi hui hai</p>
+            <p className="text-sm font-semibold text-slate-700">No corrections found.</p>
             <p className="text-xs text-slate-500 mt-1">
-              Kisi Notice ya Homework par Correction button dabakar update karo
+              Click the Correction button on any Notice or Homework to update it.
             </p>
           </div>
         ) : (
@@ -212,7 +213,7 @@ export default function NotificationHistory() {
             WhatsApp Notification History
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Parents ko bheje gaye sabhi Notice aur Homework alerts
+            All Notice and Homework alerts sent to parents
           </p>
         </div>
 
@@ -220,7 +221,7 @@ export default function NotificationHistory() {
           <p className="text-sm text-slate-500 py-8 text-center">Loading notifications...</p>
         ) : notifications.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-sm font-semibold text-slate-700">Koi notification abhi tak nahi bheja gaya</p>
+            <p className="text-sm font-semibold text-slate-700">No notifications sent yet.</p>
           </div>
         ) : (
           <div className="overflow-x-auto border border-slate-200 rounded-xl">

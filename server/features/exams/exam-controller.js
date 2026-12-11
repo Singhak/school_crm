@@ -57,7 +57,7 @@ function createExamController({
           success: false,
           error: {
             code: 'DUPLICATE_EXAM',
-            message: 'Ye Exam pehle se hai',
+            message: 'This exam already exists.',
           },
         });
       }
@@ -66,7 +66,7 @@ function createExamController({
 
       return res.status(201).json({
         success: true,
-        message: 'Exam save ho gaya',
+        message: 'Exam saved successfully.',
         data: created,
       });
     } catch (err) {
@@ -75,7 +75,7 @@ function createExamController({
           success: false,
           error: {
             code: 'DUPLICATE_EXAM',
-            message: 'Ye Exam pehle se hai',
+            message: 'This exam already exists.',
           },
         });
       }
@@ -137,7 +137,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -152,7 +152,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -175,7 +175,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -185,7 +185,7 @@ function createExamController({
           success: false,
           error: {
             code: 'PUBLISHED_EXAM_EDIT_BLOCKED',
-            message: 'Published Exam Edit nahi kar sakte',
+            message: 'Cannot edit a published exam.',
           },
         });
       }
@@ -208,7 +208,7 @@ function createExamController({
           success: false,
           error: {
             code: 'DUPLICATE_EXAM',
-            message: 'Ye Exam pehle se hai',
+            message: 'This exam already exists.',
           },
         });
       }
@@ -221,7 +221,7 @@ function createExamController({
 
       return res.status(200).json({
         success: true,
-        message: 'Exam update ho gaya',
+        message: 'Exam updated successfully.',
         data: updated,
       });
     } catch (err) {
@@ -230,7 +230,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -239,7 +239,7 @@ function createExamController({
           success: false,
           error: {
             code: 'DUPLICATE_EXAM',
-            message: 'Ye Exam pehle se hai',
+            message: 'This exam already exists.',
           },
         });
       }
@@ -247,7 +247,7 @@ function createExamController({
         success: false,
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Exam update karne me error aaya',
+          message: err.message || 'Unable to update exam.',
         },
       });
     }
@@ -261,7 +261,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -272,7 +272,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -285,7 +285,7 @@ function createExamController({
             success: false,
             error: {
               code: 'VALIDATION_ERROR',
-              message: 'Student ID sahi nahi hai',
+              message: 'Invalid student ID.',
             },
           });
         }
@@ -317,7 +317,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -328,7 +328,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -338,7 +338,7 @@ function createExamController({
           success: false,
           error: {
             code: 'PUBLISHED_EXAM_MARKS_BLOCKED',
-            message: 'Published Exam me Marks nahi dal sakte',
+            message: 'Cannot enter marks for a published exam.',
           },
         });
       }
@@ -369,7 +369,7 @@ function createExamController({
           success: false,
           error: {
             code: 'DUPLICATE_MARKS',
-            message: 'Marks pehle se dale gaye hain',
+            message: 'Marks have already been entered.',
           },
         });
       }
@@ -386,7 +386,7 @@ function createExamController({
 
       return res.status(201).json({
         success: true,
-        message: 'Marks save ho gaye',
+        message: 'Marks saved successfully.',
         data: created,
       });
     } catch (err) {
@@ -395,7 +395,7 @@ function createExamController({
           success: false,
           error: {
             code: 'DUPLICATE_MARKS',
-            message: 'Marks pehle se dale gaye hain',
+            message: 'Marks have already been entered.',
           },
         });
       }
@@ -403,7 +403,7 @@ function createExamController({
         success: false,
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Marks save karne me error aaya',
+          message: err.message || 'Unable to save marks.',
         },
       });
     }
@@ -411,12 +411,12 @@ function createExamController({
 
   async function loadExamAndCalculatedResults(examId) {
     if (!mongoose.Types.ObjectId.isValid(examId)) {
-      return { error: { status: 404, code: 'NOT_FOUND', message: 'Exam nahi mila' } };
+      return { error: { status: 404, code: 'NOT_FOUND', message: 'Exam not found.' } };
     }
 
     const exam = await ExamModel.findById(examId).lean();
     if (!exam) {
-      return { error: { status: 404, code: 'NOT_FOUND', message: 'Exam nahi mila' } };
+      return { error: { status: 404, code: 'NOT_FOUND', message: 'Exam not found.' } };
     }
 
     const allMarks = await MarksModel.find({ examId: exam._id }).lean();
@@ -439,7 +439,7 @@ function createExamController({
           success: false,
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'Student ID sahi nahi hai',
+            message: 'Invalid student ID.',
           },
         });
       }
@@ -523,7 +523,7 @@ function createExamController({
           success: false,
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'Student ID sahi nahi hai',
+            message: 'Invalid student ID.',
           },
         });
       }
@@ -545,7 +545,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Marks abhi nahi dale gaye',
+            message: 'No marks have been entered yet.',
           },
         });
       }
@@ -601,7 +601,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -612,7 +612,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -622,7 +622,7 @@ function createExamController({
           success: false,
           error: {
             code: 'ALREADY_PUBLISHED',
-            message: 'Result pehle se Published hai',
+            message: 'Result is already published.',
           },
         });
       }
@@ -632,7 +632,7 @@ function createExamController({
 
       return res.status(200).json({
         success: true,
-        message: 'Result Publish ho gaya',
+        message: 'Result published successfully.',
         data: exam,
       });
     } catch (err) {
@@ -640,7 +640,7 @@ function createExamController({
         success: false,
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Result Publish karne me error aaya',
+          message: err.message || 'Unable to publish result.',
         },
       });
     }
@@ -654,7 +654,7 @@ function createExamController({
           success: false,
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'Student ID sahi nahi hai',
+            message: 'Invalid student ID.',
           },
         });
       }
@@ -675,7 +675,7 @@ function createExamController({
           success: false,
           error: {
             code: 'EXAM_NOT_PUBLISHED',
-            message: 'Pehle Result Publish karein',
+            message: 'Please publish the result first.',
           },
         });
       }
@@ -690,7 +690,7 @@ function createExamController({
           success: false,
           error: {
             code: 'DUPLICATE_NOTIFICATION',
-            message: 'Is Exam ka Notification pehle hi bheja gaya hai',
+            message: 'Notification for this exam has already been sent.',
           },
         });
       }
@@ -701,7 +701,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Student ka Result nahi mila',
+            message: 'Student result not found.',
           },
         });
       }
@@ -733,7 +733,7 @@ function createExamController({
           success: false,
           error: {
             code: 'INVALID_MOBILE',
-            message: 'Parent ka Mobile 10 digit ka hona chahiye',
+            message: 'Parent mobile number must be 10 digits.',
           },
         });
       }
@@ -752,7 +752,7 @@ function createExamController({
 
       return res.status(201).json({
         success: true,
-        message: 'Notification bhej diya gaya',
+        message: 'Notification sent successfully.',
         data: created,
       });
     } catch (err) {
@@ -760,7 +760,7 @@ function createExamController({
         success: false,
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Notification bhejne me error aaya',
+          message: err.message || 'Unable to send notification.',
         },
       });
     }
@@ -778,7 +778,7 @@ function createExamController({
           success: false,
           error: {
             code: 'BULK_LIMIT_EXCEEDED',
-            message: `Ek baar me max ${MAX_BULK_NOTIFY} students ko hi notify kar sakte hain`,
+            message: `Cannot notify more than ${MAX_BULK_NOTIFY} students at once.`,
           },
         });
       }
@@ -799,7 +799,7 @@ function createExamController({
           success: false,
           error: {
             code: 'EXAM_NOT_PUBLISHED',
-            message: 'Pehle Result Publish karein',
+            message: 'Please publish the result first.',
           },
         });
       }
@@ -823,7 +823,7 @@ function createExamController({
       if (batch.length === 0) {
         return res.status(200).json({
           success: true,
-          message: 'Sabhi students ko pehle hi notify kiya ja chuka hai',
+          message: 'All students have already been notified.',
           data: {
             sentCount: 0,
             skippedCount,
@@ -883,7 +883,7 @@ function createExamController({
 
       return res.status(201).json({
         success: true,
-        message: `${sentCount} parents ko notification bhej diya gaya`,
+        message: `${sentCount} parent(s) notified successfully.`,
         data: {
           sentCount,
           skippedCount,
@@ -896,7 +896,7 @@ function createExamController({
         success: false,
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Bulk Notification bhejne me error aaya',
+          message: err.message || 'Unable to send bulk notifications.',
         },
       });
     }
@@ -910,7 +910,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -923,7 +923,7 @@ function createExamController({
             success: false,
             error: {
               code: 'VALIDATION_ERROR',
-              message: 'Student ID sahi nahi hai',
+              message: 'Invalid student ID.',
             },
           });
         }
@@ -968,7 +968,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -987,7 +987,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Original Marks entry nahi mili',
+            message: 'Original marks entry not found.',
           },
         });
       }
@@ -1002,7 +1002,7 @@ function createExamController({
           success: false,
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'Marks 0 se Total Marks ke beech me hone chahiye',
+            message: 'Marks must be between 0 and total marks.',
           },
         });
       }
@@ -1035,7 +1035,7 @@ function createExamController({
 
       return res.status(201).json({
         success: true,
-        message: 'Marks correction save ho gaya',
+        message: 'Marks correction saved successfully.',
         data: {
           correction: correctionDoc,
           updatedResult: updatedStudentResult,
@@ -1046,7 +1046,7 @@ function createExamController({
         success: false,
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Marks correction save karne me error aaya',
+          message: err.message || 'Unable to save marks correction.',
         },
       });
     }
@@ -1064,7 +1064,7 @@ function createExamController({
             success: false,
             error: {
               code: 'VALIDATION_ERROR',
-              message: 'Student ID sahi nahi hai',
+              message: 'Invalid student ID.',
             },
           });
         }
@@ -1077,7 +1077,7 @@ function createExamController({
             success: false,
             error: {
               code: 'VALIDATION_ERROR',
-              message: 'Exam ID sahi nahi hai',
+              message: 'Invalid exam ID.',
             },
           });
         }
@@ -1189,7 +1189,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -1200,7 +1200,7 @@ function createExamController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Exam nahi mila',
+            message: 'Exam not found.',
           },
         });
       }
@@ -1236,7 +1236,7 @@ function createExamController({
       success: false,
       error: {
         code: 'METHOD_NOT_ALLOWED',
-        message: 'Marks delete karna allowed nahi hai, sirf Correction Entry kar sakte hain',
+        message: 'Deletion is not allowed. Only correction entries are permitted.',
       },
     });
   }

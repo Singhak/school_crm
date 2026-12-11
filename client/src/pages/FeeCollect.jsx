@@ -12,6 +12,7 @@ import {
 } from '../components/Icons';
 import { collectFee, getReceiptById, getStudentFees } from '../services/feeService';
 import { getStudents } from '../services/studentService';
+import { MESSAGES } from '../constants/messages';
 
 const PAYMENT_MODES = ['Cash', 'UPI', 'Card'];
 
@@ -65,7 +66,7 @@ export default function FeeCollect() {
       const res = await getStudents({ search: query });
       setStudents(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      setSearchError(err.message || 'Students search karne me error aaya');
+      setSearchError(err.message || MESSAGES.LOAD_FAILED);
       setStudents([]);
     } finally {
       setSearching(false);
@@ -123,9 +124,9 @@ export default function FeeCollect() {
       !Number.isFinite(numericAmount) ||
       numericAmount <= 0
     ) {
-      nextErrors.amountPaid = 'Amount 0 se zyada hona chahiye';
+      nextErrors.amountPaid = 'Amount must be greater than 0.';
     } else if (numericAmount > Number(feeDetail.dueAmount || 0)) {
-      nextErrors.amountPaid = 'Due se zyada Fee nahi le sakte';
+      nextErrors.amountPaid = 'Amount paid cannot exceed the due amount.';
     }
 
     if (!PAYMENT_MODES.includes(paymentMode)) {
@@ -152,13 +153,13 @@ export default function FeeCollect() {
 
       const receipt = res.data && res.data.receipt ? res.data.receipt : null;
       setActiveReceipt(receipt);
-      setSuccessMsg('Fee collect ho gayi');
+      setSuccessMsg(MESSAGES.FEE_PAYMENT_SAVED);
       setAmountPaid('');
       setRemark('');
       await loadStudentFeeDetail(selectedStudentId);
     } catch (err) {
-      const msg = err.message || 'Fee collect karne me error aaya';
-      if (msg.includes('Due se zyada')) {
+      const msg = err.message || MESSAGES.SAVE_FAILED;
+      if (msg.toLowerCase().includes('exceed') || msg.toLowerCase().includes('due')) {
         setFieldErrors({ amountPaid: msg });
       } else {
         setFormError(msg);
@@ -201,14 +202,14 @@ export default function FeeCollect() {
         <div className="border-b border-slate-200 pb-4 mb-5">
           <h2 className="text-lg font-semibold text-slate-900">Fee Collect</h2>
           <p className="text-sm text-slate-500 mt-0.5">
-            Student ko Naam ya Admission No se search karein aur fee collect karein
+            Search for a student by name or admission number and collect fees.
           </p>
         </div>
 
         <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
           <div>
             <label htmlFor="fee-student-search" className={LABEL_CLASS}>
-              Student Search (Naam / Admission No)
+              Search Student (Name / Admission No.)
             </label>
             <div className="relative">
               <SearchIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -218,7 +219,7 @@ export default function FeeCollect() {
                 className={`${INPUT_CLASS} pl-10`}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Student naam ya ADM-2026-001 likhein"
+                placeholder="Enter student name or ADM-2026-001"
               />
             </div>
           </div>
@@ -241,7 +242,7 @@ export default function FeeCollect() {
           >
             <div>
               <p className="text-sm font-semibold text-red-700">{searchError}</p>
-              <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
             </div>
             <button
               type="button"
@@ -255,15 +256,15 @@ export default function FeeCollect() {
         ) : null}
 
         {searching ? (
-          <p className="text-sm text-slate-500 py-4">Students load ho rahe hain...</p>
+          <p className="text-sm text-slate-500 py-4">Loading students...</p>
         ) : students.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 py-10 px-4 text-center">
             <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto mb-3">
               <UsersIcon className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-slate-900">Koi Student nahi mila</h3>
+            <h3 className="text-base font-bold text-slate-900">{MESSAGES.STUDENT_EMPTY_TITLE}</h3>
             <p className="text-sm text-slate-500 mt-1">
-              Naam ya Admission No check karo ya search reset karo.
+              Check the name or admission number, or reset your search.
             </p>
             <button
               type="button"
@@ -314,7 +315,7 @@ export default function FeeCollect() {
       {selectedStudentId ? (
         <div className="print:hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
           {loadingFeeDetail ? (
-            <p className="text-sm text-slate-500 py-4">Student fee detail load ho rahi hai...</p>
+            <p className="text-sm text-slate-500 py-4">Loading student fee details...</p>
           ) : feeDetailError ? (
             <div
               className="bg-red-50 border border-red-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -322,7 +323,7 @@ export default function FeeCollect() {
             >
               <div>
                 <p className="text-sm font-semibold text-red-700">{feeDetailError}</p>
-                <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+                <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
               </div>
               <button
                 type="button"
@@ -484,7 +485,7 @@ export default function FeeCollect() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500">Abhi tak koi payment nahi hui hai</p>
+                  <p className="text-sm text-slate-500">No payments recorded yet.</p>
                 )}
               </div>
             </div>

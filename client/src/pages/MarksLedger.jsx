@@ -16,6 +16,7 @@ import {
   getMarksLedger,
 } from '../services/examService';
 import { getStudents } from '../services/studentService';
+import { MESSAGES } from '../constants/messages';
 
 const INPUT_CLASS =
   'w-full h-[44px] rounded-[10px] border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
@@ -76,7 +77,7 @@ export default function MarksLedger() {
       }
     } catch (err) {
       setLoadError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
     }
   }, []);
@@ -97,7 +98,7 @@ export default function MarksLedger() {
       });
     } catch (err) {
       setLoadError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setLedgerData({
         entries: [],
@@ -192,7 +193,7 @@ export default function MarksLedger() {
     }
 
     if (!corrExamId || !corrStudentId || !corrSubject) {
-      setFormError('Exam, Student aur Subject select karo');
+      setFormError('Please select an exam, student, and subject.');
       hasError = true;
     }
 
@@ -204,7 +205,7 @@ export default function MarksLedger() {
       numericMarks < 0 ||
       numericMarks > totalMarks
     ) {
-      setMarksError(`Marks 0 se ${totalMarks} ke beech me hone chahiye`);
+      setMarksError(`Marks must be between 0 and ${totalMarks}.`);
       hasError = true;
     }
 
@@ -222,7 +223,7 @@ export default function MarksLedger() {
 
       const updatedResult = res && res.data ? res.data.updatedResult : null;
       const pctText = updatedResult ? ` | Updated %: ${updatedResult.percentage}% (${updatedResult.grade})` : '';
-      setSuccessMsg(`Marks correction save ho gaya${pctText}`);
+      setSuccessMsg(`Marks correction saved successfully.${pctText}`);
       setNewMarks('');
       setReason('');
 
@@ -232,7 +233,7 @@ export default function MarksLedger() {
       ]);
     } catch (err) {
       setFormError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
     } finally {
       setSubmitting(false);
@@ -291,7 +292,7 @@ export default function MarksLedger() {
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-slate-900">Marks Correction Form</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Original marks kabhi delete ya edit nahi honge — hamesha nayi Correction audit entry banegi
+            Original marks are never deleted or edited — a new correction audit entry will always be created.
           </p>
         </div>
 
@@ -307,7 +308,7 @@ export default function MarksLedger() {
                 onChange={(e) => setCorrExamId(e.target.value)}
                 className={INPUT_CLASS}
               >
-                <option value="">Exam select karo</option>
+                <option value="">Select Exam</option>
                 {exams.map((ex) => {
                   const id = ex._id || ex.id;
                   return (
@@ -329,7 +330,7 @@ export default function MarksLedger() {
                 onChange={(e) => setCorrStudentId(e.target.value)}
                 className={INPUT_CLASS}
               >
-                <option value="">Student select karo</option>
+                <option value="">Select Student</option>
                 {students.map((stu) => {
                   const id = stu._id || stu.id;
                   return (
@@ -352,7 +353,7 @@ export default function MarksLedger() {
                 className={INPUT_CLASS}
               >
                 {examStudentMarks.length === 0 ? (
-                  <option value="">Pehle marks entry honi chahiye</option>
+                  <option value="">Marks must be entered first</option>
                 ) : (
                   examStudentMarks.map((m) => (
                     <option key={m.subject} value={m.subject}>
@@ -373,7 +374,7 @@ export default function MarksLedger() {
                 id="corr-original-marks"
                 type="text"
                 readOnly
-                value={originalMarksDisplay || 'Marks nahi mile'}
+                value={originalMarksDisplay || 'No marks found'}
                 className={`${INPUT_CLASS} bg-slate-50 text-slate-600 cursor-not-allowed`}
               />
             </div>
@@ -386,7 +387,7 @@ export default function MarksLedger() {
                 id="corr-new-marks"
                 type="number"
                 step="0.01"
-                placeholder="Jaise: 90"
+                placeholder="e.g., 90"
                 value={newMarks}
                 onChange={(e) => {
                   setNewMarks(e.target.value);
@@ -404,7 +405,7 @@ export default function MarksLedger() {
               <input
                 id="corr-reason"
                 type="text"
-                placeholder="Jaise: Galat entry / Rechecking"
+                placeholder="e.g., Incorrect entry / Rechecking"
                 value={reason}
                 onChange={(e) => {
                   setReason(e.target.value);
@@ -457,7 +458,7 @@ export default function MarksLedger() {
               <input
                 id="ledger-student-search"
                 type="text"
-                placeholder="Student ka naam ya admission no..."
+                placeholder="Search by student name or admission no..."
                 value={studentSearch}
                 onChange={(e) => setStudentSearch(e.target.value)}
                 className={INPUT_WITH_ICON_CLASS}
@@ -524,7 +525,7 @@ export default function MarksLedger() {
             <AlertCircleIcon className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-red-800">{loadError}</p>
-              <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
             </div>
           </div>
           <button
@@ -544,7 +545,7 @@ export default function MarksLedger() {
           <div>
             <h2 className="text-lg font-semibold text-slate-900">Marks Audit Ledger</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Date-wise Original aur Correction entries ka poora record
+              Complete record of date-wise original and correction entries
             </p>
           </div>
           <button
@@ -558,15 +559,15 @@ export default function MarksLedger() {
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-sm text-slate-500">Ledger load ho raha hai...</div>
+          <div className="p-8 text-center text-sm text-slate-500">Loading ledger...</div>
         ) : entries.length === 0 ? (
           <div className="p-10 text-center">
             <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mx-auto mb-3">
               <ClipboardListIcon className="w-6 h-6 text-blue-700" />
             </div>
-            <h3 className="text-base font-semibold text-slate-900">Koi Marks Entry nahi mili</h3>
+            <h3 className="text-base font-semibold text-slate-900">No Marks Entries Found</h3>
             <p className="text-sm text-slate-500 mt-1">
-              Student ya Exam filter badal kar dekho ya Marks Entry karo
+              Try changing the student or exam filter, or enter marks first.
             </p>
             <button
               type="button"

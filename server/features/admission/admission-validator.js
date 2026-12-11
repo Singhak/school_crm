@@ -24,7 +24,7 @@ function validateAdmissionInput(body = {}, enquiry = null) {
   if (rawDob) {
     const parsedDob = new Date(rawDob);
     if (Number.isNaN(parsedDob.getTime())) {
-      errors.push('DOB sahi format me nahi hai');
+      errors.push('Invalid date of birth format.');
     } else {
       dob = parsedDob;
     }
@@ -34,30 +34,30 @@ function validateAdmissionInput(body = {}, enquiry = null) {
   if (body.admission_date !== undefined && body.admission_date !== null && body.admission_date !== '') {
     const parsedAdmissionDate = new Date(body.admission_date);
     if (Number.isNaN(parsedAdmissionDate.getTime())) {
-      errors.push('Admission Date sahi format me nahi hai');
+      errors.push('Invalid admission date format.');
     } else {
       admissionDate = parsedAdmissionDate;
     }
   }
 
   if (!className) {
-    errors.push('Class chahiye');
+    errors.push('Class is required.');
   }
 
   if (!section) {
-    errors.push('Section chahiye');
+    errors.push('Section is required.');
   }
 
   if (!studentName) {
-    errors.push('Student Naam chahiye');
+    errors.push('Student name is required.');
   }
 
   if (!parentName) {
-    errors.push('Parent Naam chahiye');
+    errors.push('Parent name is required.');
   }
 
   if (!mobile || !/^\d{10}$/.test(mobile)) {
-    errors.push('Mobile 10 digit ka hona chahiye');
+    errors.push('Mobile number must be 10 digits.');
   }
 
   return {

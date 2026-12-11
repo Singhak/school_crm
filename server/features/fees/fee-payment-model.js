@@ -8,7 +8,7 @@ const feePaymentSchema = new mongoose.Schema(
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Student',
-      required: [true, 'Student ID chahiye'],
+      required: [true, 'Student ID is required.'],
     },
     feeStructureId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -22,7 +22,7 @@ const feePaymentSchema = new mongoose.Schema(
     },
     amountPaid: {
       type: Number,
-      required: [true, 'Amount chahiye'],
+      required: [true, 'Amount is required.'],
       validate: {
         validator(val) {
           if (this.type === 'correction') {
@@ -30,18 +30,18 @@ const feePaymentSchema = new mongoose.Schema(
           }
           return Number.isFinite(val) && val > 0;
         },
-        message: 'Amount sahi nahi hai',
+        message: 'Invalid amount.',
       },
     },
     paymentMode: {
       type: String,
       enum: PAYMENT_MODES,
-      required: [true, 'Payment Mode chahiye'],
+      required: [true, 'Payment mode is required.'],
       trim: true,
     },
     receiptNo: {
       type: String,
-      required: [true, 'Receipt No chahiye'],
+      required: [true, 'Receipt number is required.'],
       unique: true,
       trim: true,
     },

@@ -10,6 +10,7 @@ import {
   XCircleIcon,
 } from '../components/Icons';
 import { getTeacherReport } from '../services/teacherService';
+import { MESSAGES } from '../constants/messages';
 
 const INPUT_CLASS =
   'w-full h-[44px] rounded-[10px] border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
@@ -63,7 +64,7 @@ export default function TeacherReport({ onOpenLedger }) {
       setReport(res.data || null);
     } catch (err) {
       setError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setReport(null);
     } finally {
@@ -189,7 +190,7 @@ export default function TeacherReport({ onOpenLedger }) {
         >
           <div>
             <label htmlFor="teacher-report-date" className={LABEL_CLASS}>
-              Date / तारीख
+              Date
             </label>
             <div className="relative">
               <CalendarIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -205,7 +206,7 @@ export default function TeacherReport({ onOpenLedger }) {
 
           <div>
             <label htmlFor="teacher-report-subject" className={LABEL_CLASS}>
-              Subject / विषय
+              Subject
             </label>
             <div className="relative">
               <FilterIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -270,23 +271,23 @@ export default function TeacherReport({ onOpenLedger }) {
               Teacher Daily Report ({summary.date || date})
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Correction ke baad % aur daily count automatically update hote hain
+              Percentage and daily counts update automatically after corrections.
             </p>
           </div>
         </div>
 
         {loading ? (
           <div className="p-10 text-center text-sm text-slate-500">
-            Teacher Report load ho rahi hai...
+            Loading teacher report...
           </div>
         ) : rows.length === 0 ? (
           <div className="p-10 text-center">
             <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3">
               <UsersIcon className="w-6 h-6" />
             </div>
-            <p className="text-base font-semibold text-slate-900">Koi Teacher nahi mila</p>
+            <p className="text-base font-semibold text-slate-900">{MESSAGES.TEACHER_EMPTY_TITLE}</p>
             <p className="text-sm text-slate-500 mt-1">
-              Filter reset karke dobara check karo
+              Reset filters and try again.
             </p>
             <button
               type="button"
@@ -301,7 +302,7 @@ export default function TeacherReport({ onOpenLedger }) {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 text-sm font-semibold">
-                  <th className="px-4 py-3.5">Teacher Naam</th>
+                  <th className="px-4 py-3.5">Teacher Name</th>
                   <th className="px-4 py-3.5">Subjects</th>
                   <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5">Date Status</th>

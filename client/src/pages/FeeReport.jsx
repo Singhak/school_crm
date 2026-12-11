@@ -14,6 +14,7 @@ import {
   getFeeReportSummary,
   getModeWiseFeeReport,
 } from '../services/feeService';
+import { MESSAGES } from '../constants/messages';
 
 const INPUT_CLASS =
   'w-full h-[44px] rounded-[10px] border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
@@ -111,7 +112,7 @@ export default function FeeReport() {
         }
       );
     } catch (err) {
-      setLoadError(err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo');
+      setLoadError(err.message || MESSAGES.SERVER_UNREACHABLE);
     } finally {
       setLoading(false);
     }
@@ -124,7 +125,7 @@ export default function FeeReport() {
   function handleApplyFilter(e) {
     e.preventDefault();
     if (fromDate && toDate && fromDate > toDate) {
-      setFilterError('From date, To date se badi nahi ho sakti');
+      setFilterError(MESSAGES.DATE_RANGE_INVALID);
       return;
     }
     setFilterError('');
@@ -145,7 +146,7 @@ export default function FeeReport() {
       <div>
         <h2 className="text-xl font-bold text-slate-900">Fee Collection Report</h2>
         <p className="text-sm text-slate-500 mt-1">
-          Total collection, due summary, class-wise aur payment mode-wise report
+          Total collection, due summary, class-wise, and payment mode-wise report
         </p>
       </div>
 
@@ -203,7 +204,7 @@ export default function FeeReport() {
             disabled={loading}
             className="w-full sm:w-auto h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            {loading ? 'Load ho raha hai...' : 'Report Dekho'}
+            {loading ? MESSAGES.LOADING : 'View Report'}
           </button>
           <button
             type="button"
@@ -227,7 +228,7 @@ export default function FeeReport() {
             </div>
             <div>
               <p className="text-sm font-semibold text-red-600">{loadError}</p>
-              <p className="text-xs text-slate-500 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-xs text-slate-500 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
             </div>
           </div>
           <button
@@ -261,7 +262,7 @@ export default function FeeReport() {
         <ReportCard
           title="Paid Students"
           value={String(summary.paidCount || 0)}
-          subtitle="Full fee jama ho chuki hai"
+          subtitle="Full fees paid"
           badge="Paid"
           tone="green"
           Icon={CheckCircleIcon}
@@ -269,7 +270,7 @@ export default function FeeReport() {
         <ReportCard
           title="Due Students"
           value={String(summary.dueCount || 0)}
-          subtitle="Fee abhi baki hai"
+          subtitle="Fee payment pending"
           badge="Due"
           tone="red"
           Icon={AlertCircleIcon}
@@ -287,7 +288,7 @@ export default function FeeReport() {
 
           {classWise.length === 0 ? (
             <div className="p-6 text-sm text-slate-500 text-center">
-              Koi class-wise data nahi mila
+              No class-wise data found.
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -330,7 +331,7 @@ export default function FeeReport() {
 
           {modeWise.length === 0 ? (
             <div className="p-6 text-sm text-slate-500 text-center">
-              Koi mode-wise data nahi mila
+              No mode-wise data found.
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -365,7 +366,7 @@ export default function FeeReport() {
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <h3 className="text-lg font-semibold text-slate-900">Aaj ki Collection</h3>
+            <h3 className="text-lg font-semibold text-slate-900">Today&apos;s Collection</h3>
             <p className="text-xs text-slate-500">
               Date: {dailyReport.date} | Total: {formatCurrency(dailyReport.totalCollection)} (
               {dailyReport.count} receipts)
@@ -396,7 +397,7 @@ export default function FeeReport() {
 
         {!dailyReport.payments || dailyReport.payments.length === 0 ? (
           <div className="p-6 text-sm text-slate-500 text-center">
-            Is date par koi fee collection nahi hui
+            No fee collections found for this date.
           </div>
         ) : (
           <div className="overflow-x-auto">

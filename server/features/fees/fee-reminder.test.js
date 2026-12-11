@@ -185,7 +185,7 @@ test('POST /api/fees/reminder/:studentId sends reminder once per day and blocks 
   const second = await apiRequest('POST', `/fees/reminder/${dueStudent1Id}`, {});
   assert.equal(second.status, 400);
   assert.equal(second.json.success, false);
-  assert.equal(second.json.message, 'Aaj Reminder pehle hi bheja gaya hai');
+  assert.equal(second.json.message, 'Reminder has already been sent today.');
 });
 
 test('POST /api/fees/reminder/bulk enforces max 50 and skips already-reminded-today students', async () => {
