@@ -42,6 +42,7 @@ export default function Layout({
   topbarSearch,
   onTopbarSearchChange,
   onTopbarSearchSubmit,
+  userRole = '',
   children,
 }) {
   const { isDark, toggleTheme } = useTheme();
@@ -75,6 +76,7 @@ export default function Layout({
         onToggleCollapse={() => setCollapsed((prev) => !prev)}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
+        userRole={userRole}
       />
 
       {/* Main Column */}

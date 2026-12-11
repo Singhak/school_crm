@@ -88,6 +88,47 @@ export const NAV_GROUPS = [
 
 export const NAV_ITEMS = NAV_GROUPS.flatMap((section) => section.items);
 
+const ROLE_ALLOWED_TABS = {
+  teacher: new Set([
+    'dashboard',
+    'notices',
+    'homework',
+    'attendance',
+    'attendance-report',
+    'leave-management',
+    'marks-entry',
+    'results',
+    'timetable',
+    'teacher-leave',
+  ]),
+  parent: new Set([
+    'dashboard',
+    'notices',
+    'homework',
+    'fee-ledger',
+    'fee-due',
+    'results',
+  ]),
+};
+
+export function getNavGroupsForRole(userRole) {
+  const normalized = String(userRole || '').toLowerCase();
+  if (normalized === 'superadmin' || normalized === 'admin') {
+    return NAV_GROUPS;
+  }
+  if (ROLE_ALLOWED_TABS[normalized]) {
+    const allowed = ROLE_ALLOWED_TABS[normalized];
+    return NAV_GROUPS.map((section) => ({
+      ...section,
+      items: section.items.filter((item) => allowed.has(item.id)),
+    })).filter((section) => section.items.length > 0);
+  }
+  return NAV_GROUPS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => item.id !== 'super-admin-leads'),
+  })).filter((section) => section.items.length > 0);
+}
+
 export default function Sidebar({
   activeTab,
   onSelectTab,
@@ -95,6 +136,7 @@ export default function Sidebar({
   onToggleCollapse,
   mobileOpen = false,
   onCloseMobile,
+  userRole = '',
 }) {
   const [hoveredTooltip, setHoveredTooltip] = useState(null);
 
@@ -170,7 +212,7 @@ export default function Sidebar({
           className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar py-3 px-3 space-y-4"
           aria-label="Primary Navigation"
         >
-          {NAV_GROUPS.map((section, groupIdx) => (
+          {getNavGroupsForRole(userRole).map((section, groupIdx) => (
             <div key={section.group}>
               {collapsed ? (
                 groupIdx > 0 ? (
@@ -234,7 +276,7 @@ export default function Sidebar({
             type="button"
             onClick={async () => {
               await logout();
-              window.location.href = '/login';
+              window.location.replace('/login');
             }}
             onMouseEnter={(e) => showTooltip(e, MESSAGES.AUTH_LOGOUT_BUTTON)}
             onMouseLeave={hideTooltip}
