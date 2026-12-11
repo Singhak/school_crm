@@ -188,6 +188,7 @@ async function login(req, res) {
         isDemoAccount(dbUser)
       ) {
         dbUser.role = String(requestedRole).trim();
+        dbUser.extraRoles = [];
       }
       dbUser.lastLoginAt = new Date();
       await dbUser.save();
@@ -1192,6 +1193,7 @@ async function demoSwitchRole(req, res) {
         return sendError(res, 404, 'USER_NOT_FOUND', 'User not found.');
       }
       dbUser.role = targetRole;
+      dbUser.extraRoles = [];
       await dbUser.save();
       const school = dbUser.schoolId ? await School.findById(dbUser.schoolId).lean() : null;
       onboardingComplete = school ? Boolean(school.onboardingComplete) : true;

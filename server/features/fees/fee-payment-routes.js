@@ -14,6 +14,7 @@ function createFeePaymentRouter(deps) {
   router.post('/fees/collect', authCheck, roleCheck(collectRoles), controller.collectFee);
   router.get('/fees/receipt/:id', authCheck, roleCheck(viewRoles), controller.getReceiptById);
   router.get('/fees/payments', authCheck, roleCheck(viewRoles), controller.listPayments);
+  router.get('/fees/all', authCheck, roleCheck(viewRoles), controller.listPayments);
   router.post('/fees/correction', authCheck, roleCheck(correctionRoles), controller.createCorrection);
   router.get('/fees/correction/history', authCheck, roleCheck(viewRoles), controller.getCorrectionHistory);
   router.delete('/fees/payments/:id', authCheck, roleCheck(correctionRoles), controller.blockDeletePayment);
