@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import Layout from './components/Layout';
+import ProtectedRoute, { ACCESS_DENIED_KEY } from './components/ProtectedRoute';
 import Toast from './components/Toast';
 import Login from './pages/Login';
 import Landing, { SIGNUP_BLOCKED_KEY } from './pages/Landing';
@@ -53,11 +54,18 @@ export default function App() {
   const isLoginRoute = pathname === '/login';
   const isBookDemoRoute = pathname === '/book-demo';
   const isOnboardingRoute = pathname === '/onboarding';
-  const isDashboardRoute = pathname === '/dashboard';
-  const isSuperAdminRoute = pathname === '/super-admin/leads' || pathname === '/admin/leads';
+  const isDashboardRoute =
+    pathname === '/dashboard' ||
+    pathname === '/teacher-dashboard' ||
+    pathname === '/parent-dashboard';
+  const isSuperAdminRoute =
+    pathname === '/admin' ||
+    pathname === '/super-admin/leads' ||
+    pathname === '/admin/leads';
 
   const [activeTab, setActiveTab] = useState(isSuperAdminRoute ? 'super-admin-leads' : 'dashboard');
   const [signupToastOpen, setSignupToastOpen] = useState(false);
+  const [accessDeniedToastOpen, setAccessDeniedToastOpen] = useState(false);
 
   useEffect(() => {
     if (isSignupRoute && typeof window !== 'undefined') {
@@ -114,6 +122,11 @@ export default function App() {
         if (msg) {
           window.sessionStorage.removeItem(SIGNUP_BLOCKED_KEY);
           setSignupToastOpen(true);
+        }
+        const deniedMsg = window.sessionStorage.getItem(ACCESS_DENIED_KEY);
+        if (deniedMsg) {
+          window.sessionStorage.removeItem(ACCESS_DENIED_KEY);
+          setAccessDeniedToastOpen(true);
         }
       } catch {
         // Ignore storage errors
@@ -174,7 +187,7 @@ export default function App() {
     );
   }
 
-  if (!hasToken) {
+  if (!hasToken && !isDashboardRoute && !isSuperAdminRoute) {
     return (
       <ThemeProvider>
         <Landing />
@@ -184,17 +197,23 @@ export default function App() {
 
   return (
     <ThemeProvider>
-      <Layout
-        activeTab={activeTab}
-        onSelectTab={handleSelectTab}
-        topbarSearch={topbarSearch}
-        onTopbarSearchChange={setTopbarSearch}
-        onTopbarSearchSubmit={() => {
-          if (activeTab === 'dashboard' || activeTab === 'fees' || activeTab === 'fee-report') {
-            handleSelectTab('enquiries');
-          }
-        }}
-      >
+      <ProtectedRoute allowedRoles={isSuperAdminRoute ? ['SuperAdmin'] : null}>
+        {(sessionData) => {
+          const userRole = (sessionData && (sessionData.role || (sessionData.user && sessionData.user.role))) || '';
+          return (
+            <>
+              <Layout
+                activeTab={activeTab}
+                onSelectTab={handleSelectTab}
+                topbarSearch={topbarSearch}
+                onTopbarSearchChange={setTopbarSearch}
+                onTopbarSearchSubmit={() => {
+                  if (activeTab === 'dashboard' || activeTab === 'fees' || activeTab === 'fee-report') {
+                    handleSelectTab('enquiries');
+                  }
+                }}
+                userRole={userRole}
+              >
         {activeTab === 'dashboard' ? (
               <Dashboard onNavigate={handleSelectTab} />
             ) : activeTab === 'super-admin-leads' ? (
@@ -311,14 +330,25 @@ export default function App() {
                 onSelectStudent={(student) => setSelectedStudentId(student._id || student.id)}
               />
             )}
-      </Layout>
-      <Toast
-        open={signupToastOpen}
-        title={MESSAGES.SIGNUP_DISABLED}
-        subtitle=""
-        tone="warning"
-        onClose={() => setSignupToastOpen(false)}
-      />
+              </Layout>
+              <Toast
+                open={signupToastOpen}
+                title={MESSAGES.SIGNUP_DISABLED}
+                subtitle=""
+                tone="warning"
+                onClose={() => setSignupToastOpen(false)}
+              />
+              <Toast
+                open={accessDeniedToastOpen}
+                title={MESSAGES.AUTH_ACCESS_DENIED}
+                subtitle=""
+                tone="warning"
+                onClose={() => setAccessDeniedToastOpen(false)}
+              />
+            </>
+          );
+        }}
+      </ProtectedRoute>
     </ThemeProvider>
   );
 }

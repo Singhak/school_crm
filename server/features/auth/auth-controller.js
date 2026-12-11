@@ -48,6 +48,36 @@ function signAuthToken(userPayload) {
   );
 }
 
+function signRefreshToken(userPayload) {
+  return jwt.sign(
+    {
+      id: userPayload.id,
+      type: 'refresh',
+    },
+    JWT_SECRET,
+    { expiresIn: '30d' }
+  );
+}
+
+function formatUserPayload(user) {
+  return {
+    id: String(user._id || user.id),
+    name: user.name,
+    email: user.email || '',
+    mobile: user.mobile || '',
+    role: user.role,
+    schoolId: user.schoolId ? String(user.schoolId) : null,
+  };
+}
+
+function getRedirectForRole(role, onboardingComplete) {
+  if (!onboardingComplete) return '/onboarding';
+  if (role === 'SuperAdmin') return '/admin';
+  if (role === 'Teacher') return '/teacher-dashboard';
+  if (role === 'Parent') return '/parent-dashboard';
+  return '/dashboard';
+}
+
 function login(req, res) {
   const { email, mobile, password } = req.body || {};
   const identifier = String(email || mobile || '').trim().toLowerCase();
@@ -275,30 +305,328 @@ async function verifyOtp(req, res) {
     const onboardingToken = !onboardingComplete && school ? school.onboardingToken : '';
     const redirectTo = onboardingComplete ? '/dashboard' : '/onboarding';
 
-    const userPayload = {
-      id: String(user._id),
-      name: user.name,
-      email: user.email || '',
-      mobile: user.mobile,
-      role: user.role,
-      schoolId: user.schoolId ? String(user.schoolId) : null,
-    };
-
+    const userPayload = formatUserPayload(user);
     const token = signAuthToken(userPayload);
+    const refreshToken = signRefreshToken(userPayload);
 
     return res.json({
       success: true,
       message: 'Login successful.',
       data: {
         token,
+        refreshToken,
         user: userPayload,
         onboardingComplete,
         onboardingToken,
-        redirectTo,
+        redirectTo: getRedirectForRole(user.role, onboardingComplete),
       },
     });
   } catch (err) {
     return sendError(res, 500, 'SERVER_ERROR', 'Unable to verify OTP. Please try again.');
+  }
+}
+
+async function resolveGoogleProfile(body) {
+  const { idToken, email, name, googleId } = body || {};
+  if (idToken) {
+    const response = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(String(idToken))}`
+    );
+    if (!response.ok) {
+      return { error: { status: 401, code: 'INVALID_GOOGLE_TOKEN', message: 'Invalid Google sign-in token.' } };
+    }
+    const payload = await response.json();
+    const expectedClientId = process.env.GOOGLE_CLIENT_ID;
+    if (expectedClientId && payload.aud !== expectedClientId) {
+      return { error: { status: 401, code: 'INVALID_GOOGLE_TOKEN', message: 'Google client mismatch.' } };
+    }
+    return {
+      googleId: String(payload.sub || ''),
+      email: String(payload.email || '').trim().toLowerCase(),
+      name: String(payload.name || '').trim() || String(payload.email || '').split('@')[0],
+    };
+  }
+
+  if (process.env.NODE_ENV !== 'production' && email) {
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return { error: { status: 400, code: 'INVALID_EMAIL', message: 'Please enter a valid Google email address.' } };
+    }
+    const resolvedGoogleId =
+      String(googleId || '').trim() ||
+      `google-${crypto.createHash('sha256').update(normalizedEmail).digest('hex').slice(0, 16)}`;
+    return {
+      googleId: resolvedGoogleId,
+      email: normalizedEmail,
+      name: String(name || '').trim() || normalizedEmail.split('@')[0],
+    };
+  }
+
+  return { error: { status: 400, code: 'GOOGLE_TOKEN_REQUIRED', message: 'Google authentication token is required.' } };
+}
+
+async function googleLogin(req, res) {
+  try {
+    const profile = await resolveGoogleProfile(req.body);
+    if (profile.error) {
+      return sendError(res, profile.error.status, profile.error.code, profile.error.message);
+    }
+
+    const { googleId, email, name } = profile;
+    const rawMobile = String((req.body && req.body.mobile) || '').trim();
+
+    let user = await User.findOne({ googleId });
+    if (!user && email) {
+      user = await User.findOne({ email });
+    }
+
+    if (user) {
+      if (user.isActive === false) {
+        return sendError(
+          res,
+          403,
+          'ACCOUNT_INACTIVE',
+          'Your account is inactive. Please contact your school administrator.'
+        );
+      }
+
+      let changed = false;
+      if (!user.googleId && googleId) {
+        user.googleId = googleId;
+        changed = true;
+      }
+      if (!user.email && email) {
+        user.email = email;
+        changed = true;
+      }
+      if (!user.name && name) {
+        user.name = name;
+        changed = true;
+      }
+      if (!user.mobile && rawMobile) {
+        if (!/^\d{10}$/.test(rawMobile)) {
+          return sendError(res, 400, 'INVALID_MOBILE', 'Please enter a valid 10-digit mobile number.');
+        }
+        user.mobile = rawMobile;
+        changed = true;
+      }
+      if (changed) {
+        await user.save();
+      }
+
+      if (!user.mobile) {
+        return res.json({
+          success: true,
+          message: 'Mobile number is required to complete your profile.',
+          data: {
+            needsMobile: true,
+            googleProfile: { googleId, email, name },
+          },
+        });
+      }
+    } else {
+      if (!rawMobile) {
+        return res.json({
+          success: true,
+          message: 'Mobile number is required to complete your profile.',
+          data: {
+            needsMobile: true,
+            googleProfile: { googleId, email, name },
+          },
+        });
+      }
+
+      if (!/^\d{10}$/.test(rawMobile)) {
+        return sendError(res, 400, 'INVALID_MOBILE', 'Please enter a valid 10-digit mobile number.');
+      }
+
+      const existingByMobile = await User.findOne({ mobile: rawMobile });
+      if (existingByMobile) {
+        if (existingByMobile.isActive === false) {
+          return sendError(
+            res,
+            403,
+            'ACCOUNT_INACTIVE',
+            'Your account is inactive. Please contact your school administrator.'
+          );
+        }
+        existingByMobile.googleId = googleId;
+        if (!existingByMobile.email && email) existingByMobile.email = email;
+        if (!existingByMobile.name && name) existingByMobile.name = name;
+        await existingByMobile.save();
+        user = existingByMobile;
+      } else {
+        const schoolByPrincipal = await School.findOne({ principalMobile: rawMobile }).lean();
+        if (schoolByPrincipal) {
+          user = await User.create({
+            name: name || schoolByPrincipal.principalName || 'School Admin',
+            mobile: rawMobile,
+            email,
+            googleId,
+            role: 'SchoolAdmin',
+            schoolId: schoolByPrincipal._id,
+            isActive: true,
+          });
+        } else {
+          user = await User.create({
+            name: name || 'User',
+            mobile: rawMobile,
+            email,
+            googleId,
+            role: rawMobile === DEMO_USER.mobile ? 'SuperAdmin' : 'Parent',
+            isActive: true,
+          });
+        }
+      }
+    }
+
+    const school = user.schoolId ? await School.findById(user.schoolId).lean() : null;
+    const onboardingComplete = school ? Boolean(school.onboardingComplete) : true;
+    const onboardingToken = !onboardingComplete && school ? school.onboardingToken : '';
+
+    const userPayload = formatUserPayload(user);
+    const token = signAuthToken(userPayload);
+    const refreshToken = signRefreshToken(userPayload);
+
+    return res.json({
+      success: true,
+      message: 'Login successful.',
+      data: {
+        needsMobile: false,
+        token,
+        refreshToken,
+        user: userPayload,
+        school: school
+          ? {
+              id: String(school._id),
+              name: school.name,
+              city: school.city,
+              medium: school.medium,
+              onboardingComplete: Boolean(school.onboardingComplete),
+              onboardingStep: school.onboardingStep,
+            }
+          : null,
+        onboardingComplete,
+        onboardingToken,
+        redirectTo: getRedirectForRole(user.role, onboardingComplete),
+      },
+    });
+  } catch (err) {
+    return sendError(res, 500, 'SERVER_ERROR', 'Unable to complete Google sign-in. Please try again.');
+  }
+}
+
+async function resolveCurrentSession(req) {
+  if (!req.user || !req.user.id) {
+    return null;
+  }
+
+  if (req.user.id === DEMO_USER.id) {
+    return {
+      userPayload: {
+        id: DEMO_USER.id,
+        name: DEMO_USER.name,
+        email: DEMO_USER.email,
+        mobile: DEMO_USER.mobile,
+        role: 'SuperAdmin',
+        schoolId: null,
+      },
+      school: null,
+      onboardingComplete: true,
+      onboardingToken: '',
+    };
+  }
+
+  const user = await User.findById(req.user.id).lean();
+  if (!user || user.isActive === false) {
+    return null;
+  }
+
+  const school = user.schoolId
+    ? await School.findById(user.schoolId)
+        .select('name city medium totalStudents onboardingComplete onboardingStep onboardingToken')
+        .lean()
+    : null;
+
+  const onboardingComplete = school ? Boolean(school.onboardingComplete) : true;
+  const onboardingToken = !onboardingComplete && school ? school.onboardingToken : '';
+
+  return {
+    userPayload: formatUserPayload(user),
+    school: school
+      ? {
+          id: String(school._id),
+          name: school.name,
+          city: school.city,
+          medium: school.medium,
+          totalStudents: school.totalStudents,
+          onboardingComplete: Boolean(school.onboardingComplete),
+          onboardingStep: school.onboardingStep,
+        }
+      : null,
+    onboardingComplete,
+    onboardingToken,
+  };
+}
+
+async function getMe(req, res) {
+  try {
+    const session = await resolveCurrentSession(req);
+    if (!session) {
+      return sendError(
+        res,
+        401,
+        'INVALID_TOKEN',
+        'Your session has expired. Please log in again.'
+      );
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        user: session.userPayload,
+        role: session.userPayload.role,
+        school: session.school,
+        onboardingComplete: session.onboardingComplete,
+        onboardingToken: session.onboardingToken,
+      },
+    });
+  } catch (err) {
+    return sendError(res, 500, 'SERVER_ERROR', 'Unable to fetch user profile.');
+  }
+}
+
+async function getSession(req, res) {
+  try {
+    const session = await resolveCurrentSession(req);
+    if (!session) {
+      return sendError(
+        res,
+        401,
+        'INVALID_TOKEN',
+        'Your session has expired. Please log in again.'
+      );
+    }
+
+    const token = signAuthToken(session.userPayload);
+    const refreshToken = signRefreshToken(session.userPayload);
+
+    return res.json({
+      success: true,
+      data: {
+        authenticated: true,
+        expiresIn: '7d',
+        token,
+        refreshToken,
+        user: session.userPayload,
+        role: session.userPayload.role,
+        school: session.school,
+        onboardingComplete: session.onboardingComplete,
+        onboardingToken: session.onboardingToken,
+      },
+    });
+  } catch (err) {
+    return sendError(res, 500, 'SERVER_ERROR', 'Unable to verify session.');
   }
 }
 
@@ -310,4 +638,4 @@ function logout(_req, res) {
   });
 }
 
-module.exports = { login, sendOtp, verifyOtp, logout, DEMO_USER };
+module.exports = { login, sendOtp, verifyOtp, googleLogin, getMe, getSession, logout, DEMO_USER };

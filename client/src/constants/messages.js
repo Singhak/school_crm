@@ -185,9 +185,25 @@ export const MESSAGES = {
   OTP_CHANGE_MOBILE: 'Change Mobile Number',
   OTP_OR_DIVIDER: 'OR',
   OTP_GOOGLE_BUTTON: 'Continue with Google',
-  OTP_GOOGLE_HELPER: 'Google sign-in will be enabled in the next update.',
+  OTP_GOOGLE_HELPER: 'Sign in quickly with your Google account.',
   OTP_NO_SIGNUP_NOTE: 'School accounts are created by invitation only.',
   OTP_BOOK_DEMO_LINK: 'Book a Demo',
+
+  // Google Login & Role Guard (STORY-704)
+  GOOGLE_SIGNING_IN: 'Signing in with Google...',
+  GOOGLE_MODAL_TITLE: 'Continue with Google',
+  GOOGLE_MODAL_SUBTITLE: 'Enter your Google account details to continue.',
+  GOOGLE_EMAIL_LABEL: 'Google Email',
+  GOOGLE_EMAIL_PLACEHOLDER: 'Enter your Google email (e.g. name@gmail.com)',
+  GOOGLE_EMAIL_INVALID: 'Please enter a valid Google email address.',
+  GOOGLE_NAME_LABEL: 'Full Name',
+  GOOGLE_NAME_PLACEHOLDER: 'Enter your full name',
+  GOOGLE_ALLOW_BUTTON: 'Allow & Continue',
+  GOOGLE_MOBILE_TITLE: 'Complete Your Profile',
+  GOOGLE_MOBILE_SUBTITLE: 'Please enter your 10-digit mobile number once to link your school account.',
+  GOOGLE_MOBILE_SAVE_BUTTON: 'Save & Continue',
+  GOOGLE_MOBILE_SAVING_BUTTON: 'Saving...',
+  AUTH_ACCESS_DENIED: 'Access denied. Redirected to your dashboard.',
 };
 
 export default MESSAGES;

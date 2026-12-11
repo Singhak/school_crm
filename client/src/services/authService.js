@@ -36,6 +36,18 @@ export async function verifyOtp(mobile, otp) {
   return api.post('/auth/verify-otp', { mobile, otp });
 }
 
+export async function googleLogin(payload) {
+  return api.post('/auth/google', payload);
+}
+
+export async function getMe() {
+  return api.get('/auth/me');
+}
+
+export async function getSession() {
+  return api.get('/auth/session');
+}
+
 export async function logout() {
   try {
     await api.post('/auth/logout');
@@ -45,7 +57,9 @@ export async function logout() {
     if (typeof window !== 'undefined') {
       try {
         window.localStorage.removeItem('token');
+        window.localStorage.removeItem('refreshToken');
         window.localStorage.removeItem('user');
+        window.localStorage.removeItem('school');
         window.localStorage.removeItem('onboarding_token');
       } catch {
         // Ignore storage errors

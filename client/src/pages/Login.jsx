@@ -3,7 +3,7 @@ import Toast from '../components/Toast';
 import { MoonIcon, SunIcon } from '../components/Icons';
 import { useTheme } from '../context/ThemeContext';
 import { MESSAGES } from '../constants/messages';
-import { sendOtp, verifyOtp } from '../services/authService';
+import { googleLogin, sendOtp, verifyOtp } from '../services/authService';
 import {
   SERVER_ERROR_MSG,
   SESSION_EXPIRED_KEY,
@@ -45,6 +45,14 @@ export default function Login() {
   const [otpError, setOtpError] = useState('');
   const [sendingOtp, setSendingOtp] = useState(false);
   const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [googleModalOpen, setGoogleModalOpen] = useState(false);
+  const [googleEmail, setGoogleEmail] = useState('');
+  const [googleName, setGoogleName] = useState('');
+  const [googleEmailError, setGoogleEmailError] = useState('');
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [pendingGoogleProfile, setPendingGoogleProfile] = useState(null);
+  const [googleMobile, setGoogleMobile] = useState('');
+  const [googleMobileError, setGoogleMobileError] = useState('');
   const [lastAction, setLastAction] = useState(null);
 
   const [toastState, setToastState] = useState({
@@ -148,8 +156,16 @@ export default function Login() {
 
       try {
         window.localStorage.setItem('token', token);
+        if (data.refreshToken) {
+          window.localStorage.setItem('refreshToken', data.refreshToken);
+        }
         if (data.user) {
           window.localStorage.setItem('user', JSON.stringify(data.user));
+        }
+        if (data.school) {
+          window.localStorage.setItem('school', JSON.stringify(data.school));
+        } else {
+          window.localStorage.removeItem('school');
         }
         if (data.onboardingComplete === false && data.onboardingToken) {
           window.localStorage.setItem('onboarding_token', data.onboardingToken);
@@ -164,11 +180,11 @@ export default function Login() {
         const target = data.onboardingToken
           ? `/onboarding?token=${encodeURIComponent(data.onboardingToken)}`
           : '/onboarding';
-        window.location.href = target;
+        window.location.replace(target);
         return;
       }
 
-      window.location.href = '/dashboard';
+      window.location.replace(data.redirectTo || '/dashboard');
     } catch (err) {
       if (err && err.isNetworkError) {
         setToastState({
@@ -203,6 +219,138 @@ export default function Login() {
     setOtp('');
     setOtpError('');
     setMobileError('');
+  }
+
+  function completeAuthRedirect(data) {
+    try {
+      window.localStorage.setItem('token', data.token);
+      if (data.refreshToken) {
+        window.localStorage.setItem('refreshToken', data.refreshToken);
+      }
+      if (data.user) {
+        window.localStorage.setItem('user', JSON.stringify(data.user));
+      }
+      if (data.school) {
+        window.localStorage.setItem('school', JSON.stringify(data.school));
+      } else {
+        window.localStorage.removeItem('school');
+      }
+      if (data.onboardingComplete === false && data.onboardingToken) {
+        window.localStorage.setItem('onboarding_token', data.onboardingToken);
+      } else {
+        window.localStorage.removeItem('onboarding_token');
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    if (data.onboardingComplete === false) {
+      const target = data.onboardingToken
+        ? `/onboarding?token=${encodeURIComponent(data.onboardingToken)}`
+        : '/onboarding';
+      window.location.replace(target);
+      return;
+    }
+
+    window.location.replace(data.redirectTo || '/dashboard');
+  }
+
+  function handleOpenGoogleAuth() {
+    setGoogleEmailError('');
+    setGoogleMobileError('');
+    setGoogleModalOpen(true);
+  }
+
+  async function submitGoogleAuth(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const trimmedEmail = googleEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setGoogleEmailError(MESSAGES.GOOGLE_EMAIL_INVALID);
+      return;
+    }
+
+    setGoogleEmailError('');
+    setLastAction('google');
+    setGoogleLoading(true);
+
+    try {
+      const res = await googleLogin({
+        email: trimmedEmail,
+        name: googleName.trim(),
+      });
+      const data = (res && res.data) || {};
+
+      if (data.needsMobile) {
+        setPendingGoogleProfile(
+          data.googleProfile || { email: trimmedEmail, name: googleName.trim() }
+        );
+        setGoogleModalOpen(false);
+        setGoogleMobile('');
+        setGoogleMobileError('');
+        return;
+      }
+
+      if (!data.token) {
+        setGoogleEmailError(MESSAGES.AUTH_TOKEN_MISSING);
+        return;
+      }
+
+      completeAuthRedirect(data);
+    } catch (err) {
+      if (err && err.isNetworkError) {
+        setToastState({
+          open: true,
+          title: SERVER_ERROR_MSG,
+          subtitle: MESSAGES.SERVER_RETRY_SUBTITLE,
+          tone: 'error',
+          canRetry: true,
+        });
+      } else {
+        setGoogleEmailError((err && err.message) || MESSAGES.SAVE_FAILED);
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
+  }
+
+  async function submitGoogleMobile(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const trimmedMobile = googleMobile.trim();
+    if (!validateMobile(trimmedMobile)) {
+      setGoogleMobileError(MESSAGES.OTP_MOBILE_INVALID);
+      return;
+    }
+
+    setGoogleMobileError('');
+    setLastAction('google-mobile');
+    setGoogleLoading(true);
+
+    try {
+      const res = await googleLogin({
+        ...(pendingGoogleProfile || {}),
+        mobile: trimmedMobile,
+      });
+      const data = (res && res.data) || {};
+      if (!data.token) {
+        setGoogleMobileError(MESSAGES.AUTH_TOKEN_MISSING);
+        return;
+      }
+      completeAuthRedirect(data);
+    } catch (err) {
+      if (err && err.isNetworkError) {
+        setToastState({
+          open: true,
+          title: SERVER_ERROR_MSG,
+          subtitle: MESSAGES.SERVER_RETRY_SUBTITLE,
+          tone: 'error',
+          canRetry: true,
+        });
+      } else {
+        setGoogleMobileError((err && err.message) || MESSAGES.SAVE_FAILED);
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
   }
 
   return (
@@ -349,12 +497,12 @@ export default function Login() {
 
         <button
           type="button"
-          disabled
-          title={MESSAGES.OTP_GOOGLE_HELPER}
-          className="w-full h-[44px] rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)] text-sm font-medium flex items-center justify-center gap-2.5 opacity-65 cursor-not-allowed"
+          onClick={handleOpenGoogleAuth}
+          disabled={googleLoading}
+          className="w-full h-[44px] rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-sm font-medium flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer transition-colors"
         >
           <GoogleIcon />
-          <span>{MESSAGES.OTP_GOOGLE_BUTTON}</span>
+          <span>{googleLoading ? MESSAGES.GOOGLE_SIGNING_IN : MESSAGES.OTP_GOOGLE_BUTTON}</span>
         </button>
 
         <p className="mt-5 text-center text-xs text-[var(--text-muted)]">
@@ -365,6 +513,160 @@ export default function Login() {
         </p>
       </div>
 
+      {googleModalOpen ? (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="google-modal-title"
+        >
+          <div className="w-full max-w-sm bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-lg p-6">
+            <div className="flex items-center gap-2.5 mb-2">
+              <GoogleIcon />
+              <h2
+                id="google-modal-title"
+                className="text-base font-bold text-[var(--text-primary)]"
+              >
+                {MESSAGES.GOOGLE_MODAL_TITLE}
+              </h2>
+            </div>
+            <p className="text-xs text-[var(--text-muted)] mb-4">
+              {MESSAGES.GOOGLE_MODAL_SUBTITLE}
+            </p>
+            <form onSubmit={submitGoogleAuth} className="space-y-3.5" noValidate>
+              <div>
+                <label
+                  htmlFor="google-email"
+                  className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                >
+                  {MESSAGES.GOOGLE_EMAIL_LABEL} <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="google-email"
+                  type="email"
+                  className={INPUT_CLASS}
+                  value={googleEmail}
+                  onChange={(e) => {
+                    setGoogleEmail(e.target.value);
+                    if (googleEmailError) setGoogleEmailError('');
+                  }}
+                  placeholder={MESSAGES.GOOGLE_EMAIL_PLACEHOLDER}
+                  autoFocus
+                />
+                {googleEmailError ? (
+                  <p className="text-xs text-red-500 mt-1" role="alert">
+                    {googleEmailError}
+                  </p>
+                ) : null}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="google-name"
+                  className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                >
+                  {MESSAGES.GOOGLE_NAME_LABEL}
+                </label>
+                <input
+                  id="google-name"
+                  type="text"
+                  className={INPUT_CLASS}
+                  value={googleName}
+                  onChange={(e) => setGoogleName(e.target.value)}
+                  placeholder={MESSAGES.GOOGLE_NAME_PLACEHOLDER}
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setGoogleModalOpen(false)}
+                  className="h-[40px] px-4 rounded-[10px] border border-[var(--border-color)] text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                >
+                  {MESSAGES.BTN_CANCEL}
+                </button>
+                <button
+                  type="submit"
+                  disabled={googleLoading}
+                  className="h-[40px] px-4 rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
+                >
+                  {googleLoading ? MESSAGES.GOOGLE_SIGNING_IN : MESSAGES.GOOGLE_ALLOW_BUTTON}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      {pendingGoogleProfile ? (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="google-mobile-title"
+        >
+          <div className="w-full max-w-sm bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-lg p-6">
+            <h2
+              id="google-mobile-title"
+              className="text-base font-bold text-[var(--text-primary)] mb-1"
+            >
+              {MESSAGES.GOOGLE_MOBILE_TITLE}
+            </h2>
+            <p className="text-xs text-[var(--text-muted)] mb-4">
+              {MESSAGES.GOOGLE_MOBILE_SUBTITLE}
+            </p>
+            <form onSubmit={submitGoogleMobile} className="space-y-4" noValidate>
+              <div>
+                <label
+                  htmlFor="google-mobile-input"
+                  className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                >
+                  {MESSAGES.OTP_MOBILE_LABEL} <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="google-mobile-input"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  className={INPUT_CLASS}
+                  value={googleMobile}
+                  onChange={(e) => {
+                    setGoogleMobile(e.target.value);
+                    if (googleMobileError) setGoogleMobileError('');
+                  }}
+                  placeholder={MESSAGES.OTP_MOBILE_PLACEHOLDER}
+                  autoFocus
+                />
+                {googleMobileError ? (
+                  <p className="text-xs text-red-500 mt-1" role="alert">
+                    {googleMobileError}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingGoogleProfile(null)}
+                  className="h-[40px] px-4 rounded-[10px] border border-[var(--border-color)] text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                >
+                  {MESSAGES.BTN_CANCEL}
+                </button>
+                <button
+                  type="submit"
+                  disabled={googleLoading}
+                  className="h-[40px] px-4 rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
+                >
+                  {googleLoading
+                    ? MESSAGES.GOOGLE_MOBILE_SAVING_BUTTON
+                    : MESSAGES.GOOGLE_MOBILE_SAVE_BUTTON}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
       <Toast
         open={toastState.open}
         title={toastState.title}
@@ -374,6 +676,10 @@ export default function Login() {
           toastState.canRetry
             ? lastAction === 'verify'
               ? submitVerifyOtp
+              : lastAction === 'google'
+              ? submitGoogleAuth
+              : lastAction === 'google-mobile'
+              ? submitGoogleMobile
               : requestOtp
             : undefined
         }
