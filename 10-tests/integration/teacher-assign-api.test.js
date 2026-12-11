@@ -135,7 +135,7 @@ test('STORY-402 Golden API Tests 1..6', async () => {
     });
     assert.equal(res2.status, 409);
     const body2 = await res2.json();
-    assert.equal(body2.message, 'Is Time par Teacher pehle se assign hai');
+    assert.equal(body2.message, 'Teacher is already assigned at this time.');
 
     // Test 3: Overlapping Class Period Blocked
     const res3 = await fetch(`${ctx.baseUrl}/assign`, {
@@ -151,7 +151,7 @@ test('STORY-402 Golden API Tests 1..6', async () => {
     });
     assert.equal(res3.status, 409);
     const body3 = await res3.json();
-    assert.equal(body3.message, 'Is Class ke is Period me Teacher pehle se hai');
+    assert.equal(body3.message, 'A teacher is already assigned to this class and period.');
 
     // Test 4: Timetable Filter Works
     const res4 = await fetch(`${ctx.baseUrl}/timetable?class=Class%201&day=Monday`, { headers });
@@ -174,7 +174,7 @@ test('STORY-402 Golden API Tests 1..6', async () => {
     });
     assert.equal(res5.status, 400);
     const body5 = await res5.json();
-    assert.equal(body5.message, 'Inactive Teacher ko Assign nahi kar sakte');
+    assert.equal(body5.message, 'Cannot assign an inactive teacher.');
 
     // Test 6: Assign Delete Allowed, Teacher NOT deleted
     const res6 = await fetch(`${ctx.baseUrl}/assign/${assignId}`, {

@@ -25,11 +25,11 @@ test('valid enquiry input passes validation', () => {
 test('missing mandatory fields returns validation errors', () => {
   const result = validateEnquiryInput({});
   assert.equal(result.valid, false);
-  assert.ok(result.errors.includes('Student Naam chahiye'));
-  assert.ok(result.errors.includes('Class Seeking chahiye'));
-  assert.ok(result.errors.includes('Parent Naam chahiye'));
-  assert.ok(result.errors.includes('Mobile chahiye'));
-  assert.ok(result.errors.includes('Source chahiye'));
+  assert.ok(result.errors.includes('Student name is required.'));
+  assert.ok(result.errors.includes('Class seeking is required.'));
+  assert.ok(result.errors.includes('Parent name is required.'));
+  assert.ok(result.errors.includes('Mobile number is required.'));
+  assert.ok(result.errors.includes('Source is required.'));
 });
 
 test('9 digit mobile fails with 10 digit error', () => {
@@ -42,7 +42,7 @@ test('9 digit mobile fails with 10 digit error', () => {
   });
 
   assert.equal(result.valid, false);
-  assert.ok(result.errors.includes('Mobile 10 digit ka hona chahiye'));
+  assert.ok(result.errors.includes('Mobile number must be 10 digits.'));
 });
 
 test('non-numeric 10 char mobile fails validation', () => {
@@ -55,7 +55,7 @@ test('non-numeric 10 char mobile fails validation', () => {
   });
 
   assert.equal(result.valid, false);
-  assert.ok(result.errors.includes('Mobile 10 digit ka hona chahiye'));
+  assert.ok(result.errors.includes('Mobile number must be 10 digits.'));
 });
 
 test('invalid source fails validation', () => {
@@ -68,7 +68,7 @@ test('invalid source fails validation', () => {
   });
 
   assert.equal(result.valid, false);
-  assert.ok(result.errors.includes('Source sahi nahi hai'));
+  assert.ok(result.errors.includes('Invalid source.'));
 });
 
 test('validateFollowupInput passes with valid remark and future date', () => {
@@ -96,7 +96,7 @@ test('validateFollowupInput fails when remark is empty', () => {
   );
 
   assert.equal(result.valid, false);
-  assert.ok(result.errors.includes('Follow-up Remark chahiye'));
+  assert.ok(result.errors.includes('Follow-up remark is required.'));
 });
 
 test('validateFollowupInput fails when status is lost without reason', () => {
@@ -110,7 +110,7 @@ test('validateFollowupInput fails when status is lost without reason', () => {
   );
 
   assert.equal(result.valid, false);
-  assert.ok(result.errors.includes('Lost Reason chahiye'));
+  assert.ok(result.errors.includes('Lost reason is required.'));
 });
 
 test('validateFollowupInput fails when next_followup_date is in the past', () => {
@@ -123,5 +123,5 @@ test('validateFollowupInput fails when next_followup_date is in the past', () =>
   );
 
   assert.equal(result.valid, false);
-  assert.ok(result.errors.includes('Follow-up Date aaj se pehle ki nahi ho sakti'));
+  assert.ok(result.errors.includes('Follow-up date cannot be in the past.'));
 });

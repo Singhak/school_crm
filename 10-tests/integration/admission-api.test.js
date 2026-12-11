@@ -197,7 +197,7 @@ test('STORY-103 Admission Convert + Student List + Golden Tests', async (t) => {
     );
     assert.equal(res.status, 400);
     assert.equal(res.body.success, false);
-    assert.equal(res.body.error.message, 'Lost enquiry se Admission nahi hoga');
+    assert.equal(res.body.error.message, 'Cannot admit a lost enquiry.');
   });
 
   await t.test('rejects admission when section is missing', async () => {
@@ -209,7 +209,7 @@ test('STORY-103 Admission Convert + Student List + Golden Tests', async (t) => {
       adminToken
     );
     assert.equal(res.status, 400);
-    assert.equal(res.body.error.message, 'Section chahiye');
+    assert.equal(res.body.error.message, 'Section is required.');
   });
 
   await t.test('Golden Test 1 & 2 & 4: Convert enquiry auto-fills student, generates ADM-2026-001, updates status to admitted', async () => {

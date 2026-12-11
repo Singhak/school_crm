@@ -29,7 +29,7 @@ test('validateFeeCollectInput - rejects zero or negative amountPaid', () => {
     paymentMode: 'Cash',
   });
   assert.equal(zeroRes.valid, false);
-  assert.ok(zeroRes.errors.includes('Amount 0 se zyada hona chahiye'));
+  assert.ok(zeroRes.errors.includes('Amount must be greater than 0.'));
 
   const negRes = validateFeeCollectInput({
     studentId: 'stu-1',
@@ -37,7 +37,7 @@ test('validateFeeCollectInput - rejects zero or negative amountPaid', () => {
     paymentMode: 'Card',
   });
   assert.equal(negRes.valid, false);
-  assert.ok(negRes.errors.includes('Amount 0 se zyada hona chahiye'));
+  assert.ok(negRes.errors.includes('Amount must be greater than 0.'));
 });
 
 test('validateFeeCollectInput - rejects amountPaid greater than dueAmount', () => {
@@ -51,7 +51,7 @@ test('validateFeeCollectInput - rejects amountPaid greater than dueAmount', () =
   );
 
   assert.equal(result.valid, false);
-  assert.ok(result.errors.includes('Due se zyada Fee nahi le sakte'));
+  assert.ok(result.errors.includes('Amount paid cannot exceed the due amount.'));
 });
 
 test('validateFeeCollectInput - rejects missing studentId and invalid paymentMode', () => {
@@ -62,6 +62,6 @@ test('validateFeeCollectInput - rejects missing studentId and invalid paymentMod
   });
 
   assert.equal(result.valid, false);
-  assert.ok(result.errors.includes('Student select karna zaroori hai'));
-  assert.ok(result.errors.includes('Payment Mode Cash, UPI ya Card hona chahiye'));
+  assert.ok(result.errors.includes('Please select a student.'));
+  assert.ok(result.errors.includes('Payment mode must be Cash, UPI, or Card.'));
 });

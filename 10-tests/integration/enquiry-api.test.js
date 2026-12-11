@@ -177,7 +177,7 @@ test('Enquiry API + Golden Test 4 (Sahi Enquiry)', async (t) => {
     });
     assert.equal(res.status, 400);
     assert.equal(res.body.success, false);
-    assert.equal(res.body.error.message, 'Mobile 10 digit ka hona chahiye');
+    assert.equal(res.body.error.message, 'Mobile number must be 10 digits.');
   });
 
   await t.test('Golden Test 4: valid enquiry saves and appears in GET /api/enquiries with followup_date', async () => {
@@ -321,7 +321,7 @@ test('STORY-102 Follow-up + List API + Golden Tests', async (t) => {
     });
     assert.equal(res.status, 400);
     assert.equal(res.body.success, false);
-    assert.equal(res.body.error.message, 'Follow-up Remark chahiye');
+    assert.equal(res.body.error.message, 'Follow-up remark is required.');
   });
 
   await t.test('Golden Test 3: PATCH /api/enquiries/:id/followup rejects lost without reason', async () => {
@@ -335,7 +335,7 @@ test('STORY-102 Follow-up + List API + Golden Tests', async (t) => {
     });
     assert.equal(res.status, 400);
     assert.equal(res.body.success, false);
-    assert.equal(res.body.error.message, 'Lost Reason chahiye');
+    assert.equal(res.body.error.message, 'Lost reason is required.');
   });
 
   await t.test('PATCH /api/enquiries/:id/followup updates remark, date, status, and audit log', async () => {

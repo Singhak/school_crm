@@ -153,7 +153,7 @@ test('Fee Collect API - fee summary, collect, receipt generation, due check, and
       },
     });
     assert.equal(overPay.status, 400);
-    assert.equal(overPay.data.error.message, 'Due se zyada Fee nahi le sakte');
+    assert.equal(overPay.data.error.message, 'Amount paid cannot exceed the due amount.');
 
     // First valid collection: 5000 via UPI
     const collect1 = await requestJson(baseUrl, '/api/fees/collect', {
@@ -200,7 +200,7 @@ test('Fee Collect API - fee summary, collect, receipt generation, due check, and
       },
     });
     assert.equal(afterFull.status, 400);
-    assert.equal(afterFull.data.error.message, 'Due se zyada Fee nahi le sakte');
+    assert.equal(afterFull.data.error.message, 'Amount paid cannot exceed the due amount.');
 
     // Get receipt by ID
     const payment1Id = collect1.data.data.payment._id;

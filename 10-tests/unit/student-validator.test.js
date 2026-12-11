@@ -26,7 +26,7 @@ test('validateStudentQuery sanitizes search and filters', () => {
 test('validateStudentQuery rejects invalid status', () => {
   const res = validateStudentQuery({ status: 'deleted' });
   assert.equal(res.valid, false);
-  assert.ok(res.errors.includes('Status active ya inactive hona chahiye'));
+  assert.ok(res.errors.includes('Status must be active or inactive.'));
 });
 
 test('validateStudentInput validates required student fields', () => {
@@ -42,9 +42,9 @@ test('validateStudentInput validates required student fields', () => {
 
   const invalid = validateStudentInput({ mobile: '12345' });
   assert.equal(invalid.valid, false);
-  assert.ok(invalid.errors.includes('Student Naam chahiye'));
-  assert.ok(invalid.errors.includes('Section chahiye'));
-  assert.ok(invalid.errors.includes('Mobile 10 digit ka hona chahiye'));
+  assert.ok(invalid.errors.includes('Student name is required.'));
+  assert.ok(invalid.errors.includes('Section is required.'));
+  assert.ok(invalid.errors.includes('Mobile number must be 10 digits.'));
 });
 
 test('validateStudentUpdate validates name, class, section, mobile, and address', () => {
@@ -71,7 +71,7 @@ test('validateStudentUpdate validates name, class, section, mobile, and address'
     mobile: '12345',
   });
   assert.equal(invalid.valid, false);
-  assert.ok(invalid.errors.includes('Student Naam chahiye'));
-  assert.ok(invalid.errors.includes('Class chahiye'));
-  assert.ok(invalid.errors.includes('Mobile 10 digit ka hona chahiye'));
+  assert.ok(invalid.errors.includes('Student name is required.'));
+  assert.ok(invalid.errors.includes('Class is required.'));
+  assert.ok(invalid.errors.includes('Mobile number must be 10 digits.'));
 });

@@ -215,7 +215,7 @@ test('STORY-304 Golden Tests 1-6: Leave Application + Approval API', async () =>
     });
     const badRangeJson = await badRangeRes.json();
     assert.equal(badRangeRes.status, 400);
-    assert.equal(badRangeJson.message, 'From Date To Date se bada nahi ho sakta');
+    assert.equal(badRangeJson.message, 'From date cannot be later than To date.');
     assert.equal(leaves.length, 0);
 
     // Test 1: Apply Leave Creates Pending
@@ -248,7 +248,7 @@ test('STORY-304 Golden Tests 1-6: Leave Application + Approval API', async () =>
     });
     const overlapJson = await overlapRes.json();
     assert.equal(overlapRes.status, 400);
-    assert.equal(overlapJson.message, 'Is date par Leave pehle se hai');
+    assert.equal(overlapJson.message, 'A leave request already exists for this date.');
     assert.equal(leaves.length, 1);
 
     // Test 6 (before approving): Reject Needs Reason -> Status stays Pending

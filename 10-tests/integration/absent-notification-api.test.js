@@ -239,12 +239,12 @@ test('STORY-303 Golden Tests 1 to 5 + History', async (t) => {
       });
       assert.equal(status, 201);
       assert.equal(json.success, true);
-      assert.equal(json.message, 'Alert bhej diya');
+      assert.equal(json.message, 'Alert sent successfully.');
       assert.equal(json.data.channel, 'WhatsApp');
       assert.equal(json.data.status, 'Sent');
-      assert.ok(json.data.message.includes('Namaste, Parent A ji,'));
+      assert.ok(json.data.message.includes('Hello Parent A,'));
       assert.ok(json.data.message.includes(`Student A (Class ${testClass})`));
-      assert.ok(json.data.message.includes(`aaj ${todayYMD} ko School nahi aaya hai.`));
+      assert.ok(json.data.message.includes(`was absent from school on ${todayYMD}.`));
 
       const dbCount = reminders.filter((r) => r.studentId === 'stu-a').length;
       assert.equal(dbCount, 1);
@@ -257,7 +257,7 @@ test('STORY-303 Golden Tests 1 to 5 + History', async (t) => {
       });
       assert.equal(status, 400);
       assert.equal(json.success, false);
-      assert.equal(json.message, 'Aaj Alert pehle hi bheja gaya hai');
+      assert.equal(json.message, 'Alert has already been sent today.');
 
       const dbCount = reminders.filter((r) => r.studentId === 'stu-a').length;
       assert.equal(dbCount, 1);
