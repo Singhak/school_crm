@@ -26,6 +26,7 @@ import HomeworkList from './pages/HomeworkList';
 import HomeworkDetail from './pages/HomeworkDetail';
 import NotificationHistory from './pages/NotificationHistory';
 import EnquiryList from './pages/EnquiryList';
+import EnquiryForm from './pages/EnquiryForm';
 import StudentDetail from './pages/StudentDetail';
 import StudentEdit from './pages/StudentEdit';
 import StudentList from './pages/StudentList';
@@ -80,6 +81,8 @@ export default function App() {
     pathname === '/receptionist-dashboard' ||
     pathname === '/teacher-dashboard' ||
     pathname === '/parent-dashboard' ||
+    pathname === '/enquiries' ||
+    pathname.startsWith('/enquiries/') ||
     isTeacherRoute;
   const isSuperAdminRoute =
     pathname === '/admin' ||
@@ -88,6 +91,8 @@ export default function App() {
 
   function resolveInitialTab() {
     if (isSuperAdminRoute) return 'super-admin-leads';
+    if (pathname === '/enquiries/new') return 'enquiries-new';
+    if (pathname === '/enquiries') return 'enquiries';
     if (pathname === '/teacher/my-classes' || pathname === '/students') return 'my-classes';
     if (pathname === '/teacher/timetable') return 'timetable';
     if (pathname === '/teacher/attendance') return 'attendance';
@@ -178,9 +183,17 @@ export default function App() {
   const [reportCardSelection, setReportCardSelection] = useState(null);
   const [notifyExamId, setNotifyExamId] = useState('');
   const [topbarSearch, setTopbarSearch] = useState('');
+  const [enquirySavedToastOpen, setEnquirySavedToastOpen] = useState(false);
 
   function handleSelectTab(tabId) {
     setActiveTab(tabId);
+    if (typeof window !== 'undefined' && window.history && window.history.pushState) {
+      if (tabId === 'enquiries-new' && window.location.pathname !== '/enquiries/new') {
+        window.history.pushState(null, '', '/enquiries/new');
+      } else if (tabId === 'enquiries' && window.location.pathname !== '/enquiries') {
+        window.history.pushState(null, '', '/enquiries');
+      }
+    }
     if (tabId === 'homework') {
       setSelectedHomeworkId(null);
     }
@@ -389,8 +402,20 @@ export default function App() {
               )
             ) : activeTab === 'notifications' ? (
               <NotificationHistory />
+            ) : activeTab === 'enquiries-new' ? (
+              <EnquiryForm
+                onSuccess={() => {
+                  setEnquirySavedToastOpen(true);
+                  handleSelectTab('enquiries');
+                }}
+                onCancel={() => handleSelectTab('enquiries')}
+              />
             ) : activeTab === 'enquiries' ? (
-              <EnquiryList hideHeader externalSearch={topbarSearch} />
+              <EnquiryList
+                hideHeader
+                externalSearch={topbarSearch}
+                onNewEnquiry={() => handleSelectTab('enquiries-new')}
+              />
             ) : activeTab === 'attendance' ? (
               <AttendanceMark />
             ) : activeTab === 'attendance-report' ? (
@@ -503,6 +528,13 @@ export default function App() {
                 subtitle=""
                 tone="warning"
                 onClose={() => setAccessDeniedToastOpen(false)}
+              />
+              <Toast
+                open={enquirySavedToastOpen}
+                title="Enquiry saved"
+                subtitle="New enquiry has been added to the list."
+                tone="success"
+                onClose={() => setEnquirySavedToastOpen(false)}
               />
             </>
           );

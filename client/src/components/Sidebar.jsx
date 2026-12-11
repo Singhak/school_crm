@@ -9,6 +9,7 @@ import {
   ClipboardListIcon,
   HomeIcon,
   LayersIcon,
+  PlusIcon,
   UsersIcon,
   WalletIcon,
 } from './Icons';
@@ -39,6 +40,7 @@ export const NAV_GROUPS = [
   {
     group: 'ADMISSION',
     items: [
+      { id: 'enquiries-new', label: 'Add Enquiry', title: 'Add New Enquiry', Icon: PlusIcon },
       { id: 'enquiries', label: 'Enquiry List', title: 'Enquiry List', Icon: ClipboardListIcon },
       { id: 'students', label: 'Student List', title: 'Student List', Icon: UsersIcon },
     ],
@@ -157,6 +159,7 @@ const ROLE_ALLOWED_TABS = {
   ]),
   receptionist: new Set([
     'dashboard',
+    'enquiries-new',
     'enquiries',
     'students',
     'notices',

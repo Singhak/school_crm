@@ -112,7 +112,7 @@ export default function ReceptionistDashboard({ sessionData = null, onNavigate }
           </button>
           <button
             type="button"
-            onClick={() => onNavigate && onNavigate('enquiries')}
+            onClick={() => onNavigate && onNavigate('enquiries-new')}
             className="inline-flex items-center gap-2 px-4 h-10 rounded-[10px] bg-[#1E40AF] text-white text-sm font-medium hover:bg-blue-800 transition-colors"
           >
             <ClipboardListIcon className="w-4 h-4" />
