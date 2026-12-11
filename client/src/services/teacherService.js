@@ -24,12 +24,7 @@ export async function updateTeacher(id, payload) {
 }
 
 export async function assignTeacher(payload) {
-  const res = await safeFetch(`${TEACHERS_API}/assign`, {
-    method: 'POST',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(payload),
-  });
-  return parseResponse(res);
+  return api.post('/teachers/assign', payload);
 }
 
 export async function getAssigns({ teacherId = '', className = '', day = '' } = {}) {
@@ -39,13 +34,8 @@ export async function getAssigns({ teacherId = '', className = '', day = '' } = 
   if (day && day.trim()) params.set('day', day.trim());
 
   const query = params.toString();
-  const url = query ? `${TEACHERS_API}/assign?${query}` : `${TEACHERS_API}/assign`;
-
-  const res = await safeFetch(url, {
-    method: 'GET',
-    headers: getAuthHeaders(),
-  });
-  return parseResponse(res);
+  const url = query ? `/teachers/assign?${query}` : '/teachers/assign';
+  return api.get(url);
 }
 
 export async function getTimetable({ className = '', day = '', teacherId = '' } = {}) {
@@ -55,30 +45,16 @@ export async function getTimetable({ className = '', day = '', teacherId = '' } 
   if (teacherId && teacherId.trim()) params.set('teacherId', teacherId.trim());
 
   const query = params.toString();
-  const url = query ? `${TEACHERS_API}/timetable?${query}` : `${TEACHERS_API}/timetable`;
-
-  const res = await safeFetch(url, {
-    method: 'GET',
-    headers: getAuthHeaders(),
-  });
-  return parseResponse(res);
+  const url = query ? `/teachers/timetable?${query}` : '/teachers/timetable';
+  return api.get(url);
 }
 
 export async function deleteAssign(id) {
-  const res = await safeFetch(`${TEACHERS_API}/assign/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    headers: getAuthHeaders(),
-  });
-  return parseResponse(res);
+  return api.delete(`/teachers/assign/${encodeURIComponent(id)}`);
 }
 
 export async function applyTeacherLeave(payload) {
-  const res = await safeFetch(`${TEACHERS_API}/leave`, {
-    method: 'POST',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(payload),
-  });
-  return parseResponse(res);
+  return api.post('/teachers/leave', payload);
 }
 
 export async function getTeacherLeaves({ teacherId = '', status = '' } = {}) {
@@ -87,31 +63,16 @@ export async function getTeacherLeaves({ teacherId = '', status = '' } = {}) {
   if (status && status.trim()) params.set('status', status.trim());
 
   const query = params.toString();
-  const url = query ? `${TEACHERS_API}/leave?${query}` : `${TEACHERS_API}/leave`;
-
-  const res = await safeFetch(url, {
-    method: 'GET',
-    headers: getAuthHeaders(),
-  });
-  return parseResponse(res);
+  const url = query ? `/teachers/leave?${query}` : '/teachers/leave';
+  return api.get(url);
 }
 
 export async function approveTeacherLeave(id, payload = {}) {
-  const res = await safeFetch(`${TEACHERS_API}/leave/${encodeURIComponent(id)}/approve`, {
-    method: 'PUT',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(payload),
-  });
-  return parseResponse(res);
+  return api.put(`/teachers/leave/${encodeURIComponent(id)}/approve`, payload);
 }
 
 export async function rejectTeacherLeave(id, payload) {
-  const res = await safeFetch(`${TEACHERS_API}/leave/${encodeURIComponent(id)}/reject`, {
-    method: 'PUT',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(payload),
-  });
-  return parseResponse(res);
+  return api.put(`/teachers/leave/${encodeURIComponent(id)}/reject`, payload);
 }
 
 export async function getTeacherReport({ date = '', subject = '' } = {}) {
@@ -121,34 +82,20 @@ export async function getTeacherReport({ date = '', subject = '' } = {}) {
 
   const query = params.toString();
   const url = query
-    ? `${TEACHERS_API}/report/summary?${query}`
-    : `${TEACHERS_API}/report/summary`;
-
-  const res = await safeFetch(url, {
-    method: 'GET',
-    headers: getAuthHeaders(),
-  });
-  return parseResponse(res);
+    ? `/teachers/report/summary?${query}`
+    : '/teachers/report/summary';
+  return api.get(url);
 }
 
 export async function getTeacherLedger(teacherId) {
   const params = new URLSearchParams();
   if (teacherId) params.set('teacherId', String(teacherId).trim());
 
-  const res = await safeFetch(`${TEACHERS_API}/ledger?${params.toString()}`, {
-    method: 'GET',
-    headers: getAuthHeaders(),
-  });
-  return parseResponse(res);
+  return api.get(`/teachers/ledger?${params.toString()}`);
 }
 
 export async function createTeacherCorrection(payload) {
-  const res = await safeFetch(`${TEACHERS_API}/correction`, {
-    method: 'POST',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(payload),
-  });
-  return parseResponse(res);
+  return api.post('/teachers/correction', payload);
 }
 
 export async function getTeacherCorrectionHistory(teacherId = '') {
@@ -159,12 +106,7 @@ export async function getTeacherCorrectionHistory(teacherId = '') {
 
   const query = params.toString();
   const url = query
-    ? `${TEACHERS_API}/correction/history?${query}`
-    : `${TEACHERS_API}/correction/history`;
-
-  const res = await safeFetch(url, {
-    method: 'GET',
-    headers: getAuthHeaders(),
-  });
-  return parseResponse(res);
+    ? `/teachers/correction/history?${query}`
+    : '/teachers/correction/history';
+  return api.get(url);
 }

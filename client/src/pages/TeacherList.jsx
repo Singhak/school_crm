@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ReportCard from '../components/ReportCard';
 import TeacherCard from '../components/TeacherCard';
 import Toast from '../components/Toast';
+import ViewModeToggle from '../components/ViewModeToggle';
 import {
   AlertCircleIcon,
   CalendarIcon,
@@ -53,6 +54,22 @@ export default function TeacherList({ onSelectTeacher }) {
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [toastOpen, setToastOpen] = useState(false);
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      return localStorage.getItem('teacherViewMode') === 'list' ? 'list' : 'grid';
+    } catch {
+      return 'grid';
+    }
+  });
+
+  function handleViewModeChange(mode) {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('teacherViewMode', mode);
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
@@ -294,21 +311,29 @@ export default function TeacherList({ onSelectTeacher }) {
           </div>
         </div>
 
-        {hasFilters ? (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setSubjectFilter('');
-                setStatusFilter('');
-              }}
-              className="text-sm font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
-            >
-              Reset Filters
-            </button>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100">
+          <p className="text-xs font-medium text-slate-500">
+            Showing <strong className="font-semibold text-slate-700">{teachers.length}</strong>{' '}
+            {teachers.length === 1 ? 'teacher' : 'teachers'}
+          </p>
+
+          <div className="flex items-center gap-3">
+            {hasFilters ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setSubjectFilter('');
+                  setStatusFilter('');
+                }}
+                className="text-sm font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            ) : null}
+            <ViewModeToggle value={viewMode} onChange={handleViewModeChange} />
           </div>
-        ) : null}
+        </div>
       </div>
 
       {/* Add Teacher Form */}
@@ -497,7 +522,13 @@ export default function TeacherList({ onSelectTeacher }) {
 
       {/* List / Loading / Empty State */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div
+          className={
+            viewMode === 'list'
+              ? 'space-y-3'
+              : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5'
+          }
+        >
           {[1, 2, 3].map((card) => (
             <div
               key={card}
@@ -545,7 +576,11 @@ export default function TeacherList({ onSelectTeacher }) {
         </div>
       ) : (
         <section
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+          className={
+            viewMode === 'list'
+              ? 'space-y-3'
+              : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5'
+          }
           aria-label="Teacher Cards"
         >
           {teachers.map((teacher) => (
@@ -553,6 +588,7 @@ export default function TeacherList({ onSelectTeacher }) {
               key={teacher._id || teacher.id}
               teacher={teacher}
               onSelect={onSelectTeacher}
+              viewMode={viewMode}
             />
           ))}
         </section>
