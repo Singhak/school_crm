@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import ReportCard from '../components/ReportCard';
 import StudentCard from '../components/StudentCard';
 import Toast from '../components/Toast';
+import ViewModeToggle from '../components/ViewModeToggle';
 import {
   AlertCircleIcon,
   CheckCircleIcon,
@@ -23,6 +24,22 @@ export default function StudentList({ onGoToEnquiries, onSelectStudent }) {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [toastOpen, setToastOpen] = useState(false);
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      return localStorage.getItem('studentViewMode') === 'list' ? 'list' : 'grid';
+    } catch {
+      return 'grid';
+    }
+  });
+
+  function handleViewModeChange(mode) {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('studentViewMode', mode);
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   const loadStudents = useCallback(async () => {
     setLoading(true);
@@ -67,24 +84,42 @@ export default function StudentList({ onGoToEnquiries, onSelectStudent }) {
       </section>
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-        <label htmlFor="student-search" className={LABEL_CLASS}>
-          Search Student
-        </label>
-        <div className="relative">
-          <SearchIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            id="student-search"
-            type="text"
-            className={INPUT_CLASS}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by student name, admission no., mobile, or class..."
-          />
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="flex-1 min-w-0">
+            <label htmlFor="student-search" className={LABEL_CLASS}>
+              Search Student
+            </label>
+            <div className="relative">
+              <SearchIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="student-search"
+                type="text"
+                className={INPUT_CLASS}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by student name, admission no., mobile, or class..."
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between sm:justify-end gap-3">
+            <p className="text-xs font-medium text-slate-500 sm:hidden">
+              <strong className="font-semibold text-slate-700">{students.length}</strong>{' '}
+              {students.length === 1 ? 'student' : 'students'}
+            </p>
+            <ViewModeToggle value={viewMode} onChange={handleViewModeChange} />
+          </div>
         </div>
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div
+          className={
+            viewMode === 'list'
+              ? 'space-y-3'
+              : 'grid grid-cols-1 md:grid-cols-2 gap-5'
+          }
+        >
           {[1, 2, 3, 4].map((card) => (
             <div
               key={card}
@@ -126,12 +161,20 @@ export default function StudentList({ onGoToEnquiries, onSelectStudent }) {
           ) : null}
         </div>
       ) : (
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-5" aria-label="Student List">
+        <section
+          className={
+            viewMode === 'list'
+              ? 'space-y-3'
+              : 'grid grid-cols-1 md:grid-cols-2 gap-5'
+          }
+          aria-label="Student List"
+        >
           {students.map((student) => (
             <StudentCard
               key={student._id || student.id}
               student={student}
               onSelect={onSelectStudent}
+              viewMode={viewMode}
             />
           ))}
         </section>

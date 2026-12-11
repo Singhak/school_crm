@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ReportCard from '../components/ReportCard';
 import TimetableCard from '../components/TimetableCard';
+import Toast from '../components/Toast';
 import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
@@ -91,7 +92,8 @@ export default function TeacherAssign({ onOpenTimetable }) {
   const [viewMode, setViewMode] = useState('teacher');
 
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [toastOpen, setToastOpen] = useState(false);
+  const [toastTitle, setToastTitle] = useState(MESSAGES.SERVER_UNREACHABLE);
 
   const [form, setForm] = useState(INITIAL_FORM);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -102,7 +104,7 @@ export default function TeacherAssign({ onOpenTimetable }) {
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    setError('');
+    setToastOpen(false);
     try {
       const [teacherRes, assignRes] = await Promise.all([
         getTeachers(),
@@ -114,7 +116,13 @@ export default function TeacherAssign({ onOpenTimetable }) {
       setTeachers(Array.isArray(teacherRes.data) ? teacherRes.data : []);
       setAssigns(Array.isArray(assignRes.data) ? assignRes.data : []);
     } catch (err) {
-      setError(err.message || 'Assign data lane me error aaya');
+      if (err && err.status === 401) return;
+      const safeMessage =
+        err && err.status && err.status < 500 && err.message
+          ? err.message
+          : MESSAGES.SERVER_UNREACHABLE;
+      setToastTitle(safeMessage);
+      setToastOpen(true);
       setAssigns([]);
     } finally {
       setLoading(false);
@@ -590,22 +598,6 @@ export default function TeacherAssign({ onOpenTimetable }) {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center text-sm text-slate-500">
           Loading assignments...
         </div>
-      ) : error ? (
-        <div className="bg-red-50 rounded-2xl border border-red-200 p-6 text-center space-y-3">
-          <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
-            <AlertCircleIcon className="w-6 h-6" />
-          </div>
-          <p className="text-base font-semibold text-red-700">{error}</p>
-          <p className="text-sm text-red-600">{MESSAGES.SERVER_UNREACHABLE}</p>
-          <button
-            type="button"
-            onClick={loadData}
-            className="h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
-          >
-            <RefreshIcon className="w-[18px] h-[18px]" />
-            <span>Retry</span>
-          </button>
-        </div>
       ) : assigns.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center space-y-3">
           <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
@@ -648,6 +640,14 @@ export default function TeacherAssign({ onOpenTimetable }) {
           ))}
         </div>
       )}
+
+      <Toast
+        open={toastOpen}
+        title={toastTitle}
+        subtitle={MESSAGES.SERVER_RETRY_SUBTITLE}
+        onRetry={loadData}
+        onClose={() => setToastOpen(false)}
+      />
     </div>
   );
 }
