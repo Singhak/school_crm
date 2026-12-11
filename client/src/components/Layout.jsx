@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Sidebar, { NAV_ITEMS } from './Sidebar';
+import BellIcon from './BellIcon';
 import {
   ClipboardListIcon,
   HomeIcon,
@@ -117,6 +118,9 @@ export default function Layout({
                 className="w-full h-[40px] rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:bg-[var(--bg-card)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]"
               />
             </form>
+
+            {/* Notification Bell */}
+            <BellIcon onViewAll={() => handleSelect('notifications')} />
 
             {/* Theme Toggle Button */}
             <button

@@ -204,6 +204,25 @@ export const MESSAGES = {
   GOOGLE_MOBILE_SAVE_BUTTON: 'Save & Continue',
   GOOGLE_MOBILE_SAVING_BUTTON: 'Saving...',
   AUTH_ACCESS_DENIED: 'Access denied. Redirected to your dashboard.',
+
+  // Notification System (STORY-705)
+  NOTIFICATION_CENTER_TITLE: 'Notifications',
+  NOTIFICATION_MARK_READ: 'Mark as Read',
+  NOTIFICATION_MARK_ALL_READ: 'Mark All as Read',
+  NOTIFICATION_VIEW_ALL: 'View All Notifications',
+  NOTIFICATION_EMPTY_TITLE: 'No Notifications Found',
+  NOTIFICATION_EMPTY_TEXT: 'You are all caught up. New notifications will appear here.',
+  NOTIFICATION_SENT_SUCCESS: 'Notification sent successfully.',
+  NOTIFICATION_MARKED_READ_SUCCESS: 'Notification marked as read.',
+  NOTIFICATION_BULK_LIMIT: 'Cannot send more than 50 notifications at once.',
+  NOTIFICATION_SEND_TITLE: 'Send Notification',
+  NOTIFICATION_SEND_BTN: 'Send Notification',
+  NOTIFICATION_WHATSAPP_BTN: 'Send WhatsApp',
+  NOTIFICATION_MESSAGE_REQUIRED: 'Please enter a notification message.',
+  NOTIFICATION_STUDENT_REQUIRED: 'Please select at least one student.',
+  NOTIFICATION_HISTORY_TITLE: 'Notification History',
+  NOTIFICATION_HISTORY_SUBTITLE: 'All In-App, WhatsApp, SMS, and FCM notifications sent to parents and staff.',
+  FCM_TOKEN_SAVED: 'FCM token saved successfully.',
 };
 
 export default MESSAGES;
