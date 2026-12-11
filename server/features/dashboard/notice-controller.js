@@ -38,6 +38,11 @@ function createNoticeController({
 } = {}) {
   async function createNotice(req, res) {
     try {
+      const userRole = req.user && req.user.role ? String(req.user.role).toLowerCase() : '';
+      if (['accountant', 'parent', 'superadmin'].includes(userRole)) {
+        return sendError(res, 403, 'FORBIDDEN', 'You do not have permission to perform this action.');
+      }
+
       const body = req.body || {};
       const title = typeof body.title === 'string' ? body.title.trim() : '';
       const message = typeof body.message === 'string' ? body.message.trim() : '';

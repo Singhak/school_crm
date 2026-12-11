@@ -6,8 +6,8 @@ function createStudentRouter(deps) {
   const router = express.Router();
   const controller = createStudentController(deps);
 
-  router.get('/', authCheck, roleCheck(['admin', 'owner', 'principal', 'accountant', 'teacher']), controller.listStudents);
-  router.get('/:id', authCheck, roleCheck(['admin', 'owner', 'principal', 'accountant', 'teacher']), controller.getStudentById);
+  router.get('/', authCheck, roleCheck(['admin', 'owner', 'principal', 'accountant', 'receptionist', 'teacher']), controller.listStudents);
+  router.get('/:id', authCheck, roleCheck(['admin', 'owner', 'principal', 'accountant', 'receptionist', 'teacher']), controller.getStudentById);
   router.put('/:id', authCheck, roleCheck(['admin', 'principal']), controller.updateStudent);
 
   return router;
