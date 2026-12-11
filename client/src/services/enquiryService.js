@@ -15,6 +15,10 @@ export async function getEnquiryById(id) {
   return api.get(`/enquiries/${encodeURIComponent(id)}`);
 }
 
+export async function createEnquiry(payload) {
+  return api.post('/enquiries', payload);
+}
+
 export async function updateEnquiryFollowup(id, payload) {
   return api.patch(`/enquiries/${encodeURIComponent(id)}/followup`, payload);
 }

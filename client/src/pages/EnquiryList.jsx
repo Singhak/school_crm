@@ -51,7 +51,11 @@ function getTodayDateString() {
   return `${y}-${m}-${d}`;
 }
 
-export default function EnquiryList({ hideHeader = false, externalSearch = '' } = {}) {
+export default function EnquiryList({
+  hideHeader = false,
+  externalSearch = '',
+  onNewEnquiry,
+} = {}) {
   const [enquiries, setEnquiries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [toastOpen, setToastOpen] = useState(false);
@@ -208,6 +212,14 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
     setCustomDate('');
   }
 
+  function handleNewEnquiry() {
+    if (onNewEnquiry) {
+      onNewEnquiry();
+    } else if (typeof window !== 'undefined') {
+      window.location.assign('/enquiries/new');
+    }
+  }
+
   return (
     <div
       className={
@@ -276,30 +288,41 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
           />
         </section>
 
-        {/* Filter Pills */}
-        <div
-          className="flex items-center gap-2 flex-wrap mb-4"
-          role="group"
-          aria-label="Quick status filters"
-        >
-          {STATUS_FILTER_PILLS.map((pill) => {
-            const isActive = status === pill.value;
-            return (
-              <button
-                key={pill.value || 'all'}
-                type="button"
-                onClick={() => setStatus(pill.value)}
-                aria-pressed={isActive}
-                className={`h-9 px-4 rounded-full text-xs font-semibold transition-colors cursor-pointer border ${
-                  isActive
-                    ? 'bg-[var(--primary)] border-[var(--primary)] text-white shadow-sm'
-                    : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
-                }`}
-              >
-                {pill.label}
-              </button>
-            );
-          })}
+        {/* Filter Pills + New Enquiry Action */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div
+            className="flex items-center gap-2 flex-wrap"
+            role="group"
+            aria-label="Quick status filters"
+          >
+            {STATUS_FILTER_PILLS.map((pill) => {
+              const isActive = status === pill.value;
+              return (
+                <button
+                  key={pill.value || 'all'}
+                  type="button"
+                  onClick={() => setStatus(pill.value)}
+                  aria-pressed={isActive}
+                  className={`h-9 px-4 rounded-full text-xs font-semibold transition-colors cursor-pointer border ${
+                    isActive
+                      ? 'bg-[var(--primary)] border-[var(--primary)] text-white shadow-sm'
+                      : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleNewEnquiry}
+            className="h-10 px-4 rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors shrink-0"
+          >
+            <PlusIcon className="w-4 h-4" />
+            <span>New Enquiry</span>
+          </button>
         </div>
 
         <SearchBar
@@ -376,7 +399,7 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
               onClick={
                 effectiveSearch || status || followup || customDate
                   ? handleResetFilters
-                  : loadEnquiries
+                  : handleNewEnquiry
               }
               className="mt-4 h-[44px] px-5 rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
@@ -584,7 +607,7 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
                     value={lostReason}
                     onChange={(e) => setLostReason(e.target.value)}
                   >
-                    <option value="">Reason chunein</option>
+                    <option value="">Select reason</option>
                     {LOST_REASONS.map((reason) => (
                       <option key={reason} value={reason}>
                         {reason}
