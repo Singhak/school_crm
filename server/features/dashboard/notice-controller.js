@@ -1,5 +1,13 @@
 const mongoose = require('mongoose');
 const { Notice, NOTICE_PRIORITIES, NOTICE_STATUSES } = require('./notice-model');
+const { TeacherAssign } = require('../teachers/teacher-assign-model');
+const { Teacher } = require('../teachers/teacher-model');
+const {
+  isTeacherRole,
+  getTeacherAssignments,
+  isClassAssigned,
+  sendScopeForbidden,
+} = require('../../middlewares/teacher-scope');
 
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -23,7 +31,11 @@ function parsePublishDate(val) {
   return d;
 }
 
-function createNoticeController({ NoticeModel = Notice } = {}) {
+function createNoticeController({
+  NoticeModel = Notice,
+  TeacherAssignModel = TeacherAssign,
+  TeacherModel = Teacher,
+} = {}) {
   async function createNotice(req, res) {
     try {
       const body = req.body || {};
@@ -38,6 +50,19 @@ function createNoticeController({ NoticeModel = Notice } = {}) {
         typeof body.className === 'string' && body.className.trim()
           ? body.className.trim()
           : 'All';
+
+      if (isTeacherRole(req)) {
+        const { assignments } = await getTeacherAssignments(req, {
+          TeacherAssignModel,
+          TeacherModel,
+        });
+        if (className.toLowerCase() === 'all' || !isClassAssigned(assignments, className)) {
+          return sendScopeForbidden(
+            res,
+            'You can only send notices to your assigned classes.'
+          );
+        }
+      }
 
       const priority =
         typeof body.priority === 'string' && NOTICE_PRIORITIES.includes(body.priority.trim())

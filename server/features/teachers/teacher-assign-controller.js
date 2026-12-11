@@ -1,5 +1,6 @@
 const { Teacher } = require('./teacher-model');
 const { TeacherAssign, DAYS } = require('./teacher-assign-model');
+const { isTeacherRole, resolveTeacherIds } = require('../../middlewares/teacher-scope');
 const { validateAssignCreate, validateAssignQuery } = require('./teacher-assign-validator');
 
 const DAY_ORDER = DAYS.reduce((acc, day, idx) => {
@@ -193,7 +194,12 @@ function createTeacherAssignController({
       }
 
       const filter = {};
-      if (sanitized.teacherId) filter.teacherId = sanitized.teacherId;
+      if (isTeacherRole(req)) {
+        const teacherIds = await resolveTeacherIds(req, { TeacherModel });
+        filter.teacherId = { $in: teacherIds };
+      } else if (sanitized.teacherId) {
+        filter.teacherId = sanitized.teacherId;
+      }
       if (sanitized.className) filter.className = sanitized.className;
       if (sanitized.day) filter.day = sanitized.day;
 
@@ -249,7 +255,12 @@ function createTeacherAssignController({
       const filter = {};
       if (sanitized.className) filter.className = sanitized.className;
       if (sanitized.day) filter.day = sanitized.day;
-      if (sanitized.teacherId) filter.teacherId = sanitized.teacherId;
+      if (isTeacherRole(req)) {
+        const teacherIds = await resolveTeacherIds(req, { TeacherModel });
+        filter.teacherId = { $in: teacherIds };
+      } else if (sanitized.teacherId) {
+        filter.teacherId = sanitized.teacherId;
+      }
 
       let query = TeacherAssignModel.find(filter);
       if (query && typeof query.populate === 'function') {

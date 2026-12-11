@@ -13,6 +13,7 @@ function createAttendanceRouter(deps) {
   const reminderController = createAttendanceReminderController(deps);
   const leaveController = createLeaveController(deps);
   const correctionController = createAttendanceCorrectionController(deps);
+  const adminRoles = ['admin', 'principal'];
   const allowedRoles = ['admin', 'principal', 'teacher'];
 
   router.get('/', authCheck, roleCheck(allowedRoles), controller.getAttendance);
@@ -36,14 +37,14 @@ function createAttendanceRouter(deps) {
 
   router.post('/leave', authCheck, roleCheck(allowedRoles), leaveController.applyLeave);
   router.get('/leave', authCheck, roleCheck(allowedRoles), leaveController.getLeaves);
-  router.put('/leave/:id/approve', authCheck, roleCheck(allowedRoles), leaveController.approveLeave);
-  router.put('/leave/:id/reject', authCheck, roleCheck(allowedRoles), leaveController.rejectLeave);
+  router.put('/leave/:id/approve', authCheck, roleCheck(adminRoles), leaveController.approveLeave);
+  router.put('/leave/:id/reject', authCheck, roleCheck(adminRoles), leaveController.rejectLeave);
 
   router.get('/ledger', authCheck, roleCheck(allowedRoles), correctionController.getLedger);
   router.post(
     '/correction',
     authCheck,
-    roleCheck(allowedRoles),
+    roleCheck(adminRoles),
     correctionController.createCorrection
   );
   router.get(

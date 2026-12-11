@@ -45,10 +45,12 @@ export const NAV_GROUPS = [
   {
     group: 'TEACHER',
     items: [
+      { id: 'my-classes', label: 'My Classes', title: 'My Assigned Classes', Icon: LayersIcon },
       { id: 'teachers', label: 'Teacher List', title: 'Teacher Management', Icon: UsersIcon },
       { id: 'teacher-assign', label: 'Class Assign', title: 'Class-Subject Assign', Icon: LayersIcon },
       { id: 'timetable', label: 'Timetable', title: 'Weekly Timetable', Icon: CalendarIcon },
       { id: 'teacher-leave', label: 'Teacher Leave', title: 'Teacher Leave & Approval', Icon: ClipboardListIcon },
+      { id: 'teacher-profile', label: 'My Profile', title: 'My Profile & Leave', Icon: UsersIcon },
       { id: 'teacher-report', label: 'Teacher Report', title: 'Teacher Attendance Report', Icon: BarChartIcon },
       { id: 'teacher-ledger', label: 'Teacher Ledger', title: 'Teacher Ledger & Correction', Icon: ClipboardListIcon },
     ],
@@ -91,15 +93,13 @@ export const NAV_ITEMS = NAV_GROUPS.flatMap((section) => section.items);
 const ROLE_ALLOWED_TABS = {
   teacher: new Set([
     'dashboard',
-    'notices',
-    'homework',
-    'attendance',
-    'attendance-report',
-    'leave-management',
-    'marks-entry',
-    'results',
+    'my-classes',
     'timetable',
-    'teacher-leave',
+    'attendance',
+    'homework',
+    'marks-entry',
+    'notices',
+    'teacher-profile',
   ]),
   parent: new Set([
     'dashboard',
@@ -113,8 +113,13 @@ const ROLE_ALLOWED_TABS = {
 
 export function getNavGroupsForRole(userRole) {
   const normalized = String(userRole || '').toLowerCase();
-  if (normalized === 'superadmin' || normalized === 'admin') {
-    return NAV_GROUPS;
+  if (normalized === 'superadmin' || normalized === 'admin' || normalized === 'schooladmin') {
+    return NAV_GROUPS.map((section) => ({
+      ...section,
+      items: section.items.filter(
+        (item) => item.id !== 'my-classes' && item.id !== 'teacher-profile'
+      ),
+    })).filter((section) => section.items.length > 0);
   }
   if (ROLE_ALLOWED_TABS[normalized]) {
     const allowed = ROLE_ALLOWED_TABS[normalized];

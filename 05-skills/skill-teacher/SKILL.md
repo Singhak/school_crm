@@ -93,3 +93,8 @@ Teacher ka record ek jagah rakhna, kis Teacher ko kya padhana hai, roz aaya ya n
 - Future date par Attendance mat mark karo
 - Teacher ka Data Copy mat karo, sirf teacherId rakho
 - Payroll abhi mat jodo
+
+## 8. Rule 11 - Teacher Class Scope Guard
+- Teacher sirf apni Assigned Class ko hi Notification, Homework, Notice, Attendance, aur Marks bhejega (TeacherAssign check)
+- Assigned Class ke bahar kisi bhi Class par action lene par Backend 403 return karega
+- Teacher ko sirf `/teacher-dashboard` aur Teacher View ke 7 pages hi dikhenge; Fees / Settings blocked rahenge

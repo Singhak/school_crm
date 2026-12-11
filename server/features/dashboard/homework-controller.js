@@ -1,5 +1,13 @@
 const mongoose = require('mongoose');
 const { Homework, HOMEWORK_STATUSES } = require('./homework-model');
+const { TeacherAssign } = require('../teachers/teacher-assign-model');
+const { Teacher } = require('../teachers/teacher-model');
+const {
+  isTeacherRole,
+  getTeacherAssignments,
+  isClassAssigned,
+  sendScopeForbidden,
+} = require('../../middlewares/teacher-scope');
 
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -71,7 +79,11 @@ function serializeHomework(doc, startOfToday = getStartOfTodayUTC()) {
   };
 }
 
-function createHomeworkController({ HomeworkModel = Homework } = {}) {
+function createHomeworkController({
+  HomeworkModel = Homework,
+  TeacherAssignModel = TeacherAssign,
+  TeacherModel = Teacher,
+} = {}) {
   async function createHomework(req, res) {
     try {
       const body = req.body || {};
@@ -83,6 +95,18 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
       }
 
       const className = typeof body.className === 'string' ? body.className.trim() : '';
+      if (isTeacherRole(req)) {
+        const { assignments } = await getTeacherAssignments(req, {
+          TeacherAssignModel,
+          TeacherModel,
+        });
+        if (!className || !isClassAssigned(assignments, className)) {
+          return sendScopeForbidden(
+            res,
+            'You can only assign homework to your assigned classes.'
+          );
+        }
+      }
       const subject = typeof body.subject === 'string' ? body.subject.trim() : '';
 
       if (!className || !subject) {
@@ -277,6 +301,18 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
 
       if (Object.prototype.hasOwnProperty.call(body, 'className')) {
         const className = typeof body.className === 'string' ? body.className.trim() : '';
+      if (isTeacherRole(req)) {
+        const { assignments } = await getTeacherAssignments(req, {
+          TeacherAssignModel,
+          TeacherModel,
+        });
+        if (!className || !isClassAssigned(assignments, className)) {
+          return sendScopeForbidden(
+            res,
+            'You can only assign homework to your assigned classes.'
+          );
+        }
+      }
         if (!className) {
           return sendError(res, 400, 'VALIDATION_ERROR', 'Class and subject are required.');
         }

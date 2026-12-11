@@ -18,9 +18,9 @@ function createTeacherRouter(deps) {
   router.get('/correction/history', authCheck, roleCheck(['admin', 'principal', 'accountant', 'teacher']), correctionController.getCorrectionHistory);
 
   router.post('/assign', authCheck, roleCheck(['admin', 'principal']), assignController.createAssign);
-  router.get('/assign', authCheck, roleCheck(['admin', 'principal', 'accountant']), assignController.listAssigns);
+  router.get('/assign', authCheck, roleCheck(['admin', 'principal', 'accountant', 'teacher']), assignController.listAssigns);
   router.delete('/assign/:id', authCheck, roleCheck(['admin', 'principal']), assignController.deleteAssign);
-  router.get('/timetable', authCheck, roleCheck(['admin', 'principal', 'accountant']), assignController.getTimetable);
+  router.get('/timetable', authCheck, roleCheck(['admin', 'principal', 'accountant', 'teacher']), assignController.getTimetable);
 
   router.post('/leave', authCheck, roleCheck(['admin', 'principal', 'teacher']), leaveController.applyTeacherLeave);
   router.get('/leave', authCheck, roleCheck(['admin', 'principal', 'accountant', 'teacher']), leaveController.getTeacherLeaves);
@@ -29,7 +29,7 @@ function createTeacherRouter(deps) {
 
   router.post('/', authCheck, roleCheck(['admin', 'principal']), controller.createTeacher);
   router.get('/', authCheck, roleCheck(['admin', 'principal', 'accountant']), controller.listTeachers);
-  router.get('/:id', authCheck, roleCheck(['admin', 'principal', 'accountant']), controller.getTeacherById);
+  router.get('/:id', authCheck, roleCheck(['admin', 'principal', 'accountant', 'teacher']), controller.getTeacherById);
   router.put('/:id', authCheck, roleCheck(['admin', 'principal']), controller.updateTeacher);
   router.delete('/', authCheck, roleCheck(['admin', 'principal']), controller.blockDeleteTeacher);
   router.delete('/:id', authCheck, roleCheck(['admin', 'principal']), controller.blockDeleteTeacher);

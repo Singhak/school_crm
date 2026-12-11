@@ -1,10 +1,20 @@
 const { Student } = require('./student-model');
 const { Admission } = require('../admission/admission-model');
+const { TeacherAssign } = require('../teachers/teacher-assign-model');
+const { Teacher } = require('../teachers/teacher-model');
 const { validateStudentQuery, validateStudentUpdate } = require('./student-validator');
+const {
+  isTeacherRole,
+  getTeacherAssignments,
+  isClassAssigned,
+  sendScopeForbidden,
+} = require('../../middlewares/teacher-scope');
 
 function createStudentController({
   StudentModel = Student,
   AdmissionModel = Admission,
+  TeacherAssignModel = TeacherAssign,
+  TeacherModel = Teacher,
 } = {}) {
   async function listStudents(req, res) {
     try {
@@ -21,6 +31,26 @@ function createStudentController({
       }
 
       const { search, class_name, section, status } = sanitized;
+      const requestedClass = class_name || String((req.query && req.query.class) || '').trim();
+      let teacherAssignments = null;
+
+      if (isTeacherRole(req)) {
+        const scope = await getTeacherAssignments(req, {
+          TeacherAssignModel,
+          TeacherModel,
+        });
+        teacherAssignments = scope.assignments;
+        if (
+          requestedClass &&
+          !isClassAssigned(teacherAssignments, requestedClass, section)
+        ) {
+          return sendScopeForbidden(
+            res,
+            'You can only view your assigned classes.'
+          );
+        }
+      }
+
       const filter = {};
 
       if (class_name) {
@@ -46,6 +76,27 @@ function createStudentController({
       }
 
       const students = await StudentModel.find(filter).sort({ created_at: -1 });
+
+      if (isTeacherRole(req)) {
+        const scoped = students
+          .filter((stu) =>
+            isClassAssigned(teacherAssignments || [], stu.class_name, stu.section)
+          )
+          .map((stu) => ({
+            _id: stu._id,
+            student_name: stu.student_name,
+            admission_no: stu.admission_no,
+            roll_no: stu.roll_no || '',
+            class_name: stu.class_name,
+            section: stu.section || '',
+            status: stu.status,
+          }));
+        return res.status(200).json({
+          success: true,
+          data: scoped,
+          message: 'Student list',
+        });
+      }
 
       return res.status(200).json({
         success: true,
@@ -76,6 +127,19 @@ function createStudentController({
             message: 'Student not found.',
           },
         });
+      }
+
+      if (isTeacherRole(req)) {
+        const { assignments } = await getTeacherAssignments(req, {
+          TeacherAssignModel,
+          TeacherModel,
+        });
+        if (!isClassAssigned(assignments, student.class_name, student.section)) {
+          return sendScopeForbidden(
+            res,
+            'You can only view your assigned classes.'
+          );
+        }
       }
 
       let admission = null;

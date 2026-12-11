@@ -101,3 +101,7 @@ Please pay at school or contact us.
 - Login + Server error ko mix mat karo, bada red banner mat banao
 - Hinglish UI text mat likho
 - FCM Push MVP me mat jodo, sirf token save karo
+
+## 9. Rule 11 - Teacher Scope Check
+- Teacher ke liye Class Scope check Backend me hoga (`TeacherAssign` table se verified, sirf Frontend dropdown par depend mat karo)
+- `/fees`, `/admin`, `/settings` Teacher ke liye blocked rahenge (redirect `/teacher-dashboard` + Toast)

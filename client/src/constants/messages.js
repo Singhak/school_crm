@@ -223,6 +223,11 @@ export const MESSAGES = {
   NOTIFICATION_HISTORY_TITLE: 'Notification History',
   NOTIFICATION_HISTORY_SUBTITLE: 'All In-App, WhatsApp, SMS, and FCM notifications sent to parents and staff.',
   FCM_TOKEN_SAVED: 'FCM token saved successfully.',
+
+  // Teacher Permission Matrix & Scope
+  TEACHER_ACCESS_DENIED: 'You do not have access to this page.',
+  TEACHER_CLASS_SCOPE_ERROR: 'You can only view your assigned classes.',
+  TEACHER_NOTIFICATION_SCOPE_ERROR: 'You can only send notification to your assigned classes.',
 };
 
 export default MESSAGES;

@@ -1,5 +1,13 @@
 const { Student } = require('../student/student-model');
 const { Attendance } = require('./attendance-model');
+const { TeacherAssign } = require('../teachers/teacher-assign-model');
+const { Teacher } = require('../teachers/teacher-model');
+const {
+  isTeacherRole,
+  getTeacherAssignments,
+  isClassAssigned,
+  sendScopeForbidden,
+} = require('../../middlewares/teacher-scope');
 const { resolveEffectiveAttendance } = require('./attendance-utils');
 const {
   formatDateYMD,
@@ -27,15 +35,31 @@ function buildStats(records) {
 function createAttendanceController({
   AttendanceModel = Attendance,
   StudentModel = Student,
+  TeacherAssignModel = TeacherAssign,
+  TeacherModel = Teacher,
 } = {}) {
   async function getClassList(req, res) {
     try {
       const className = String(req.query.class || req.query.className || '').trim();
       const distinctClasses = await StudentModel.distinct('class_name', { status: 'active' });
-      const classes = distinctClasses
+      let classes = distinctClasses
         .map((c) => String(c || '').trim())
         .filter(Boolean)
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+      if (isTeacherRole(req)) {
+        const hasDbOrMock =
+          TeacherAssignModel !== TeacherAssign ||
+          (TeacherAssign.db && TeacherAssign.db.readyState === 1);
+        if (hasDbOrMock) {
+          const { assignments, assignedClasses } = await getTeacherAssignments(req, {
+            TeacherAssignModel,
+            TeacherModel,
+          });
+          const filtered = classes.filter((c) => isClassAssigned(assignments, c));
+          classes = filtered.length > 0 ? filtered : assignedClasses;
+        }
+      }
 
       if (!className) {
         return res.status(200).json({
@@ -177,6 +201,25 @@ function createAttendanceController({
       }
 
       const { className, date, dateStr, records } = sanitized;
+
+      if (isTeacherRole(req)) {
+        const hasDbOrMock =
+          TeacherAssignModel !== TeacherAssign ||
+          (TeacherAssign.db && TeacherAssign.db.readyState === 1);
+        if (hasDbOrMock) {
+          const { assignments } = await getTeacherAssignments(req, {
+            TeacherAssignModel,
+            TeacherModel,
+          });
+          if (!isClassAssigned(assignments, className)) {
+            return sendScopeForbidden(
+              res,
+              'You can only mark attendance for your assigned classes.'
+            );
+          }
+        }
+      }
+
       const studentIds = records.map((r) => r.studentId);
 
       const existingClassRecord = await AttendanceModel.findOne({ className, date });

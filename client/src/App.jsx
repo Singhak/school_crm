@@ -11,6 +11,9 @@ import Onboarding from './pages/Onboarding';
 import { getProgress as getOnboardingProgress } from './services/onboardingService';
 import { MESSAGES } from './constants/messages';
 import Dashboard from './pages/Dashboard';
+import TeacherDashboard from './pages/TeacherDashboard';
+import TeacherMyClasses from './pages/TeacherMyClasses';
+import TeacherMyProfile from './pages/TeacherMyProfile';
 import NoticeList from './pages/NoticeList';
 import HomeworkList from './pages/HomeworkList';
 import HomeworkDetail from './pages/HomeworkDetail';
@@ -54,18 +57,40 @@ export default function App() {
   const isLoginRoute = pathname === '/login';
   const isBookDemoRoute = pathname === '/book-demo';
   const isOnboardingRoute = pathname === '/onboarding';
+  const isTeacherRoute = pathname.startsWith('/teacher/') || pathname === '/teacher-dashboard';
+  const isBlockedTeacherPath =
+    pathname === '/fees' ||
+    pathname.startsWith('/fees/') ||
+    pathname === '/settings' ||
+    pathname.startsWith('/settings/') ||
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/');
   const isDashboardRoute =
     pathname === '/dashboard' ||
     pathname === '/teacher-dashboard' ||
-    pathname === '/parent-dashboard';
+    pathname === '/parent-dashboard' ||
+    isTeacherRoute;
   const isSuperAdminRoute =
     pathname === '/admin' ||
     pathname === '/super-admin/leads' ||
     pathname === '/admin/leads';
 
-  const [activeTab, setActiveTab] = useState(isSuperAdminRoute ? 'super-admin-leads' : 'dashboard');
+  function resolveInitialTab() {
+    if (isSuperAdminRoute) return 'super-admin-leads';
+    if (pathname === '/teacher/my-classes' || pathname === '/students') return 'my-classes';
+    if (pathname === '/teacher/timetable') return 'timetable';
+    if (pathname === '/teacher/attendance') return 'attendance';
+    if (pathname === '/teacher/homework') return 'homework';
+    if (pathname === '/teacher/marks') return 'marks-entry';
+    if (pathname === '/teacher/notices') return 'notices';
+    if (pathname === '/teacher/profile') return 'teacher-profile';
+    return 'dashboard';
+  }
+
+  const [activeTab, setActiveTab] = useState(resolveInitialTab);
   const [signupToastOpen, setSignupToastOpen] = useState(false);
   const [accessDeniedToastOpen, setAccessDeniedToastOpen] = useState(false);
+  const [accessDeniedMessage, setAccessDeniedMessage] = useState(MESSAGES.AUTH_ACCESS_DENIED);
 
   useEffect(() => {
     if (isSignupRoute && typeof window !== 'undefined') {
@@ -126,6 +151,7 @@ export default function App() {
         const deniedMsg = window.sessionStorage.getItem(ACCESS_DENIED_KEY);
         if (deniedMsg) {
           window.sessionStorage.removeItem(ACCESS_DENIED_KEY);
+          setAccessDeniedMessage(deniedMsg);
           setAccessDeniedToastOpen(true);
         }
       } catch {
@@ -200,6 +226,18 @@ export default function App() {
       <ProtectedRoute allowedRoles={isSuperAdminRoute ? ['SuperAdmin'] : null}>
         {(sessionData) => {
           const userRole = (sessionData && (sessionData.role || (sessionData.user && sessionData.user.role))) || '';
+          const isTeacher = String(userRole).toLowerCase() === 'teacher';
+
+          if (isTeacher && isBlockedTeacherPath && typeof window !== 'undefined') {
+            try {
+              window.sessionStorage.setItem(ACCESS_DENIED_KEY, MESSAGES.TEACHER_ACCESS_DENIED);
+            } catch {
+              // Ignore storage errors
+            }
+            window.location.replace('/teacher-dashboard');
+            return null;
+          }
+
           return (
             <>
               <Layout
@@ -215,7 +253,15 @@ export default function App() {
                 userRole={userRole}
               >
         {activeTab === 'dashboard' ? (
-              <Dashboard onNavigate={handleSelectTab} />
+              isTeacher ? (
+                <TeacherDashboard sessionData={sessionData} onNavigate={handleSelectTab} />
+              ) : (
+                <Dashboard onNavigate={handleSelectTab} />
+              )
+            ) : activeTab === 'my-classes' ? (
+              <TeacherMyClasses />
+            ) : activeTab === 'teacher-profile' ? (
+              <TeacherMyProfile sessionData={sessionData} />
             ) : activeTab === 'super-admin-leads' ? (
               <SuperAdminLeads />
             ) : activeTab === 'notices' ? (
@@ -340,7 +386,7 @@ export default function App() {
               />
               <Toast
                 open={accessDeniedToastOpen}
-                title={MESSAGES.AUTH_ACCESS_DENIED}
+                title={accessDeniedMessage}
                 subtitle=""
                 tone="warning"
                 onClose={() => setAccessDeniedToastOpen(false)}

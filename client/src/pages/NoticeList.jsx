@@ -26,6 +26,7 @@ import {
   updateNotice,
 } from '../services/dashboardService';
 import { getDashboardNotifyHistory } from '../services/notificationService';
+import useTeacherAssignedClasses from '../hooks/useTeacherAssignedClasses';
 
 const CLASS_OPTIONS = [
   'All',
@@ -69,6 +70,7 @@ function formatDate(dateValue) {
 }
 
 export default function NoticeList() {
+  const { classOptions } = useTeacherAssignedClasses(CLASS_OPTIONS);
   const titleInputRef = useRef(null);
 
   const [notices, setNotices] = useState([]);
@@ -328,7 +330,7 @@ export default function NoticeList() {
                 onChange={(e) => setClassName(e.target.value)}
                 className={INPUT_CLASS}
               >
-                {CLASS_OPTIONS.map((cls) => (
+                {classOptions.map((cls) => (
                   <option key={cls} value={cls}>
                     {cls === 'All' ? 'All Classes' : cls}
                   </option>
@@ -454,7 +456,7 @@ export default function NoticeList() {
                 className={INPUT_CLASS}
               >
                 <option value="">All Classes</option>
-                {CLASS_OPTIONS.map((cls) => (
+                {classOptions.map((cls) => (
                   <option key={cls} value={cls}>
                     {cls}
                   </option>

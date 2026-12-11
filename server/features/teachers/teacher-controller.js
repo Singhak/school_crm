@@ -1,4 +1,5 @@
 const { Teacher } = require('./teacher-model');
+const { isTeacherRole, resolveTeacherIds, sendScopeForbidden } = require('../../middlewares/teacher-scope');
 const {
   validateTeacherQuery,
   validateTeacherCreate,
@@ -124,7 +125,15 @@ function createTeacherController({ TeacherModel = Teacher } = {}) {
   async function getTeacherById(req, res) {
     try {
       const { id } = req.params;
-      const teacher = await TeacherModel.findById(id);
+      let teacher = null;
+      if (id === 'me' && isTeacherRole(req)) {
+        const teacherIds = await resolveTeacherIds(req, { TeacherModel });
+        if (teacherIds.length > 0) {
+          teacher = await TeacherModel.findOne({ _id: { $in: teacherIds } });
+        }
+      } else {
+        teacher = await TeacherModel.findById(id);
+      }
 
       if (!teacher) {
         return res.status(404).json({
@@ -135,6 +144,16 @@ function createTeacherController({ TeacherModel = Teacher } = {}) {
             message: 'Teacher not found.',
           },
         });
+      }
+
+      if (isTeacherRole(req)) {
+        const teacherIds = await resolveTeacherIds(req, { TeacherModel });
+        if (!teacherIds.includes(String(teacher._id))) {
+          return sendScopeForbidden(
+            res,
+            'You can only view your own teacher profile.'
+          );
+        }
       }
 
       return res.status(200).json({
