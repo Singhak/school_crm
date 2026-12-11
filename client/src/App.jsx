@@ -273,9 +273,7 @@ export default function App() {
           const isAccountant = normalizedRole === 'accountant';
           const isReceptionist = normalizedRole === 'receptionist';
           const isParent = normalizedRole === 'parent';
-          const needsRoleMigration =
-            normalizedRole === 'schooladmin' ||
-            Boolean(sessionData && sessionData.user && sessionData.user.needsRoleMigration);
+          const needsRoleMigration = normalizedRole === 'schooladmin';
 
           if (
             isTeacher &&
