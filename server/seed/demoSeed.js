@@ -57,6 +57,7 @@ async function upsertUser({ name, mobile, email, role, extraRoles = [], password
       extraRoles,
       passwordHash,
       schoolId,
+      needsRoleMigration: false,
       isActive: true,
     });
   } else {
@@ -67,6 +68,7 @@ async function upsertUser({ name, mobile, email, role, extraRoles = [], password
     user.extraRoles = extraRoles;
     user.passwordHash = passwordHash;
     user.schoolId = schoolId;
+    user.needsRoleMigration = false;
     user.isActive = true;
     await user.save();
   }
