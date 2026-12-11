@@ -16,12 +16,17 @@ export default function NoticeCard({
   notice,
   onViewDetail,
   onToggleStatus,
+  onCorrect,
+  onNotify,
+  onViewHistory,
+  isNotified = false,
   updatingId = '',
 }) {
   if (!notice) return null;
 
   const isImportant = notice.priority === 'Important';
   const isInactive = notice.status === 'Inactive';
+  const isCorrection = notice.type === 'correction';
   const isUpdating = updatingId === notice._id;
 
   const cardBorderClass = isImportant
@@ -57,6 +62,12 @@ export default function NoticeCard({
             >
               {notice.status || 'Active'}
             </span>
+
+            {isCorrection ? (
+              <span className="inline-flex items-center rounded-full bg-amber-100 text-amber-800 px-3 py-1 text-xs font-semibold">
+                Corrected
+              </span>
+            ) : null}
           </div>
 
           <h3 className="text-base font-bold text-slate-900 break-words">
@@ -81,7 +92,28 @@ export default function NoticeCard({
           </div>
         </div>
 
-        <div className="flex sm:flex-col items-center sm:items-end gap-2 shrink-0 pt-2 sm:pt-0">
+        <div className="flex flex-wrap sm:flex-col items-center sm:items-end gap-2 shrink-0 pt-2 sm:pt-0">
+          {onCorrect ? (
+            <button
+              type="button"
+              onClick={() => onCorrect(notice)}
+              data-testid="notice-correction-btn"
+              className="h-[44px] px-4 rounded-[10px] bg-orange-500 hover:bg-orange-600 text-sm font-semibold text-white cursor-pointer transition-colors w-full sm:w-auto"
+            >
+              Correction
+            </button>
+          ) : null}
+          {onNotify ? (
+            <button
+              type="button"
+              disabled={isNotified}
+              onClick={() => onNotify(notice)}
+              data-testid="notice-notify-btn"
+              className="h-[44px] px-4 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-sm font-semibold text-white cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
+            >
+              {isNotified ? 'Notify kar diya' : 'Notify'}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => onViewDetail && onViewDetail(notice)}
@@ -89,6 +121,15 @@ export default function NoticeCard({
           >
             View Detail
           </button>
+          {onViewHistory ? (
+            <button
+              type="button"
+              onClick={() => onViewHistory(notice)}
+              className="h-[44px] px-4 rounded-[10px] border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors w-full sm:w-auto"
+            >
+              Ledger
+            </button>
+          ) : null}
           <button
             type="button"
             disabled={isUpdating}

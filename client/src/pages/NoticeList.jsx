@@ -2,6 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import NoticeCard from '../components/NoticeCard';
 import StatsCard from '../components/StatsCard';
 import {
+  CorrectionLedgerModal,
+  CorrectionModal,
+  NotifyModal,
+} from '../components/CorrectionNotifyModals';
+import {
   AlertCircleIcon,
   BellIcon,
   CalendarIcon,
@@ -19,6 +24,7 @@ import {
   getNotices,
   updateNotice,
 } from '../services/dashboardService';
+import { getDashboardNotifyHistory } from '../services/notificationService';
 
 const CLASS_OPTIONS = [
   'All',
@@ -90,16 +96,34 @@ export default function NoticeList() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState('');
 
+  // Correction & Notification Modals
+  const [correctionTarget, setCorrectionTarget] = useState(null);
+  const [notifyTarget, setNotifyTarget] = useState(null);
+  const [historyTarget, setHistoryTarget] = useState(null);
+  const [notifiedIds, setNotifiedIds] = useState(() => new Set());
+
   const loadNotices = useCallback(async () => {
     setLoading(true);
     setFetchError('');
     try {
-      const res = await getNotices({
-        className: filterClass,
-        priority: filterPriority,
-      });
+      const [res, histRes] = await Promise.all([
+        getNotices({
+          className: filterClass,
+          priority: filterPriority,
+        }),
+        getDashboardNotifyHistory({ type: 'Notice' }).catch(() => null),
+      ]);
       const list = Array.isArray(res && res.data) ? res.data : [];
       setNotices(list);
+      if (histRes && Array.isArray(histRes.data)) {
+        setNotifiedIds(
+          new Set(
+            histRes.data
+              .filter((n) => n.status === 'Sent' && n.refId)
+              .map((n) => String(n.refId))
+          )
+        );
+      }
       if (res && res.stats) {
         setStats(res.stats);
       } else {
@@ -540,6 +564,10 @@ export default function NoticeList() {
               notice={notice}
               onViewDetail={handleViewDetail}
               onToggleStatus={handleToggleStatus}
+              onCorrect={(n) => setCorrectionTarget(n)}
+              onNotify={(n) => setNotifyTarget(n)}
+              onViewHistory={(n) => setHistoryTarget(n)}
+              isNotified={notifiedIds.has(String(notice._id))}
               updatingId={updatingId}
             />
           ))}
@@ -636,6 +664,35 @@ export default function NoticeList() {
           </div>
         </div>
       ) : null}
+
+      <CorrectionModal
+        isOpen={Boolean(correctionTarget)}
+        onClose={() => setCorrectionTarget(null)}
+        initialType="Notice"
+        initialItem={correctionTarget}
+        notices={notices}
+        onSuccess={() => {
+          setSaveSuccess('Notice correction save ho gaya');
+          loadNotices();
+        }}
+      />
+
+      <NotifyModal
+        isOpen={Boolean(notifyTarget)}
+        onClose={() => setNotifyTarget(null)}
+        itemType="Notice"
+        item={notifyTarget}
+        onSuccess={(id) => {
+          setNotifiedIds((prev) => new Set([...prev, String(id)]));
+        }}
+      />
+
+      <CorrectionLedgerModal
+        isOpen={Boolean(historyTarget)}
+        onClose={() => setHistoryTarget(null)}
+        itemType="Notice"
+        item={historyTarget}
+      />
     </div>
   );
 }

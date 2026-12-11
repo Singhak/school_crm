@@ -175,21 +175,47 @@ function createHomeworkController({ HomeworkModel = Homework } = {}) {
         filter.title = { $regex: new RegExp(escapeRegex(rawSearch), 'i') };
       }
 
-      const [items, allItems] = await Promise.all([
+      const [items, allItems, allCorrections] = await Promise.all([
         HomeworkModel.find(filter).sort({ dueDate: 1, created_at: -1 }),
-        HomeworkModel.find({}, { status: 1, dueDate: 1 }),
+        HomeworkModel.find({}, { status: 1, dueDate: 1, type: 1, linkedId: 1, created_at: 1 }),
+        HomeworkModel.find(
+          { type: 'correction', linkedId: { $ne: null } },
+          { _id: 1, linkedId: 1, created_at: 1 }
+        ).sort({ created_at: -1 }),
       ]);
 
+      const supersededIds = new Set(allCorrections.map((c) => String(c.linkedId)));
+      const latestCorrectionByRoot = new Map();
+      for (const c of allCorrections) {
+        const rootKey = String(c.linkedId);
+        if (!latestCorrectionByRoot.has(rootKey)) {
+          latestCorrectionByRoot.set(rootKey, String(c._id));
+        }
+      }
+
+      const isLatestEntry = (doc) => {
+        const idStr = String(doc._id);
+        if (supersededIds.has(idStr)) return false;
+        if (doc.type === 'correction' && doc.linkedId) {
+          return latestCorrectionByRoot.get(String(doc.linkedId)) === idStr;
+        }
+        return true;
+      };
+
+      const visibleItems = items.filter(isLatestEntry);
+      const visibleAllItems = allItems.filter(isLatestEntry);
+
       const stats = {
-        total: allItems.length,
-        active: allItems.filter((h) => h.status === 'Active').length,
-        overdue: allItems.filter((h) => isHomeworkOverdue(h, startOfToday)).length,
-        inactive: allItems.filter((h) => h.status === 'Inactive').length,
+        total: visibleAllItems.length,
+        active: visibleAllItems.filter((h) => h.status === 'Active').length,
+        overdue: visibleAllItems.filter((h) => isHomeworkOverdue(h, startOfToday)).length,
+        inactive: visibleAllItems.filter((h) => h.status === 'Inactive').length,
+        corrections: allCorrections.length,
       };
 
       return res.status(200).json({
         success: true,
-        data: items.map((item) => serializeHomework(item, startOfToday)),
+        data: visibleItems.map((item) => serializeHomework(item, startOfToday)),
         stats,
       });
     } catch (err) {
