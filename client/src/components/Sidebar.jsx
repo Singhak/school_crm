@@ -11,6 +11,17 @@ import {
   UsersIcon,
   WalletIcon,
 } from './Icons';
+import { MESSAGES } from '../constants/messages';
+
+function LogOutIcon({ className = 'w-[18px] h-[18px]' }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline points="16 17 21 12 16 7" strokeLinecap="round" strokeLinejoin="round" />
+      <line x1="21" y1="12" x2="9" y2="12" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export const NAV_GROUPS = [
   {
@@ -119,15 +130,15 @@ export default function Sidebar({
       >
         {/* Brand Header */}
         <div
-          className={`h-16 border-b border-[var(--border-color)] flex items-center shrink-0 ${
+          className={`h-16 border-b border-[var(--border-color)] flex items-center justify-between shrink-0 ${
             collapsed ? 'md:justify-center md:px-2 px-5' : 'px-5'
           }`}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className={`flex items-center gap-2.5 min-w-0 ${collapsed ? 'md:hidden' : ''}`}>
             <div className="w-9 h-9 rounded-[10px] bg-[var(--primary)] text-white flex items-center justify-center font-bold text-sm shrink-0">
               SC
             </div>
-            <div className={collapsed ? 'md:hidden' : ''}>
+            <div>
               <span className="block text-base font-bold text-[var(--text-primary)] leading-tight truncate">
                 School CRM
               </span>
@@ -136,6 +147,20 @@ export default function Sidebar({
               </span>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="hidden md:flex w-8 h-8 rounded-lg items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors shrink-0"
+          >
+            {collapsed ? (
+              <ChevronRightIcon className="w-[18px] h-[18px]" />
+            ) : (
+              <ChevronLeftIcon className="w-[18px] h-[18px]" />
+            )}
+          </button>
         </div>
 
         {/* Grouped Navigation */}
@@ -201,25 +226,29 @@ export default function Sidebar({
           ))}
         </nav>
 
-        {/* Bottom Collapse Button (Desktop) */}
+        {/* Bottom Log Out Button */}
         <div className="p-3 border-t border-[var(--border-color)] shrink-0">
           <button
             type="button"
-            onClick={onToggleCollapse}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className={`hidden md:flex items-center text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors ${
+            onClick={() => {
+              try {
+                window.localStorage.removeItem('token');
+              } catch {
+                // Ignore storage errors
+              }
+              window.location.href = '/login';
+            }}
+            onMouseEnter={(e) => showTooltip(e, MESSAGES.AUTH_LOGOUT_BUTTON)}
+            onMouseLeave={hideTooltip}
+            aria-label={MESSAGES.AUTH_LOGOUT_BUTTON}
+            className={`flex items-center text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer transition-colors ${
               collapsed
-                ? 'w-10 h-10 mx-auto rounded-full border border-[var(--border-color)] justify-center'
-                : 'w-full h-[40px] rounded-[10px] justify-between px-3'
+                ? 'w-10 h-10 mx-auto rounded-full justify-center'
+                : 'w-full h-[40px] rounded-[10px] gap-2.5 px-3'
             }`}
           >
-            {!collapsed ? <span>Collapse Sidebar</span> : null}
-            {collapsed ? (
-              <ChevronRightIcon className="w-[18px] h-[18px]" />
-            ) : (
-              <ChevronLeftIcon className="w-[18px] h-[18px]" />
-            )}
+            <LogOutIcon className="w-[18px] h-[18px] shrink-0" />
+            <span className={collapsed ? 'md:hidden' : ''}>{MESSAGES.AUTH_LOGOUT_BUTTON}</span>
           </button>
 
           <p

@@ -4,6 +4,7 @@ export const MESSAGES = {
   AUTH_SESSION_EXPIRED: 'Your session has expired. Please log in again.',
   AUTH_LOGIN_SUBTITLE: 'Please log in to continue.',
   AUTH_LOGIN_BUTTON: 'Log In',
+  AUTH_LOGOUT_BUTTON: 'Log Out',
   AUTH_LOGGING_IN: 'Logging in...',
   AUTH_INVALID_CREDENTIALS: 'Invalid login credentials or authentication service is unavailable.',
   AUTH_TOKEN_MISSING: 'Authentication token not received.',
