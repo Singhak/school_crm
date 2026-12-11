@@ -45,3 +45,73 @@ body {
   background-color: var(--bg-app);
   color: var(--text-primary);
 }
+
+/* Uniform Dark Theme surface, text, border & form mapping across all screens */
+.dark .bg-white {
+  background-color: var(--bg-card);
+}
+.dark .bg-slate-50,
+.dark .bg-slate-100 {
+  background-color: var(--bg-surface);
+}
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-100:hover {
+  background-color: var(--bg-hover);
+}
+.dark .text-slate-900,
+.dark .text-slate-800 {
+  color: var(--text-primary);
+}
+.dark .text-slate-700,
+.dark .text-slate-600 {
+  color: var(--text-secondary);
+}
+.dark .text-slate-500,
+.dark .text-slate-400 {
+  color: var(--text-muted);
+}
+.dark .border-slate-200,
+.dark .border-slate-100,
+.dark .border-slate-300 {
+  border-color: var(--border-color);
+}
+.dark .bg-blue-50,
+.dark .bg-blue-100 {
+  background-color: var(--primary-soft);
+}
+.dark .text-blue-700,
+.dark .text-blue-800 {
+  color: #93C5FD;
+}
+.dark .bg-amber-50,
+.dark .bg-amber-100 {
+  background-color: var(--accent-amber-bg);
+}
+.dark .text-amber-600,
+.dark .text-amber-700,
+.dark .text-amber-800 {
+  color: var(--accent-amber-text);
+}
+.dark .bg-green-50,
+.dark .bg-green-100 {
+  background-color: var(--accent-green-bg);
+}
+.dark .text-green-600,
+.dark .text-green-700,
+.dark .text-green-800 {
+  color: var(--accent-green-text);
+}
+.dark .bg-red-50,
+.dark .bg-red-100 {
+  background-color: var(--accent-red-bg);
+}
+.dark .text-red-600,
+.dark .text-red-700,
+.dark .text-red-800 {
+  color: var(--accent-red-text);
+}
+.dark input,
+.dark select,
+.dark textarea {
+  color-scheme: dark;
+}
