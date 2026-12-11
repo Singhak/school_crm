@@ -95,7 +95,7 @@ function normalizeLinkHref(rawLink) {
   return `https://${trimmed}`;
 }
 
-export default function HomeworkList() {
+export default function HomeworkList({ onOpenHomework }) {
   const titleInputRef = useRef(null);
 
   const [homeworkList, setHomeworkList] = useState([]);
@@ -230,6 +230,10 @@ export default function HomeworkList() {
   }
 
   async function handleViewDetail(hw) {
+    if (onOpenHomework && hw && hw._id) {
+      onOpenHomework(hw);
+      return;
+    }
     setSelectedHomework(hw);
     setDetailLoading(true);
     try {

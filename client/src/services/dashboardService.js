@@ -161,3 +161,48 @@ export async function updateHomework(id, payload) {
   });
   return parseResponse(res);
 }
+
+export async function submitHomework(homeworkId, payload) {
+  const url = `${HOMEWORK_API}/${encodeURIComponent(homeworkId)}/submit`;
+  const res = await safeFetch(url, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload || {}),
+  });
+  return parseResponse(res);
+}
+
+export async function getSubmissions(homeworkId, { studentId = '' } = {}) {
+  const params = new URLSearchParams();
+  if (studentId && String(studentId).trim()) {
+    params.set('studentId', String(studentId).trim());
+  }
+  const query = params.toString();
+  const base = `${HOMEWORK_API}/${encodeURIComponent(homeworkId)}/submissions`;
+  const url = query ? `${base}?${query}` : base;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function checkSubmission(submissionId, payload) {
+  const url = `${HOMEWORK_API}/submission/${encodeURIComponent(submissionId)}/check`;
+  const res = await safeFetch(url, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload || {}),
+  });
+  return parseResponse(res);
+}
+
+export async function updateSubmission(submissionId, payload) {
+  const url = `${HOMEWORK_API}/submission/${encodeURIComponent(submissionId)}`;
+  const res = await safeFetch(url, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload || {}),
+  });
+  return parseResponse(res);
+}
