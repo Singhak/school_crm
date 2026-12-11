@@ -81,6 +81,7 @@ function calculateStudentResult(exam, studentMarks, studentDoc = null) {
     section: (studentDoc && studentDoc.section) || '',
     rollNo: (studentDoc && studentDoc.roll_no) || '',
     parentName: (studentDoc && studentDoc.parent_name) || '',
+    mobile: (studentDoc && studentDoc.mobile) || '',
     subjects,
     totalObtained,
     totalMarks,

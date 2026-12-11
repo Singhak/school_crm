@@ -25,6 +25,7 @@ import ExamList from './pages/ExamList';
 import MarksEntry from './pages/MarksEntry';
 import ResultList from './pages/ResultList';
 import ReportCard from './pages/ReportCard';
+import ResultNotify from './pages/ResultNotify';
 import {
   BarChartIcon,
   BellIcon,
@@ -81,6 +82,7 @@ const NAV_ITEMS = [
   { id: 'exams', label: 'Exam Setup', title: 'Exam Setup', Icon: ClipboardListIcon },
   { id: 'marks-entry', label: 'Marks Entry', title: 'Marks Entry', Icon: ClipboardListIcon },
   { id: 'results', label: 'Results & Cards', title: 'Result & Report Card', Icon: BarChartIcon },
+  { id: 'result-notify', label: 'Result Notify', title: 'Result Publish & Notification', Icon: BellIcon },
 ];
 
 export default function App() {
@@ -90,6 +92,7 @@ export default function App() {
   const [selectedTeacherId, setSelectedTeacherId] = useState(null);
   const [ledgerTeacherId, setLedgerTeacherId] = useState('');
   const [reportCardSelection, setReportCardSelection] = useState(null);
+  const [notifyExamId, setNotifyExamId] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [topbarSearch, setTopbarSearch] = useState('');
 
@@ -259,8 +262,17 @@ export default function App() {
                 <ResultList
                   onSelectStudent={(selection) => setReportCardSelection(selection)}
                   onGoToMarksEntry={() => handleSelectTab('marks-entry')}
+                  onGoToResultNotify={(examId) => {
+                    setNotifyExamId(examId || '');
+                    handleSelectTab('result-notify');
+                  }}
                 />
               )
+            ) : activeTab === 'result-notify' ? (
+              <ResultNotify
+                initialExamId={notifyExamId}
+                onGoToResults={() => handleSelectTab('results')}
+              />
             ) : activeTab === 'teacher-assign' ? (
               <TeacherAssign onOpenTimetable={() => handleSelectTab('timetable')} />
             ) : activeTab === 'timetable' ? (

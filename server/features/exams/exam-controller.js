@@ -1,9 +1,11 @@
 const mongoose = require('mongoose');
 const { Exam } = require('./exam-model');
 const { Marks } = require('./marks-model');
+const { ResultNotification } = require('./result-notification-model');
 const { Student } = require('../student/student-model');
 const { validateExamInput, validateMarksInput } = require('./exam-validator');
 const { calculateClassResults } = require('./result-calculator');
+const { MAX_BULK_NOTIFY, buildResultNotificationMessage } = require('./result-notify-helper');
 
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -13,6 +15,7 @@ function createExamController({
   ExamModel = Exam,
   MarksModel = Marks,
   StudentModel = Student,
+  ResultNotificationModel = ResultNotification,
 } = {}) {
   async function findDuplicateExam({ name, className, academicYear, excludeId = null }) {
     const query = {
@@ -582,6 +585,360 @@ function createExamController({
     }
   }
 
+  async function publishExam(req, res) {
+    try {
+      const { id } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Exam nahi mila',
+          },
+        });
+      }
+
+      const exam = await ExamModel.findById(id);
+      if (!exam) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Exam nahi mila',
+          },
+        });
+      }
+
+      if (exam.status === 'Published') {
+        return res.status(409).json({
+          success: false,
+          error: {
+            code: 'ALREADY_PUBLISHED',
+            message: 'Result pehle se Published hai',
+          },
+        });
+      }
+
+      exam.status = 'Published';
+      await exam.save();
+
+      return res.status(200).json({
+        success: true,
+        message: 'Result Publish ho gaya',
+        data: exam,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Result Publish karne me error aaya',
+        },
+      });
+    }
+  }
+
+  async function notifyStudentResult(req, res) {
+    try {
+      const { id, studentId } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(studentId)) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Student ID sahi nahi hai',
+          },
+        });
+      }
+
+      const outcome = await loadExamAndCalculatedResults(id);
+      if (outcome.error) {
+        return res.status(outcome.error.status).json({
+          success: false,
+          error: {
+            code: outcome.error.code,
+            message: outcome.error.message,
+          },
+        });
+      }
+
+      if (outcome.exam.status !== 'Published') {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'EXAM_NOT_PUBLISHED',
+            message: 'Pehle Result Publish karein',
+          },
+        });
+      }
+
+      const existing = await ResultNotificationModel.findOne({
+        examId: outcome.exam._id,
+        studentId,
+        status: 'Sent',
+      });
+      if (existing) {
+        return res.status(409).json({
+          success: false,
+          error: {
+            code: 'DUPLICATE_NOTIFICATION',
+            message: 'Is Exam ka Notification pehle hi bheja gaya hai',
+          },
+        });
+      }
+
+      const studentResult = outcome.results.find((r) => r.studentId === String(studentId));
+      if (!studentResult) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Student ka Result nahi mila',
+          },
+        });
+      }
+
+      const message = buildResultNotificationMessage({
+        parentName: studentResult.parentName,
+        studentName: studentResult.studentName,
+        examName: outcome.exam.name,
+        totalObtained: studentResult.totalObtained,
+        totalMarks: studentResult.totalMarks,
+        percentage: studentResult.percentage,
+        grade: studentResult.grade,
+        result: studentResult.result,
+      });
+
+      const sentBy = (req.user && (req.user.name || req.user.id)) || 'Admin';
+
+      if (studentResult.mobile && !/^\d{10}$/.test(String(studentResult.mobile).trim())) {
+        await ResultNotificationModel.create({
+          examId: outcome.exam._id,
+          studentId,
+          message,
+          channel: 'WhatsApp',
+          status: 'Failed',
+          sentAt: new Date(),
+          sentBy,
+        });
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'INVALID_MOBILE',
+            message: 'Parent ka Mobile 10 digit ka hona chahiye',
+          },
+        });
+      }
+
+      console.log(`[WhatsApp Result Notify] Student: ${studentResult.studentName} (${studentResult.mobile || 'N/A'}) -> ${message}`);
+
+      const created = await ResultNotificationModel.create({
+        examId: outcome.exam._id,
+        studentId,
+        message,
+        channel: 'WhatsApp',
+        status: 'Sent',
+        sentAt: new Date(),
+        sentBy,
+      });
+
+      return res.status(201).json({
+        success: true,
+        message: 'Notification bhej diya gaya',
+        data: created,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Notification bhejne me error aaya',
+        },
+      });
+    }
+  }
+
+  async function bulkNotifyResult(req, res) {
+    try {
+      const { id } = req.params;
+      const requestedIds = Array.isArray(req.body && req.body.studentIds)
+        ? req.body.studentIds.map((sid) => String(sid).trim()).filter(Boolean)
+        : null;
+
+      if (requestedIds && requestedIds.length > MAX_BULK_NOTIFY) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'BULK_LIMIT_EXCEEDED',
+            message: `Ek baar me max ${MAX_BULK_NOTIFY} students ko hi notify kar sakte hain`,
+          },
+        });
+      }
+
+      const outcome = await loadExamAndCalculatedResults(id);
+      if (outcome.error) {
+        return res.status(outcome.error.status).json({
+          success: false,
+          error: {
+            code: outcome.error.code,
+            message: outcome.error.message,
+          },
+        });
+      }
+
+      if (outcome.exam.status !== 'Published') {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'EXAM_NOT_PUBLISHED',
+            message: 'Pehle Result Publish karein',
+          },
+        });
+      }
+
+      const existingSent = await ResultNotificationModel.find({
+        examId: outcome.exam._id,
+        status: 'Sent',
+      }).lean();
+      const alreadySentSet = new Set(existingSent.map((n) => String(n.studentId)));
+
+      let candidates = outcome.results;
+      if (requestedIds && requestedIds.length > 0) {
+        const requestedSet = new Set(requestedIds);
+        candidates = candidates.filter((r) => requestedSet.has(r.studentId));
+      }
+
+      const pendingCandidates = candidates.filter((r) => !alreadySentSet.has(r.studentId));
+      const skippedCount = candidates.length - pendingCandidates.length;
+      const batch = pendingCandidates.slice(0, MAX_BULK_NOTIFY);
+
+      if (batch.length === 0) {
+        return res.status(200).json({
+          success: true,
+          message: 'Sabhi students ko pehle hi notify kiya ja chuka hai',
+          data: {
+            sentCount: 0,
+            skippedCount,
+            failedCount: 0,
+            notifications: [],
+          },
+        });
+      }
+
+      const sentBy = (req.user && (req.user.name || req.user.id)) || 'Admin';
+      const now = new Date();
+      const docsToInsert = [];
+      let failedCount = 0;
+
+      for (const studentResult of batch) {
+        const message = buildResultNotificationMessage({
+          parentName: studentResult.parentName,
+          studentName: studentResult.studentName,
+          examName: outcome.exam.name,
+          totalObtained: studentResult.totalObtained,
+          totalMarks: studentResult.totalMarks,
+          percentage: studentResult.percentage,
+          grade: studentResult.grade,
+          result: studentResult.result,
+        });
+
+        const hasInvalidMobile =
+          studentResult.mobile && !/^\d{10}$/.test(String(studentResult.mobile).trim());
+
+        if (hasInvalidMobile) {
+          failedCount += 1;
+          docsToInsert.push({
+            examId: outcome.exam._id,
+            studentId: studentResult.studentId,
+            message,
+            channel: 'WhatsApp',
+            status: 'Failed',
+            sentAt: now,
+            sentBy,
+          });
+        } else {
+          console.log(`[WhatsApp Result Bulk Notify] Student: ${studentResult.studentName} (${studentResult.mobile || 'N/A'}) -> ${message}`);
+          docsToInsert.push({
+            examId: outcome.exam._id,
+            studentId: studentResult.studentId,
+            message,
+            channel: 'WhatsApp',
+            status: 'Sent',
+            sentAt: now,
+            sentBy,
+          });
+        }
+      }
+
+      const created = await ResultNotificationModel.insertMany(docsToInsert);
+      const sentCount = docsToInsert.length - failedCount;
+
+      return res.status(201).json({
+        success: true,
+        message: `${sentCount} parents ko notification bhej diya gaya`,
+        data: {
+          sentCount,
+          skippedCount,
+          failedCount,
+          notifications: created,
+        },
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Bulk Notification bhejne me error aaya',
+        },
+      });
+    }
+  }
+
+  async function getResultNotifyHistory(req, res) {
+    try {
+      const { id } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Exam nahi mila',
+          },
+        });
+      }
+
+      const filter = { examId: id };
+      const studentId = String(req.query.studentId || '').trim();
+      if (studentId) {
+        if (!mongoose.Types.ObjectId.isValid(studentId)) {
+          return res.status(400).json({
+            success: false,
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Student ID sahi nahi hai',
+            },
+          });
+        }
+        filter.studentId = studentId;
+      }
+
+      const list = await ResultNotificationModel.find(filter).sort({ sentAt: -1 }).lean();
+
+      return res.status(200).json({
+        success: true,
+        data: list,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Notification history lane me error aaya',
+        },
+      });
+    }
+  }
+
   return {
     createExam,
     listExams,
@@ -592,6 +949,10 @@ function createExamController({
     getExamResult,
     getClassWiseResult,
     getReportCard,
+    publishExam,
+    notifyStudentResult,
+    bulkNotifyResult,
+    getResultNotifyHistory,
   };
 }
 
