@@ -24,6 +24,7 @@ export default function TeacherLeaveCard({
   leave,
   onApprove,
   onReject,
+  canApprove = true,
   isActionLoading = false,
   actionError = '',
 }) {
@@ -110,7 +111,7 @@ export default function TeacherLeaveCard({
         ) : null}
       </div>
 
-      {isPending ? (
+      {isPending && canApprove ? (
         <div className="pt-2 border-t border-slate-100 space-y-3">
           {!showRejectBox ? (
             <div className="flex flex-col sm:flex-row gap-2.5">

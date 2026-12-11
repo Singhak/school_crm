@@ -231,7 +231,7 @@ export default function FeeStructure() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-slate-200 pb-4 mb-5">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              {editingId ? 'Edit Fee Structure' : 'Fee Structure Banayein'}
+              {editingId ? 'Edit Fee Structure' : 'Create Fee Structure'}
             </h2>
             <p className="text-sm text-slate-500 mt-0.5">
               Configure fee items by Class and Academic Year
@@ -275,7 +275,7 @@ export default function FeeStructure() {
                 value={className}
                 onChange={(e) => setClassName(e.target.value)}
               >
-                <option value="">Class chunein</option>
+                <option value="">Select Class</option>
                 {CLASS_OPTIONS.map((cls) => (
                   <option key={cls} value={cls}>
                     {cls}
@@ -297,7 +297,7 @@ export default function FeeStructure() {
                 value={academicYear}
                 onChange={(e) => setAcademicYear(e.target.value)}
               >
-                <option value="">Academic Year chunein</option>
+                <option value="">Select Academic Year</option>
                 {YEAR_OPTIONS.map((yr) => (
                   <option key={yr} value={yr}>
                     {yr}

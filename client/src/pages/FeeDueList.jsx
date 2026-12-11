@@ -343,7 +343,7 @@ export default function FeeDueList() {
             className="w-full sm:w-auto h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <SearchIcon className="w-[18px] h-[18px]" />
-            <span>Khojo</span>
+            <span>Search</span>
           </button>
           <button
             type="button"

@@ -4,6 +4,12 @@ const TEACHER_STATUSES = ['Active', 'Inactive'];
 
 const teacherSchema = new mongoose.Schema(
   {
+    schoolId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'School',
+      default: null,
+      index: true,
+    },
     name: {
       type: String,
       required: [true, 'Teacher name is required.'],

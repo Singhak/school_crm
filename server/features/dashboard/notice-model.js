@@ -6,6 +6,12 @@ const NOTICE_TYPES = ['original', 'correction'];
 
 const noticeSchema = new mongoose.Schema(
   {
+    schoolId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'School',
+      default: null,
+      index: true,
+    },
     title: {
       type: String,
       required: [true, 'Title and message are required.'],

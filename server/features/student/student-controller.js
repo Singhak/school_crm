@@ -9,6 +9,7 @@ const {
   isClassAssigned,
   sendScopeForbidden,
 } = require('../../middlewares/teacher-scope');
+const { applySchoolFilter } = require('../../middlewares/school-scope');
 
 function createStudentController({
   StudentModel = Student,
@@ -75,7 +76,7 @@ function createStudentController({
         ];
       }
 
-      const students = await StudentModel.find(filter).sort({ created_at: -1 });
+      const students = await StudentModel.find(applySchoolFilter(filter, req)).sort({ created_at: -1 });
 
       if (isTeacherRole(req)) {
         const scoped = students

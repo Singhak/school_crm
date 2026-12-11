@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const jwt = require('jsonwebtoken');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
@@ -12,6 +13,13 @@ const { Notification } = require('./notification-model');
 const { FcmToken } = require('./fcm-token-model');
 const { Student } = require('../student/student-model');
 const notificationRoutes = require('./notification-routes');
+
+const JWT_SECRET = process.env.JWT_SECRET || 'change-this-in-production';
+const authToken = jwt.sign(
+  { id: 'test-principal-705', role: 'principal', name: 'Test Principal 705' },
+  JWT_SECRET,
+  { expiresIn: '1h' }
+);
 
 const MONGO_URI =
   process.env.MONGO_URI ||
@@ -33,6 +41,7 @@ function requestJson(urlPath, { method = 'GET', body } = {}) {
         method,
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
           ...(payload ? { 'Content-Length': Buffer.byteLength(payload) } : {}),
         },
       },

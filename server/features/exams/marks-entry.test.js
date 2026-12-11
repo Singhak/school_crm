@@ -17,18 +17,19 @@ const TEST_TAG = `TEST-502-${Date.now()}`;
 let server;
 let baseUrl;
 let authToken;
+let principalToken;
 let draftExamId;
 let publishedExamId;
 const studentAId = new mongoose.Types.ObjectId().toString();
 const studentBId = new mongoose.Types.ObjectId().toString();
 const createdExamIds = [];
 
-async function apiRequest(method, endpoint, body = null) {
+async function apiRequest(method, endpoint, body = null, tokenOverride = null) {
   const options = {
     method,
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${authToken}`,
+      Authorization: `Bearer ${tokenOverride || principalToken}`,
     },
   };
   if (body !== null) {
@@ -48,6 +49,11 @@ test.before(async () => {
     JWT_SECRET,
     { expiresIn: '1h' }
   );
+  principalToken = jwt.sign(
+    { id: 'test-principal-502', role: 'principal', name: 'Test Principal 502' },
+    JWT_SECRET,
+    { expiresIn: '1h' }
+  );
 
   await new Promise((resolve) => {
     server = http.createServer(app);
@@ -59,27 +65,37 @@ test.before(async () => {
   });
 
   // Create Draft Exam for Class 1
-  const draftRes = await apiRequest('POST', '/exams', {
-    name: `Unit Test ${TEST_TAG}`,
-    className: 'Class 1',
-    academicYear: '2026-27',
-    subjects: [
-      { subject: 'Maths', totalMarks: 100 },
-      { subject: 'Hindi', totalMarks: 100 },
-    ],
-  });
+  const draftRes = await apiRequest(
+    'POST',
+    '/exams',
+    {
+      name: `Unit Test ${TEST_TAG}`,
+      className: 'Class 1',
+      academicYear: '2026-27',
+      subjects: [
+        { subject: 'Maths', totalMarks: 100 },
+        { subject: 'Hindi', totalMarks: 100 },
+      ],
+    },
+    principalToken
+  );
   assert.equal(draftRes.status, 201);
   draftExamId = draftRes.json.data._id;
   createdExamIds.push(draftExamId);
 
   // Create Published Exam for Class 1
-  const pubRes = await apiRequest('POST', '/exams', {
-    name: `Published Test ${TEST_TAG}`,
-    className: 'Class 1',
-    academicYear: '2026-27',
-    status: 'Published',
-    subjects: [{ subject: 'Maths', totalMarks: 100 }],
-  });
+  const pubRes = await apiRequest(
+    'POST',
+    '/exams',
+    {
+      name: `Published Test ${TEST_TAG}`,
+      className: 'Class 1',
+      academicYear: '2026-27',
+      status: 'Published',
+      subjects: [{ subject: 'Maths', totalMarks: 100 }],
+    },
+    principalToken
+  );
   assert.equal(pubRes.status, 201);
   publishedExamId = pubRes.json.data._id;
   createdExamIds.push(publishedExamId);

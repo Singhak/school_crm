@@ -7,6 +7,12 @@ const ENQUIRY_GENDERS = ['Male', 'Female', 'Other'];
 
 const enquirySchema = new mongoose.Schema(
   {
+    schoolId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'School',
+      default: null,
+      index: true,
+    },
     student_name: {
       type: String,
       required: [true, 'Student name is required.'],

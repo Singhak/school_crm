@@ -291,7 +291,7 @@ export default function AccountantDashboard({ sessionData = null, onNavigate }) 
                     <div className="min-w-0">
                       <div className="font-semibold text-sm text-[var(--text-primary)] truncate">{row.studentName}</div>
                       <div className="text-xs text-[var(--text-secondary)]">
-                        Class {row.className}
+                        {String(row.className || '').toLowerCase().startsWith('class') ? row.className : `Class ${row.className}`}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

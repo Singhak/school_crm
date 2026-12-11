@@ -182,6 +182,31 @@ async function request(pathOrUrl, options = {}) {
   return json;
 }
 
+export async function apiFetch(url, options = {}) {
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      ...getAuthHeaders(),
+      ...(options.headers || {}),
+    },
+  });
+  if (res.status === 401 && !options._retried) {
+    const newToken = await trySilentRefresh();
+    if (newToken) {
+      return apiFetch(url, {
+        ...options,
+        _retried: true,
+        headers: {
+          ...(options.headers || {}),
+          Authorization: `Bearer ${newToken}`,
+        },
+      });
+    }
+    handleUnauthorized(MESSAGES.OTP_SESSION_EXPIRED_VERIFY);
+  }
+  return res;
+}
+
 export const api = {
   API_ORIGIN,
   request,

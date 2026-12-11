@@ -1,5 +1,6 @@
 const { Teacher } = require('./teacher-model');
 const { isTeacherRole, resolveTeacherIds, sendScopeForbidden } = require('../../middlewares/teacher-scope');
+const { applySchoolFilter, withSchoolId } = require('../../middlewares/school-scope');
 const {
   validateTeacherQuery,
   validateTeacherCreate,
@@ -38,7 +39,7 @@ function createTeacherController({ TeacherModel = Teacher } = {}) {
         });
       }
 
-      const teacher = await TeacherModel.create(sanitized);
+      const teacher = await TeacherModel.create(withSchoolId(sanitized, req));
 
       return res.status(201).json({
         success: true,
@@ -103,7 +104,7 @@ function createTeacherController({ TeacherModel = Teacher } = {}) {
         ];
       }
 
-      const teachers = await TeacherModel.find(filter).sort({ created_at: -1 });
+      const teachers = await TeacherModel.find(applySchoolFilter(filter, req)).sort({ created_at: -1 });
 
       return res.status(200).json({
         success: true,

@@ -1,4 +1,5 @@
 import { MESSAGES } from '../constants/messages';
+import { apiFetch } from './api';
 
 const API_ORIGIN = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
 const FEE_STRUCTURE_API = `${API_ORIGIN.replace(/\/$/, '')}/fees/structure`;
@@ -16,7 +17,7 @@ function getAuthHeaders() {
 
 async function safeFetch(url, options) {
   try {
-    return await fetch(url, options);
+    return await apiFetch(url, options);
   } catch {
     throw new Error(MESSAGES.SERVER_UNREACHABLE);
   }

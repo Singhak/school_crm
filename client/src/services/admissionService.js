@@ -1,3 +1,5 @@
+import { apiFetch } from './api';
+
 const API_ORIGIN = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
 const ADMISSIONS_API = `${API_ORIGIN.replace(/\/$/, '')}/admissions`;
 const STUDENTS_API = `${API_ORIGIN.replace(/\/$/, '')}/students`;
@@ -29,7 +31,7 @@ async function parseResponse(res) {
 }
 
 export async function convertEnquiryToAdmission(enquiryId, payload) {
-  const res = await fetch(`${ADMISSIONS_API}/from-enquiry/${encodeURIComponent(enquiryId)}`, {
+  const res = await apiFetch(`${ADMISSIONS_API}/from-enquiry/${encodeURIComponent(enquiryId)}`, {
     method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
@@ -38,7 +40,7 @@ export async function convertEnquiryToAdmission(enquiryId, payload) {
 }
 
 export async function getAdmissionById(id) {
-  const res = await fetch(`${ADMISSIONS_API}/${encodeURIComponent(id)}`, {
+  const res = await apiFetch(`${ADMISSIONS_API}/${encodeURIComponent(id)}`, {
     method: 'GET',
     headers: getAuthHeaders(),
   });
@@ -53,7 +55,7 @@ export async function getStudents({ search = '' } = {}) {
   const query = params.toString();
   const url = query ? `${STUDENTS_API}?${query}` : STUDENTS_API;
 
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     method: 'GET',
     headers: getAuthHeaders(),
   });

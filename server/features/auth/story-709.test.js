@@ -309,11 +309,18 @@ test('Test 6: FCM Token Save stores multiple device tokens in User.fcmTokens wit
 
 test('Test 7 & Test 8: FCM Push Send succeeds with channel FCM, and falls back to WhatsApp on failure', async () => {
   const user = await User.findOne({ mobile: TEST_MOBILE_PHONE }).lean();
+  const jwt = require('jsonwebtoken');
+  const staffToken = jwt.sign(
+    { id: 'test-principal-709', role: 'principal', name: 'Test Principal 709' },
+    process.env.JWT_SECRET || 'change-this-in-production',
+    { expiresIn: '1h' }
+  );
 
   // Test 7: Successful FCM send
   app.locals.fcmSender = async ({ token }) => `msg-id-${token}`;
   const pushRes = await requestJson('/api/notifications/send', {
     method: 'POST',
+    headers: { Authorization: `Bearer ${staffToken}` },
     body: {
       userId: String(user._id),
       type: 'FeesReminder',
@@ -332,6 +339,7 @@ test('Test 7 & Test 8: FCM Push Send succeeds with channel FCM, and falls back t
   };
   const fallbackRes = await requestJson('/api/notifications/send', {
     method: 'POST',
+    headers: { Authorization: `Bearer ${staffToken}` },
     body: {
       userId: String(user._id),
       type: 'FeesReminder',

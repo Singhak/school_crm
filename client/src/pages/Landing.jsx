@@ -43,17 +43,17 @@ const FEATURES = [
 const PRICING_PLANS = [
   {
     name: 'Starter',
-    price: '$29',
-    period: '/month',
+    price: 'Rs 999',
+    period: '/month + 18% GST',
     description: 'For growing schools up to 300 students.',
     items: ['Enquiries & Admissions', 'Student Directory', 'Attendance Tracking', 'Notice Board'],
     highlighted: false,
   },
   {
     name: 'Growth',
-    price: '$59',
-    period: '/month',
-    description: 'Complete school operations up to 1,200 students.',
+    price: 'Rs 1,999',
+    period: '/month + 18% GST',
+    description: 'Complete school operations for 301–800 students.',
     items: [
       'Everything in Starter',
       'Fee Structure & Ledger',
@@ -63,15 +63,15 @@ const PRICING_PLANS = [
     highlighted: true,
   },
   {
-    name: 'Enterprise',
-    price: 'Custom',
-    period: '',
-    description: 'Multi-branch institutions with dedicated onboarding.',
+    name: 'Campus',
+    price: 'Rs 3,499',
+    period: '/month + 18% GST',
+    description: 'Full-scale campus suite for 801–1,500 students.',
     items: [
-      'Unlimited Students & Staff',
-      'Custom Onboarding Support',
-      'Dedicated Account Manager',
-      'Priority SLA',
+      'Everything in Growth',
+      'Multi-Role Staff Access',
+      'Dedicated Onboarding Support',
+      'Priority Support SLA',
     ],
     highlighted: false,
   },
@@ -199,7 +199,7 @@ export default function Landing() {
               Built for Modern Schools
             </span>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[var(--text-primary)] leading-tight mt-4">
-              Run Your Entire School From One Clean Workspace
+              Every Enquiry Followed Up In 24h, Every Fee Reconciled In 10 Min
             </h1>
             <p className="text-base text-[var(--text-secondary)] mt-4 leading-relaxed max-w-xl">
               Manage admissions, fees, attendance, teachers, exams, and parent notifications with

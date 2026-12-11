@@ -5,6 +5,12 @@ const STUDENT_GENDERS = ['Male', 'Female', 'Other'];
 
 const studentSchema = new mongoose.Schema(
   {
+    schoolId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'School',
+      default: null,
+      index: true,
+    },
     admission_no: {
       type: String,
       required: [true, 'Admission number is required.'],

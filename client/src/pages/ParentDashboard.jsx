@@ -163,7 +163,7 @@ export default function ParentDashboard({ sessionData = null, initialSection = '
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-0.5">
             {selectedChild
-              ? `${selectedChild.student_name} • Class ${selectedChild.class_name}${selectedChild.section ? `-${selectedChild.section}` : ''}`
+              ? `${selectedChild.student_name} • ${String(selectedChild.class_name || '').toLowerCase().startsWith('class') ? selectedChild.class_name : `Class ${selectedChild.class_name}`}${selectedChild.section ? `-${selectedChild.section}` : ''}`
               : 'View your child’s attendance, fees, homework, notices, and exam results.'}
           </p>
         </div>

@@ -66,6 +66,9 @@ export default function App() {
   const isLoginRoute = pathname === '/login';
   const isBookDemoRoute = pathname === '/book-demo';
   const isOnboardingRoute = pathname === '/onboarding';
+  const isLandingRoute = pathname === '/';
+  const isPublicRoute =
+    isLandingRoute || isLoginRoute || isBookDemoRoute || isOnboardingRoute || isSignupRoute;
   const isTeacherRoute = pathname.startsWith('/teacher/') || pathname === '/teacher-dashboard';
   const isBlockedTeacherPath =
     pathname === '/fees' ||
@@ -74,34 +77,100 @@ export default function App() {
     pathname.startsWith('/settings/') ||
     pathname === '/admin' ||
     pathname.startsWith('/admin/');
-  const isDashboardRoute =
-    pathname === '/dashboard' ||
-    pathname === '/owner-dashboard' ||
-    pathname === '/principal-dashboard' ||
-    pathname === '/accountant-dashboard' ||
-    pathname === '/receptionist-dashboard' ||
-    pathname === '/teacher-dashboard' ||
-    pathname === '/parent-dashboard' ||
-    pathname === '/enquiries' ||
-    pathname.startsWith('/enquiries/') ||
-    isTeacherRoute;
+  const isDashboardRoute = !isPublicRoute;
   const isSuperAdminRoute =
     pathname === '/admin' ||
     pathname === '/super-admin/leads' ||
     pathname === '/admin/leads';
 
-  function resolveInitialTab() {
-    if (isSuperAdminRoute) return 'super-admin-leads';
-    if (pathname === '/enquiries/new') return 'enquiries-new';
-    if (pathname === '/enquiries') return 'enquiries';
-    if (pathname === '/teacher/my-classes' || pathname === '/students') return 'my-classes';
-    if (pathname === '/teacher/timetable') return 'timetable';
-    if (pathname === '/teacher/attendance') return 'attendance';
-    if (pathname === '/teacher/homework') return 'homework';
-    if (pathname === '/teacher/marks') return 'marks-entry';
-    if (pathname === '/teacher/notices') return 'notices';
-    if (pathname === '/teacher/profile') return 'teacher-profile';
-    return 'dashboard';
+  const PATH_TO_TAB = {
+    '/admin': 'super-admin-leads',
+    '/super-admin/leads': 'super-admin-leads',
+    '/admin/leads': 'super-admin-leads',
+    '/enquiries/new': 'enquiries-new',
+    '/enquiries': 'enquiries',
+    '/students': 'students',
+    '/users': 'users',
+    '/notices': 'notices',
+    '/homework': 'homework',
+    '/notifications': 'notifications',
+    '/fees': 'fees',
+    '/fees/structure': 'fees',
+    '/fees/collect': 'fee-collect',
+    '/fees/ledger': 'fee-ledger',
+    '/fees/due': 'fee-due',
+    '/fees/report': 'fee-report',
+    '/attendance': 'attendance',
+    '/attendance/report': 'attendance-report',
+    '/attendance/absent': 'absent-alerts',
+    '/attendance/leave': 'leave-management',
+    '/attendance/ledger': 'attendance-ledger',
+    '/teachers': 'teachers',
+    '/teachers/assign': 'teacher-assign',
+    '/teachers/timetable': 'timetable',
+    '/teachers/leave': 'teacher-leave',
+    '/teachers/report': 'teacher-report',
+    '/teachers/ledger': 'teacher-ledger',
+    '/exams': 'exams',
+    '/marks': 'marks-entry',
+    '/results': 'results',
+    '/results/notify': 'result-notify',
+    '/exams/analysis': 'exam-analysis',
+    '/marks/ledger': 'marks-ledger',
+    '/teacher/my-classes': 'my-classes',
+    '/teacher/timetable': 'timetable',
+    '/teacher/attendance': 'attendance',
+    '/teacher/homework': 'homework',
+    '/teacher/marks': 'marks-entry',
+    '/teacher/notices': 'notices',
+    '/teacher/profile': 'teacher-profile',
+    '/parent/children': 'my-children',
+    '/parent/attendance': 'parent-attendance',
+    '/parent/fees': 'parent-fees',
+    '/parent/profile': 'parent-profile',
+  };
+
+  const TAB_TO_PATH = {
+    'super-admin-leads': '/admin',
+    'enquiries-new': '/enquiries/new',
+    enquiries: '/enquiries',
+    students: '/students',
+    users: '/users',
+    notices: '/notices',
+    homework: '/homework',
+    notifications: '/notifications',
+    fees: '/fees',
+    'fee-collect': '/fees/collect',
+    'fee-ledger': '/fees/ledger',
+    'fee-due': '/fees/due',
+    'fee-report': '/fees/report',
+    attendance: '/attendance',
+    'attendance-report': '/attendance/report',
+    'absent-alerts': '/attendance/absent',
+    'leave-management': '/attendance/leave',
+    'attendance-ledger': '/attendance/ledger',
+    teachers: '/teachers',
+    'teacher-assign': '/teachers/assign',
+    timetable: '/teachers/timetable',
+    'teacher-leave': '/teachers/leave',
+    'teacher-report': '/teachers/report',
+    'teacher-ledger': '/teachers/ledger',
+    exams: '/exams',
+    'marks-entry': '/marks',
+    results: '/results',
+    'result-notify': '/results/notify',
+    'exam-analysis': '/exams/analysis',
+    'marks-ledger': '/marks/ledger',
+    'my-classes': '/teacher/my-classes',
+    'teacher-profile': '/teacher/profile',
+    'my-children': '/parent/children',
+    'parent-attendance': '/parent/attendance',
+    'parent-fees': '/parent/fees',
+    'parent-profile': '/parent/profile',
+  };
+
+  function resolveInitialTab(targetPath = pathname) {
+    return PATH_TO_TAB[targetPath] || 'dashboard';
   }
 
   const [activeTab, setActiveTab] = useState(resolveInitialTab);
@@ -186,6 +255,70 @@ export default function App() {
   const [topbarSearch, setTopbarSearch] = useState('');
   const [enquirySavedToastOpen, setEnquirySavedToastOpen] = useState(false);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    function handlePopState() {
+      const nextPath = window.location.pathname.replace(/\/+$/, '') || '/';
+      setActiveTab(resolveInitialTab(nextPath));
+    }
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (isLoginRoute) {
+      document.title = 'School CRM - Login';
+    } else if (isBookDemoRoute) {
+      document.title = 'School CRM - Book Demo';
+    } else if (isOnboardingRoute) {
+      document.title = 'School CRM - School Onboarding';
+    } else if (isLandingRoute) {
+      document.title = 'School CRM - Every Enquiry Followed Up In 24h';
+    } else {
+      const labelMap = {
+        dashboard: 'Dashboard',
+        'enquiries-new': 'Add Enquiry',
+        enquiries: 'Enquiry List',
+        students: 'Student List',
+        fees: 'Fee Structure',
+        'fee-collect': 'Fee Collect',
+        'fee-ledger': 'Fee Ledger',
+        'fee-due': 'Fee Due List',
+        'fee-report': 'Fee Reports',
+        attendance: 'Attendance',
+        'attendance-report': 'Attendance Report',
+        'absent-alerts': 'Absent Alerts',
+        'leave-management': 'Leave Requests',
+        'attendance-ledger': 'Attendance Ledger',
+        teachers: 'Teacher List',
+        'teacher-assign': 'Class Assign',
+        timetable: 'Timetable',
+        'teacher-leave': 'Teacher Leave',
+        'teacher-report': 'Teacher Report',
+        'teacher-ledger': 'Teacher Ledger',
+        exams: 'Exam Setup',
+        'marks-entry': 'Marks Entry',
+        results: 'Results & Report Cards',
+        'result-notify': 'Result Notify',
+        'exam-analysis': 'Exam Analysis',
+        'marks-ledger': 'Marks Ledger',
+        notices: 'Notice Board',
+        homework: 'Homework',
+        notifications: 'Notify & Ledger',
+        users: 'User Roles',
+        'super-admin-leads': 'Leads & Schools',
+        'my-classes': 'My Classes',
+        'teacher-profile': 'My Profile & Leave',
+        'my-children': 'My Children',
+        'parent-attendance': 'Child Attendance',
+        'parent-fees': 'Child Fees',
+        'parent-profile': 'Parent Profile',
+      };
+      document.title = `School CRM - ${labelMap[activeTab] || 'Workspace'}`;
+    }
+  }, [activeTab, isLandingRoute, isLoginRoute, isBookDemoRoute, isOnboardingRoute]);
+
   function handleSelectTab(tabId) {
     if (tabId === 'enquiries-pending') {
       if (typeof window !== 'undefined' && window.history && window.history.pushState) {
@@ -196,10 +329,27 @@ export default function App() {
     }
     setActiveTab(tabId);
     if (typeof window !== 'undefined' && window.history && window.history.pushState) {
-      if (tabId === 'enquiries-new' && window.location.pathname !== '/enquiries/new') {
-        window.history.pushState(null, '', '/enquiries/new');
-      } else if (tabId === 'enquiries' && (window.location.pathname !== '/enquiries' || window.location.search)) {
-        window.history.pushState(null, '', '/enquiries');
+      if (tabId === 'dashboard') {
+        const storedUserRaw = window.localStorage.getItem('user');
+        let dashPath = '/dashboard';
+        try {
+          const parsed = storedUserRaw ? JSON.parse(storedUserRaw) : null;
+          const r = String((parsed && parsed.role) || '').toLowerCase();
+          if (r === 'owner') dashPath = '/owner-dashboard';
+          else if (r === 'principal') dashPath = '/principal-dashboard';
+          else if (r === 'accountant') dashPath = '/accountant-dashboard';
+          else if (r === 'receptionist') dashPath = '/receptionist-dashboard';
+          else if (r === 'teacher') dashPath = '/teacher-dashboard';
+          else if (r === 'parent') dashPath = '/parent-dashboard';
+          else if (r === 'superadmin') dashPath = '/admin';
+        } catch {
+          // ignore
+        }
+        if (window.location.pathname !== dashPath) {
+          window.history.pushState(null, '', dashPath);
+        }
+      } else if (TAB_TO_PATH[tabId] && (window.location.pathname !== TAB_TO_PATH[tabId] || window.location.search)) {
+        window.history.pushState(null, '', TAB_TO_PATH[tabId]);
       }
     }
     if (tabId === 'homework') {

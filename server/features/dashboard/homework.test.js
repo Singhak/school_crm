@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
 const http = require('http');
+const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
 require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
@@ -9,7 +10,13 @@ require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
 const app = require('../../index');
 const { Homework } = require('./homework-model');
 
+const JWT_SECRET = process.env.JWT_SECRET || 'change-this-in-production';
 const TEST_TAG = `TEST-603-${Date.now()}`;
+const authToken = jwt.sign(
+  { id: 'test-principal-603', role: 'principal', name: 'Test Principal 603' },
+  JWT_SECRET,
+  { expiresIn: '1h' }
+);
 
 let server;
 let baseUrl;
@@ -27,7 +34,10 @@ function getOffsetDateYMD(offsetDays) {
 async function apiRequest(method, endpoint, body) {
   const options = {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${authToken}`,
+    },
   };
   if (body !== undefined) {
     options.body = JSON.stringify(body);

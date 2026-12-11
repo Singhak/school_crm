@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
 const http = require('http');
+const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
 require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
@@ -15,7 +16,13 @@ const { Teacher } = require('../teachers/teacher-model');
 const { TeacherAttendance } = require('../teachers/teacher-attendance-model');
 const { Exam } = require('../exams/exam-model');
 
+const JWT_SECRET = process.env.JWT_SECRET || 'change-this-in-production';
 const TEST_TAG = `TEST-601-${Date.now()}`;
+const authToken = jwt.sign(
+  { id: 'test-principal-601', role: 'principal', name: 'Test Principal 601' },
+  JWT_SECRET,
+  { expiresIn: '1h' }
+);
 
 let server;
 let baseUrl;
@@ -30,7 +37,9 @@ const created = {
 };
 
 async function apiGet(endpoint) {
-  const res = await fetch(`${baseUrl}${endpoint}`);
+  const res = await fetch(`${baseUrl}${endpoint}`, {
+    headers: { Authorization: `Bearer ${authToken}` },
+  });
   const json = await res.json();
   return { status: res.status, json };
 }

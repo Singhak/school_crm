@@ -5,6 +5,12 @@ const HOMEWORK_TYPES = ['original', 'correction'];
 
 const homeworkSchema = new mongoose.Schema(
   {
+    schoolId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'School',
+      default: null,
+      index: true,
+    },
     className: {
       type: String,
       required: [true, 'Class is required.'],

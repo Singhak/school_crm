@@ -1,5 +1,5 @@
 const express = require('express');
-const { optionalAuth } = require('../../middlewares/auth');
+const { authCheck, roleCheck } = require('../../middlewares/auth');
 const { createNoticeController } = require('./notice-controller');
 const { createCorrectionNotifyController } = require('./correction-notify-controller');
 
@@ -7,18 +7,21 @@ const router = express.Router();
 const controller = createNoticeController();
 const correctionController = createCorrectionNotifyController();
 
-router.use(optionalAuth);
+const viewRoles = ['admin', 'owner', 'principal', 'teacher', 'receptionist', 'accountant', 'parent'];
+const manageRoles = ['admin', 'owner', 'principal', 'teacher', 'receptionist'];
 
-router.post('/correction', correctionController.correctNotice);
-router.get('/correction/history', correctionController.getCorrectionHistory);
-router.get('/notify/history', correctionController.getNotificationHistory);
-router.get('/notify/students', correctionController.getNotifyStudents);
-router.post('/:id/notify', correctionController.notifyNotice);
+router.use(authCheck);
 
-router.post('/', controller.createNotice);
-router.get('/', controller.listNotices);
-router.get('/:id', controller.getNoticeById);
-router.put('/:id', controller.updateNotice);
-router.delete('/:id', controller.deleteNoticeBlocked);
+router.post('/correction', roleCheck(manageRoles), correctionController.correctNotice);
+router.get('/correction/history', roleCheck(viewRoles), correctionController.getCorrectionHistory);
+router.get('/notify/history', roleCheck(manageRoles), correctionController.getNotificationHistory);
+router.get('/notify/students', roleCheck(manageRoles), correctionController.getNotifyStudents);
+router.post('/:id/notify', roleCheck(manageRoles), correctionController.notifyNotice);
+
+router.post('/', roleCheck(manageRoles), controller.createNotice);
+router.get('/', roleCheck(viewRoles), controller.listNotices);
+router.get('/:id', roleCheck(viewRoles), controller.getNoticeById);
+router.put('/:id', roleCheck(manageRoles), controller.updateNotice);
+router.delete('/:id', roleCheck(manageRoles), controller.deleteNoticeBlocked);
 
 module.exports = router;

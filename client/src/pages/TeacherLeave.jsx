@@ -16,6 +16,7 @@ import {
 import {
   applyTeacherLeave,
   approveTeacherLeave,
+  getTeacher,
   getTeacherLeaves,
   getTeachers,
   rejectTeacherLeave,
@@ -29,8 +30,26 @@ const INPUT_PLAIN_CLASS =
 
 const LABEL_CLASS = 'block text-sm font-medium text-slate-700 mb-1';
 
-export default function TeacherLeave() {
+function getCurrentUserRoles() {
+  try {
+    const raw = window.localStorage.getItem('user');
+    const u = raw ? JSON.parse(raw) : null;
+    if (!u) return [];
+    const primary = u.role ? String(u.role).toLowerCase() : '';
+    const extras = Array.isArray(u.extraRoles)
+      ? u.extraRoles.map((r) => String(r).toLowerCase()).filter(Boolean)
+      : [];
+    return [primary, ...extras].filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+export default function TeacherLeave({ selfTeacher = null, isSelfMode = false } = {}) {
   const formTeacherRef = useRef(null);
+  const userRoles = getCurrentUserRoles();
+  const canApproveLeaves = !isSelfMode && (userRoles.includes('principal') || userRoles.includes('admin'));
+  const teacherSelfOnly = isSelfMode || (userRoles.includes('teacher') && !canApproveLeaves);
 
   const [teachers, setTeachers] = useState([]);
   const [leaves, setLeaves] = useState([]);
@@ -59,6 +78,22 @@ export default function TeacherLeave() {
   const [actionErrorMap, setActionErrorMap] = useState({});
 
   const loadTeachers = useCallback(async () => {
+    if (teacherSelfOnly) {
+      if (selfTeacher && selfTeacher._id) {
+        setTeachers([selfTeacher]);
+        setFormTeacherId(selfTeacher._id);
+        return;
+      }
+      try {
+        const res = await getTeacher('me');
+        const me = res && res.data ? res.data : null;
+        setTeachers(me ? [me] : []);
+        if (me && me._id) setFormTeacherId(me._id);
+      } catch {
+        setTeachers([]);
+      }
+      return;
+    }
     try {
       const res = await getTeachers({ status: 'Active' });
       const list = Array.isArray(res.data) ? res.data : [];
@@ -66,7 +101,7 @@ export default function TeacherLeave() {
     } catch {
       setTeachers([]);
     }
-  }, []);
+  }, [teacherSelfOnly, selfTeacher]);
 
   const loadLeaves = useCallback(async ({ teacherId = '', status = '' } = {}) => {
     setLoading(true);
@@ -469,6 +504,7 @@ export default function TeacherLeave() {
               leave={leave}
               onApprove={handleApprove}
               onReject={handleReject}
+              canApprove={canApproveLeaves}
               isActionLoading={Boolean(actionLoadingMap[leave._id])}
               actionError={actionErrorMap[leave._id] || ''}
             />

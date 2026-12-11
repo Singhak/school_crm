@@ -70,7 +70,7 @@ export default function TeacherMyProfile({ sessionData = null }) {
         )}
       </section>
 
-      <TeacherLeave />
+      {!loading ? <TeacherLeave selfTeacher={profile} isSelfMode /> : null}
     </div>
   );
 }

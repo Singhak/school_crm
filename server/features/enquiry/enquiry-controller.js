@@ -7,6 +7,7 @@ const {
   getUtcDayBounds,
 } = require('./enquiry-validator');
 const { getEnquiryCounts, filterEnquiriesByKey } = require('../../utils/enquiryCounts');
+const { applySchoolFilter, withSchoolId } = require('../../middlewares/school-scope');
 
 const TERMINAL_STATUSES = ['admitted', 'lost', 'rejected', 'not_interested'];
 
@@ -25,11 +26,16 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
         });
       }
 
-      const enquiry = await EnquiryModel.create({
-        ...sanitized,
-        status: 'new',
-        assigned_to: req.user && req.user.id ? String(req.user.id) : '',
-      });
+      const enquiry = await EnquiryModel.create(
+        withSchoolId(
+          {
+            ...sanitized,
+            status: 'new',
+            assigned_to: req.user && req.user.id ? String(req.user.id) : '',
+          },
+          req
+        )
+      );
 
       await AuditLogModel.create({
         user_id: req.user && req.user.id ? String(req.user.id) : 'system',
@@ -105,8 +111,8 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
       }
 
       const [allEnquiries, matchedEnquiries] = await Promise.all([
-        EnquiryModel.find({}).sort({ created_at: -1 }),
-        EnquiryModel.find(mongoFilter).sort({ created_at: -1 }),
+        EnquiryModel.find(applySchoolFilter({}, req)).sort({ created_at: -1 }),
+        EnquiryModel.find(applySchoolFilter(mongoFilter, req)).sort({ created_at: -1 }),
       ]);
 
       const counts = getEnquiryCounts(allEnquiries);

@@ -1,6 +1,7 @@
 const { Teacher } = require('./teacher-model');
 const { TeacherAttendance } = require('./teacher-attendance-model');
 const { TeacherLeave, TEACHER_LEAVE_STATUSES } = require('./teacher-leave-model');
+const { isTeacherRole, resolveTeacherIds, sendScopeForbidden } = require('../../middlewares/teacher-scope');
 const {
   enumerateDateRange,
   validateApplyTeacherLeave,
@@ -48,6 +49,13 @@ function createTeacherLeaveController({
       }
 
       const { teacherId, fromDate, toDate, reason, appliedBy } = validation.sanitized;
+
+      if (isTeacherRole(req)) {
+        const teacherIds = await resolveTeacherIds(req, { TeacherModel });
+        if (!teacherIds.includes(String(teacherId))) {
+          return sendScopeForbidden(res, 'You can only apply leave for your own profile.');
+        }
+      }
 
       const teacher = await TeacherModel.findById(teacherId);
       if (!teacher) {
@@ -113,7 +121,18 @@ function createTeacherLeaveController({
       const status = String(req.query.status || '').trim();
 
       const filter = {};
-      if (teacherId) {
+      if (isTeacherRole(req)) {
+        const teacherIds = await resolveTeacherIds(req, { TeacherModel });
+        if (teacherIds.length === 0) {
+          return res.status(200).json({
+            success: true,
+            data: [],
+            stats: buildLeaveStats([]),
+            message: 'Teacher leave list',
+          });
+        }
+        filter.teacherId = { $in: teacherIds };
+      } else if (teacherId) {
         filter.teacherId = teacherId;
       }
       if (status && TEACHER_LEAVE_STATUSES.includes(status)) {
@@ -124,10 +143,12 @@ function createTeacherLeaveController({
         .populate('teacherId', 'name mobile subjects qualification status')
         .sort({ created_at: -1 });
 
+      const statsFilter = {};
+      if (filter.teacherId) statsFilter.teacherId = filter.teacherId;
       const allLeaves =
         Object.keys(filter).length === 0
           ? leaves
-          : await TeacherLeaveModel.find(teacherId ? { teacherId } : {});
+          : await TeacherLeaveModel.find(statsFilter);
       const stats = buildLeaveStats(allLeaves);
 
       return res.status(200).json({

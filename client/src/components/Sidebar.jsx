@@ -223,6 +223,7 @@ export function getNavGroupsForRole(userRole, extraRoles = []) {
         (item) =>
           item.id !== 'my-classes' &&
           item.id !== 'teacher-profile' &&
+          (normalized === 'superadmin' || item.id !== 'super-admin-leads') &&
           !PARENT_ONLY_TABS.has(item.id)
       ),
     })).filter((section) => section.items.length > 0);

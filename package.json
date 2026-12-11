@@ -10,9 +10,10 @@
     "build:ui": "npm --prefix client run build",
     "preview:ui": "npm --prefix client run preview",
     "start": "npm --prefix server run start",
-    "test": "npm run test:unit && npm run test:integration",
+    "test": "npm run test:unit && npm run test:integration && npm run test:features",
     "test:unit": "node --test 10-tests/unit/*.test.js",
     "test:integration": "node --test 10-tests/integration/*.test.js",
+    "test:features": "node --test --test-concurrency=1 server/features/*/*.test.js",
     "eval": "node scripts/eval-check.js",
     "guardrail": "node scripts/guardrail-check.js",
     "seed:demo": "npm --prefix server run seed:demo"
