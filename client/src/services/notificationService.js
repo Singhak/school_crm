@@ -185,3 +185,73 @@ export async function getNotifyStudents({ className = '' } = {}) {
   });
   return parseResponse(res);
 }
+
+
+// STORY-705: Unified Notification System (In-App + WhatsApp + SMS Fallback + FCM Token)
+export async function getNotifications({ userId = '', studentId = '', channel = '', status = '', type = '', limit = 100 } = {}) {
+  const params = new URLSearchParams();
+  if (userId && String(userId).trim()) params.set('userId', String(userId).trim());
+  if (studentId && String(studentId).trim()) params.set('studentId', String(studentId).trim());
+  if (channel && String(channel).trim()) params.set('channel', String(channel).trim());
+  if (status && String(status).trim()) params.set('status', String(status).trim());
+  if (type && String(type).trim()) params.set('type', String(type).trim());
+  if (limit) params.set('limit', String(limit));
+
+  const query = params.toString();
+  const url = query ? `${API_BASE}/notifications?${query}` : `${API_BASE}/notifications`;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function markRead(payload = {}) {
+  const body =
+    typeof payload === 'string' ? { notificationId: payload } : payload;
+  const res = await safeFetch(`${API_BASE}/notifications/mark-read`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(body),
+  });
+  const data = await parseResponse(res);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('notifications:updated'));
+  }
+  return data;
+}
+
+export async function sendNotification(payload = {}) {
+  const res = await safeFetch(`${API_BASE}/notifications/send`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  const data = await parseResponse(res);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('notifications:updated'));
+  }
+  return data;
+}
+
+export async function sendWhatsApp(payload = {}) {
+  const res = await safeFetch(`${API_BASE}/notifications/whatsapp`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  const data = await parseResponse(res);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('notifications:updated'));
+  }
+  return data;
+}
+
+export async function saveFcmToken(payload = {}) {
+  const res = await safeFetch(`${API_BASE}/notifications/fcm-token`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}

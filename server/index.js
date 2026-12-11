@@ -8,6 +8,7 @@ const connectDB = require('./config/db');
 const authRoutes = require('./features/auth/auth-routes');
 const leadSchoolRoutes = require('./features/auth/lead-school-routes');
 const onboardingRoutes = require('./features/auth/onboarding-routes');
+const notificationRoutes = require('./features/auth/notification-routes');
 const enquiryRoutes = require('./features/enquiry/enquiry-routes');
 const admissionRoutes = require('./features/admission/admission-routes');
 const studentRoutes = require('./features/student/student-routes');
@@ -37,6 +38,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/onboarding', onboardingRoutes);
+app.use('/api/notifications', notificationRoutes);
 app.use('/api', leadSchoolRoutes);
 app.use('/api/enquiries', enquiryRoutes);
 app.use('/api/admissions', admissionRoutes);

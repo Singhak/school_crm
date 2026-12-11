@@ -1,8 +1,16 @@
 const mongoose = require('mongoose');
 
-const NOTIFICATION_TYPES = ['Notice', 'Homework'];
-const NOTIFICATION_CHANNELS = ['WhatsApp'];
-const NOTIFICATION_STATUSES = ['Sent', 'Failed', 'Pending'];
+const NOTIFICATION_TYPES = [
+  'Notice',
+  'Homework',
+  'FeesReminder',
+  'Fees Reminder',
+  'Absent',
+  'Result',
+  'General',
+];
+const NOTIFICATION_CHANNELS = ['InApp', 'WhatsApp', 'SMS', 'FCM'];
+const NOTIFICATION_STATUSES = ['Pending', 'Sent', 'Failed', 'Read'];
 
 const notificationSchema = new mongoose.Schema(
   {
@@ -14,16 +22,41 @@ const notificationSchema = new mongoose.Schema(
     },
     refId: {
       type: mongoose.Schema.Types.ObjectId,
-      required: [true, 'Reference ID is required.'],
+      default: null,
+    },
+    schoolId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'School',
+      default: null,
     },
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Student',
-      required: [true, 'Student ID is required.'],
+      default: null,
+    },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    title: {
+      type: String,
+      default: '',
+      trim: true,
     },
     message: {
       type: String,
       required: [true, 'Notification message is required.'],
+      trim: true,
+    },
+    mobile: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    templateName: {
+      type: String,
+      default: '',
       trim: true,
     },
     channel: {
@@ -42,6 +75,10 @@ const notificationSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    readAt: {
+      type: Date,
+      default: null,
+    },
     sentBy: {
       type: String,
       default: 'Admin',
@@ -55,6 +92,8 @@ const notificationSchema = new mongoose.Schema(
 );
 
 notificationSchema.index({ type: 1, refId: 1, studentId: 1, status: 1 });
+notificationSchema.index({ type: 1, studentId: 1, sentAt: -1 });
+notificationSchema.index({ userId: 1, status: 1, sentAt: -1 });
 notificationSchema.index({ sentAt: -1 });
 
 const Notification =
