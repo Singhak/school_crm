@@ -3,7 +3,14 @@ import Toast from '../components/Toast';
 import { MoonIcon, SunIcon } from '../components/Icons';
 import { useTheme } from '../context/ThemeContext';
 import { MESSAGES } from '../constants/messages';
-import { demoLogin, firebaseVerify, googleLogin, sendOtp, verifyOtp } from '../services/authService';
+import {
+  demoLogin,
+  firebaseVerify,
+  getDemoStatus,
+  googleLogin,
+  sendOtp,
+  verifyOtp,
+} from '../services/authService';
 import {
   isFirebaseClientConfigured,
   sendFirebasePhoneOtp,
@@ -41,6 +48,15 @@ function GoogleIcon() {
   );
 }
 
+const DEMO_ROLES = [
+  { role: 'Receptionist', name: 'Ritu Verma' },
+  { role: 'Teacher', name: 'Priya Sharma' },
+  { role: 'Parent', name: 'Anil Singh' },
+  { role: 'Accountant', name: 'Suresh Gupta' },
+  { role: 'Principal', name: 'Meena Iyer' },
+  { role: 'Owner', name: 'Rajesh Singh' },
+];
+
 export default function Login() {
   const { isDark, toggleTheme } = useTheme();
   const [mobile, setMobile] = useState(() => {
@@ -68,8 +84,10 @@ export default function Login() {
   const [pendingGoogleProfile, setPendingGoogleProfile] = useState(null);
   const [googleMobile, setGoogleMobile] = useState('');
   const [googleMobileError, setGoogleMobileError] = useState('');
-  const [demoRole, setDemoRole] = useState('Owner');
-  const [demoLoading, setDemoLoading] = useState(false);
+  const [demoLoadingRole, setDemoLoadingRole] = useState('');
+  const [demoLoginEnabled, setDemoLoginEnabled] = useState(
+    import.meta.env.VITE_ENABLE_DEMO_LOGIN !== 'false'
+  );
   const [lastAction, setLastAction] = useState(null);
 
   const [toastState, setToastState] = useState({
@@ -79,6 +97,22 @@ export default function Login() {
     tone: 'warning',
     canRetry: false,
   });
+
+  useEffect(() => {
+    if (import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'false') {
+      setDemoLoginEnabled(false);
+      return;
+    }
+    getDemoStatus()
+      .then((res) => {
+        if (res && res.data && res.data.enabled === false) {
+          setDemoLoginEnabled(false);
+        }
+      })
+      .catch(() => {
+        // Keep env default if status check fails
+      });
+  }, []);
 
   useEffect(() => {
     try {
@@ -96,6 +130,22 @@ export default function Login() {
     } catch {
       // Ignore storage errors
     }
+  }, []);
+
+  useEffect(() => {
+    if (import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'false') {
+      setDemoLoginEnabled(false);
+      return;
+    }
+    getDemoStatus()
+      .then((res) => {
+        if (res && res.data && res.data.enabled === false) {
+          setDemoLoginEnabled(false);
+        }
+      })
+      .catch(() => {
+        // Keep env default if status check fails
+      });
   }, []);
 
   useEffect(() => {
@@ -278,16 +328,20 @@ export default function Login() {
     window.location.replace(data.redirectTo || '/dashboard');
   }
 
-  async function handleDemoLogin() {
-    if (demoLoading) return;
-    setDemoLoading(true);
+  async function handleDemoLogin(role) {
+    if (demoLoadingRole) return;
+    setDemoLoadingRole(role);
     setLastAction('demo');
     try {
-      const res = await demoLogin({
-        email: 'admin@school.com',
-        password: 'admin123',
-        role: demoRole,
-      });
+      try {
+        window.localStorage.removeItem('token');
+        window.localStorage.removeItem('refreshToken');
+        window.localStorage.removeItem('user');
+        window.localStorage.removeItem('school');
+      } catch {
+        // Ignore storage errors
+      }
+      const res = await demoLogin(role);
       const data = (res && res.data) || {};
       if (!data.token) {
         setToastState({
@@ -319,7 +373,7 @@ export default function Login() {
         });
       }
     } finally {
-      setDemoLoading(false);
+      setDemoLoadingRole('');
     }
   }
 
@@ -648,40 +702,39 @@ export default function Login() {
 
         <div id="recaptcha-container" />
 
-        <div className="mt-5 pt-4 border-t border-[var(--border-color)]">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-xs font-semibold text-[var(--text-secondary)]">
-              {MESSAGES.DEMO_LOGIN_TITLE}
-            </span>
-            <span className="text-[11px] text-[var(--text-muted)]">
-              admin@school.com / admin123
-            </span>
+        {demoLoginEnabled ? (
+          <div className="mt-5 pt-4 border-t border-[var(--border-color)]">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                {MESSAGES.DEMO_LOGIN_TITLE}
+              </span>
+              <span className="text-[11px] text-[var(--text-muted)]">
+                One-click role preview
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {DEMO_ROLES.map((item) => {
+                const isBusy = demoLoadingRole === item.role;
+                return (
+                  <button
+                    key={item.role}
+                    type="button"
+                    onClick={() => handleDemoLogin(item.role)}
+                    disabled={Boolean(demoLoadingRole)}
+                    className="px-3 py-2 rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] hover:border-[var(--primary)] hover:bg-[var(--bg-hover)] text-left disabled:opacity-50 cursor-pointer transition-colors"
+                  >
+                    <div className="text-xs font-semibold text-[var(--text-primary)]">
+                      {isBusy ? 'Signing in...' : item.role}
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      {item.name}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <select
-              aria-label={MESSAGES.DEMO_LOGIN_ROLE_LABEL}
-              value={demoRole}
-              onChange={(e) => setDemoRole(e.target.value)}
-              className="h-[40px] flex-1 rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
-            >
-              <option value="Owner">Owner</option>
-              <option value="Principal">Principal</option>
-              <option value="Teacher">Teacher</option>
-              <option value="Accountant">Accountant</option>
-              <option value="Receptionist">Receptionist</option>
-              <option value="Parent">Parent</option>
-              <option value="SuperAdmin">SuperAdmin</option>
-            </select>
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              disabled={demoLoading}
-              className="h-[40px] px-4 rounded-[10px] border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white text-xs font-semibold disabled:opacity-50 cursor-pointer transition-colors shrink-0"
-            >
-              {demoLoading ? MESSAGES.DEMO_LOGIN_LOADING : MESSAGES.DEMO_LOGIN_BUTTON}
-            </button>
-          </div>
-        </div>
+        ) : null}
 
         <p className="mt-5 text-center text-xs text-[var(--text-muted)]">
           {MESSAGES.OTP_NO_SIGNUP_NOTE}{' '}

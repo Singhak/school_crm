@@ -46,9 +46,20 @@ export default function Layout({
     }
   })();
 
+  const DEMO_EMAILS = [
+    'admin@school.com',
+    'owner@demo.com',
+    'principal@demo.com',
+    'teacher@demo.com',
+    'priya@demo.com',
+    'accountant@demo.com',
+    'receptionist@demo.com',
+    'anil@demo.com',
+  ];
+
   const isDemoUser =
     Boolean(storedUser) &&
-    (storedUser.email === 'admin@school.com' ||
+    (DEMO_EMAILS.includes(String(storedUser.email || '').toLowerCase()) ||
       storedUser.mobile === '9999999999' ||
       storedUser.id === 'demo-admin-1');
 
@@ -66,6 +77,9 @@ export default function Layout({
       }
       if (data.user) {
         window.localStorage.setItem('user', JSON.stringify(data.user));
+      }
+      if (data.school) {
+        window.localStorage.setItem('school', JSON.stringify(data.school));
       }
       window.location.replace(data.redirectTo || '/dashboard');
     } catch {
@@ -178,10 +192,12 @@ export default function Layout({
 
             <div className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-color)]">
               <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-white text-xs font-bold flex items-center justify-center">
-                {(storedUser && storedUser.name ? storedUser.name[0] : 'A').toUpperCase()}
+                {(storedUser && storedUser.name ? storedUser.name[0] : 'U').toUpperCase()}
               </span>
               <span className="hidden sm:inline text-xs font-semibold text-[var(--text-secondary)]">
-                {userRole || (storedUser && storedUser.role) || 'Admin'}
+                {storedUser && storedUser.name
+                  ? `${storedUser.name} - ${userRole || storedUser.role || 'User'}`
+                  : userRole || (storedUser && storedUser.role) || 'User'}
               </span>
             </div>
           </div>

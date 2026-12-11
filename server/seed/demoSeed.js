@@ -102,23 +102,49 @@ async function seedDemo() {
     await school.save();
   }
 
-  // 2. Upsert Demo Users (Admin, Teachers, Parent)
+  // 2. Upsert 6 Role-Linked Demo Users + Rohit Verma (second teacher)
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   await upsertUser({
-    name: 'Demo Admin',
-    mobile: DEMO_MOBILE,
-    email: DEMO_EMAIL,
+    name: 'Rajesh Singh',
+    mobile: '9876543215',
+    email: 'owner@demo.com',
     role: 'Owner',
-    extraRoles: ['Principal'],
+    passwordHash,
+    schoolId: school._id,
+  });
+
+  await upsertUser({
+    name: 'Meena Iyer',
+    mobile: '9876543214',
+    email: 'principal@demo.com',
+    role: 'Principal',
+    passwordHash,
+    schoolId: school._id,
+  });
+
+  await upsertUser({
+    name: 'Suresh Gupta',
+    mobile: '9876543213',
+    email: 'accountant@demo.com',
+    role: 'Accountant',
+    passwordHash,
+    schoolId: school._id,
+  });
+
+  await upsertUser({
+    name: 'Ritu Verma',
+    mobile: '9876543211',
+    email: 'receptionist@demo.com',
+    role: 'Receptionist',
     passwordHash,
     schoolId: school._id,
   });
 
   await upsertUser({
     name: 'Priya Sharma',
-    mobile: '9876500001',
-    email: 'priya@demoschool.com',
+    mobile: '9876543212',
+    email: 'priya@demo.com',
     role: 'Teacher',
     passwordHash,
     schoolId: school._id,
@@ -133,10 +159,10 @@ async function seedDemo() {
     schoolId: school._id,
   });
 
-  await upsertUser({
+  const anilUser = await upsertUser({
     name: 'Anil Singh',
     mobile: '9876543210',
-    email: 'anil.singh@demoschool.com',
+    email: 'anil@demo.com',
     role: 'Parent',
     passwordHash,
     schoolId: school._id,
@@ -160,7 +186,7 @@ async function seedDemo() {
   const [priyaTeacher, rohitTeacher] = await Teacher.create([
     {
       name: 'Priya Sharma',
-      mobile: '9876500001',
+      mobile: '9876543212',
       subjects: ['Maths', 'Hindi'],
       qualification: 'M.Sc, B.Ed',
       joiningDate: new Date('2023-04-01T00:00:00Z'),
@@ -289,6 +315,7 @@ async function seedDemo() {
     {
       admission_no: 'DPS-2026-001',
       enquiryId: new mongoose.Types.ObjectId(),
+      parentId: anilUser._id,
       student_name: 'Aarav Singh',
       gender: 'Male',
       mobile: '9876543210',

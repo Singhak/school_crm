@@ -36,8 +36,12 @@ export async function verifyOtp(mobile, otp) {
   return api.post('/auth/verify-otp', { mobile, otp });
 }
 
-export async function demoLogin(payload) {
-  return api.post('/auth/login', payload);
+export async function demoLogin(role) {
+  return api.post('/auth/demo-login', { role });
+}
+
+export async function getDemoStatus() {
+  return api.get('/auth/demo-status');
 }
 
 export async function demoSwitchRole(role) {
