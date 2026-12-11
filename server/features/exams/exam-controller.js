@@ -17,6 +17,7 @@ const {
   validateMarksInput,
   validateMarksCorrectionInput,
 } = require('./exam-validator');
+const { paginateArray } = require('../../utils/pagination');
 const {
   calculateClassResults,
   resolveEffectiveMarks,
@@ -122,10 +123,12 @@ function createExamController({
       }
 
       const list = await ExamModel.find(filter).sort({ created_at: -1 });
+      const { data, pagination } = paginateArray(list, req.query);
 
       return res.status(200).json({
         success: true,
-        data: list,
+        data,
+        pagination,
       });
     } catch (err) {
       return res.status(500).json({
@@ -506,13 +509,17 @@ function createExamController({
         });
       }
 
+      const { data: pagedResults, pagination } = paginateArray(outcome.results, req.query);
+
       return res.status(200).json({
         success: true,
         data: {
           exam: outcome.exam,
-          results: outcome.results,
+          results: pagedResults,
           stats: outcome.stats,
+          pagination,
         },
+        pagination,
       });
     } catch (err) {
       return res.status(500).json({
@@ -539,13 +546,17 @@ function createExamController({
         });
       }
 
+      const { data: pagedResults, pagination } = paginateArray(outcome.results, req.query);
+
       return res.status(200).json({
         success: true,
         data: {
           exam: outcome.exam,
-          results: outcome.results,
+          results: pagedResults,
           stats: outcome.stats,
+          pagination,
         },
+        pagination,
       });
     } catch (err) {
       return res.status(500).json({
@@ -974,10 +985,12 @@ function createExamController({
       }
 
       const list = await ResultNotificationModel.find(filter).sort({ sentAt: -1 }).lean();
+      const { data, pagination } = paginateArray(list, req.query);
 
       return res.status(200).json({
         success: true,
-        data: list,
+        data,
+        pagination,
       });
     } catch (err) {
       return res.status(500).json({
@@ -1202,16 +1215,20 @@ function createExamController({
         };
       });
 
+      const { data: pagedEntries, pagination } = paginateArray(entries, req.query);
+
       return res.status(200).json({
         success: true,
         data: {
-          entries,
+          entries: pagedEntries,
           summary: {
             totalEntries: entries.length,
             originalCount,
             correctionCount,
           },
+          pagination,
         },
+        pagination,
       });
     } catch (err) {
       return res.status(500).json({

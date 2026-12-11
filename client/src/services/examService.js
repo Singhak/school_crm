@@ -1,5 +1,5 @@
 import { MESSAGES } from '../constants/messages';
-import { apiFetch } from './api';
+import { apiFetch, appendPaginationParams } from './api';
 
 const API_ORIGIN = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
 const EXAMS_API = `${API_ORIGIN.replace(/\/$/, '')}/exams`;
@@ -47,7 +47,7 @@ export async function createExam(payload) {
   return parseResponse(res);
 }
 
-export async function getExams({ className = '', academicYear = '', search = '' } = {}) {
+export async function getExams({ className = '', academicYear = '', search = '', page, limit } = {}) {
   const params = new URLSearchParams();
   if (className && String(className).trim()) {
     params.set('class', String(className).trim());
@@ -58,6 +58,7 @@ export async function getExams({ className = '', academicYear = '', search = '' 
   if (search && String(search).trim()) {
     params.set('search', String(search).trim());
   }
+  appendPaginationParams(params, { page, limit });
   const query = params.toString();
   const url = query ? `${EXAMS_API}?${query}` : EXAMS_API;
 
@@ -150,7 +151,7 @@ export async function getAnalysis(examId) {
   return parseResponse(res);
 }
 
-export async function getMarksLedger({ studentId = '', examId = '' } = {}) {
+export async function getMarksLedger({ studentId = '', examId = '', page, limit } = {}) {
   const params = new URLSearchParams();
   if (studentId && String(studentId).trim()) {
     params.set('studentId', String(studentId).trim());
@@ -158,6 +159,7 @@ export async function getMarksLedger({ studentId = '', examId = '' } = {}) {
   if (examId && String(examId).trim()) {
     params.set('examId', String(examId).trim());
   }
+  appendPaginationParams(params, { page, limit });
   const query = params.toString();
   const url = query ? `${EXAMS_API}/marks/ledger?${query}` : `${EXAMS_API}/marks/ledger`;
 

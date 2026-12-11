@@ -2,6 +2,7 @@ const { Teacher } = require('./teacher-model');
 const { TeacherAssign, DAYS } = require('./teacher-assign-model');
 const { isTeacherRole, resolveTeacherIds } = require('../../middlewares/teacher-scope');
 const { validateAssignCreate, validateAssignQuery } = require('./teacher-assign-validator');
+const { paginateArray } = require('../../utils/pagination');
 
 const DAY_ORDER = DAYS.reduce((acc, day, idx) => {
   acc[day] = idx;
@@ -208,11 +209,13 @@ function createTeacherAssignController({
         query = query.populate('teacherId', 'name mobile status subjects');
       }
 
-      const data = await resolveAssigns(query, TeacherModel);
+      const rawData = await resolveAssigns(query, TeacherModel);
+      const { data, pagination } = paginateArray(rawData, req.query);
 
       return res.status(200).json({
         success: true,
         data,
+        pagination,
         message: 'Assign list',
       });
     } catch (err) {

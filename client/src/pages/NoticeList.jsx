@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import NoticeCard from '../components/NoticeCard';
 import StatsCard from '../components/StatsCard';
+import Pagination from '../components/Pagination';
 import { MESSAGES } from '../constants/messages';
 import {
   CorrectionLedgerModal,
@@ -93,6 +94,9 @@ export default function NoticeList() {
   // Filter State
   const [filterClass, setFilterClass] = useState('');
   const [filterPriority, setFilterPriority] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
 
   // Detail & Status Update State
   const [selectedNotice, setSelectedNotice] = useState(null);
@@ -105,6 +109,10 @@ export default function NoticeList() {
   const [historyTarget, setHistoryTarget] = useState(null);
   const [notifiedIds, setNotifiedIds] = useState(() => new Set());
 
+  useEffect(() => {
+    setPage(1);
+  }, [filterClass, filterPriority]);
+
   const loadNotices = useCallback(async () => {
     setLoading(true);
     setFetchError('');
@@ -113,11 +121,16 @@ export default function NoticeList() {
         getNotices({
           className: filterClass,
           priority: filterPriority,
+          page,
+          limit,
         }),
         getDashboardNotifyHistory({ type: 'Notice' }).catch(() => null),
       ]);
       const list = Array.isArray(res && res.data) ? res.data : [];
       setNotices(list);
+      if (res && res.pagination) {
+        setPagination(res.pagination);
+      }
       if (histRes && Array.isArray(histRes.data)) {
         setNotifiedIds(
           new Set(
@@ -139,10 +152,11 @@ export default function NoticeList() {
       }
     } catch (err) {
       setFetchError(err.message || MESSAGES.LOAD_FAILED);
+      setPagination({ total: 0, totalPages: 0 });
     } finally {
       setLoading(false);
     }
-  }, [filterClass, filterPriority]);
+  }, [filterClass, filterPriority, page, limit]);
 
   useEffect(() => {
     loadNotices();
@@ -574,6 +588,18 @@ export default function NoticeList() {
               updatingId={updatingId}
             />
           ))}
+          <Pagination
+            page={page}
+            limit={limit}
+            total={pagination.total}
+            totalPages={pagination.totalPages}
+            onPageChange={setPage}
+            onLimitChange={(nextLimit) => {
+              setLimit(nextLimit);
+              setPage(1);
+            }}
+            itemLabel="notices"
+          />
         </section>
       )}
 

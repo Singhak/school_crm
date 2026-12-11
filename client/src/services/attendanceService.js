@@ -1,5 +1,5 @@
 import { MESSAGES } from '../constants/messages';
-import { apiFetch } from './api';
+import { apiFetch, appendPaginationParams } from './api';
 
 const API_ORIGIN = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
 const ATTENDANCE_API = `${API_ORIGIN.replace(/\/$/, '')}/attendance`;
@@ -140,11 +140,12 @@ export async function getDailyReport({ date = '', className = '' } = {}) {
   return parseResponse(res);
 }
 
-export async function getAbsent({ date = '', className = '', search = '' } = {}) {
+export async function getAbsent({ date = '', className = '', search = '', page, limit } = {}) {
   const params = new URLSearchParams();
   if (date && date.trim()) params.set('date', date.trim());
   if (className && className.trim()) params.set('class', className.trim());
   if (search && search.trim()) params.set('search', search.trim());
+  appendPaginationParams(params, { page, limit });
 
   const query = params.toString();
   const url = query ? `${ATTENDANCE_API}/absent?${query}` : `${ATTENDANCE_API}/absent`;
@@ -165,10 +166,11 @@ export async function applyLeave({ studentId, fromDate, toDate, reason, appliedB
   return parseResponse(res);
 }
 
-export async function getLeaves({ studentId = '', status = '' } = {}) {
+export async function getLeaves({ studentId = '', status = '', page, limit } = {}) {
   const params = new URLSearchParams();
   if (studentId && studentId.trim()) params.set('studentId', studentId.trim());
   if (status && status.trim()) params.set('status', status.trim());
+  appendPaginationParams(params, { page, limit });
 
   const query = params.toString();
   const url = query ? `${ATTENDANCE_API}/leave?${query}` : `${ATTENDANCE_API}/leave`;
@@ -198,9 +200,10 @@ export async function rejectLeave(id, { reason, approvedBy } = {}) {
   return parseResponse(res);
 }
 
-export async function getLedger(studentId) {
+export async function getLedger(studentId, { page, limit } = {}) {
   const params = new URLSearchParams();
   if (studentId) params.set('studentId', String(studentId).trim());
+  appendPaginationParams(params, { page, limit });
   const url = `${ATTENDANCE_API}/ledger?${params.toString()}`;
   const res = await safeFetch(url, {
     method: 'GET',

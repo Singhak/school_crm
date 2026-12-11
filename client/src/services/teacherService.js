@@ -1,14 +1,15 @@
-import api from './api';
+import api, { appendPaginationParams } from './api';
 
 export async function createTeacher(payload) {
   return api.post('/teachers', payload);
 }
 
-export async function getTeachers({ search = '', subject = '', status = '' } = {}) {
+export async function getTeachers({ search = '', subject = '', status = '', page, limit } = {}) {
   const params = new URLSearchParams();
   if (search && search.trim()) params.set('search', search.trim());
   if (subject && subject.trim()) params.set('subject', subject.trim());
   if (status && status.trim()) params.set('status', status.trim());
+  appendPaginationParams(params, { page, limit });
 
   const query = params.toString();
   const url = query ? `/teachers?${query}` : '/teachers';
@@ -27,11 +28,12 @@ export async function assignTeacher(payload) {
   return api.post('/teachers/assign', payload);
 }
 
-export async function getAssigns({ teacherId = '', className = '', day = '' } = {}) {
+export async function getAssigns({ teacherId = '', className = '', day = '', page, limit } = {}) {
   const params = new URLSearchParams();
   if (teacherId && teacherId.trim()) params.set('teacherId', teacherId.trim());
   if (className && className.trim()) params.set('class', className.trim());
   if (day && day.trim()) params.set('day', day.trim());
+  appendPaginationParams(params, { page, limit });
 
   const query = params.toString();
   const url = query ? `/teachers/assign?${query}` : '/teachers/assign';
@@ -57,10 +59,11 @@ export async function applyTeacherLeave(payload) {
   return api.post('/teachers/leave', payload);
 }
 
-export async function getTeacherLeaves({ teacherId = '', status = '' } = {}) {
+export async function getTeacherLeaves({ teacherId = '', status = '', page, limit } = {}) {
   const params = new URLSearchParams();
   if (teacherId && teacherId.trim()) params.set('teacherId', teacherId.trim());
   if (status && status.trim()) params.set('status', status.trim());
+  appendPaginationParams(params, { page, limit });
 
   const query = params.toString();
   const url = query ? `/teachers/leave?${query}` : '/teachers/leave';
@@ -87,9 +90,10 @@ export async function getTeacherReport({ date = '', subject = '' } = {}) {
   return api.get(url);
 }
 
-export async function getTeacherLedger(teacherId) {
+export async function getTeacherLedger(teacherId, { page, limit } = {}) {
   const params = new URLSearchParams();
   if (teacherId) params.set('teacherId', String(teacherId).trim());
+  appendPaginationParams(params, { page, limit });
 
   return api.get(`/teachers/ledger?${params.toString()}`);
 }

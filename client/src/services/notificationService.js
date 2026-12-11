@@ -1,5 +1,5 @@
 import { MESSAGES } from '../constants/messages';
-import { apiFetch } from './api';
+import { apiFetch, appendPaginationParams } from './api';
 
 const API_ORIGIN = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
 const API_BASE = API_ORIGIN.replace(/\/$/, '');
@@ -189,14 +189,14 @@ export async function getNotifyStudents({ className = '' } = {}) {
 
 
 // STORY-705: Unified Notification System (In-App + WhatsApp + SMS Fallback + FCM Token)
-export async function getNotifications({ userId = '', studentId = '', channel = '', status = '', type = '', limit = 100 } = {}) {
+export async function getNotifications({ userId = '', studentId = '', channel = '', status = '', type = '', page, limit = 100 } = {}) {
   const params = new URLSearchParams();
   if (userId && String(userId).trim()) params.set('userId', String(userId).trim());
   if (studentId && String(studentId).trim()) params.set('studentId', String(studentId).trim());
   if (channel && String(channel).trim()) params.set('channel', String(channel).trim());
   if (status && String(status).trim()) params.set('status', String(status).trim());
   if (type && String(type).trim()) params.set('type', String(type).trim());
-  if (limit) params.set('limit', String(limit));
+  appendPaginationParams(params, { page, limit });
 
   const query = params.toString();
   const url = query ? `${API_BASE}/notifications?${query}` : `${API_BASE}/notifications`;

@@ -1,11 +1,19 @@
-import api from './api';
+import api, { appendPaginationParams } from './api';
 
-export async function getStudents({ search = '', class_name = '', section = '', status = '' } = {}) {
+export async function getStudents({
+  search = '',
+  class_name = '',
+  section = '',
+  status = '',
+  page,
+  limit,
+} = {}) {
   const params = new URLSearchParams();
   if (search && search.trim()) params.set('search', search.trim());
   if (class_name && class_name.trim()) params.set('class_name', class_name.trim());
   if (section && section.trim()) params.set('section', section.trim());
   if (status && status.trim()) params.set('status', status.trim());
+  appendPaginationParams(params, { page, limit });
 
   const query = params.toString();
   const url = query ? `/students?${query}` : '/students';

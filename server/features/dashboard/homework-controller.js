@@ -8,6 +8,7 @@ const {
   isClassAssigned,
   sendScopeForbidden,
 } = require('../../middlewares/teacher-scope');
+const { paginateArray } = require('../../utils/pagination');
 
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -237,10 +238,14 @@ function createHomeworkController({
         corrections: allCorrections.length,
       };
 
+      const serializedItems = visibleItems.map((item) => serializeHomework(item, startOfToday));
+      const { data, pagination } = paginateArray(serializedItems, req.query);
+
       return res.status(200).json({
         success: true,
-        data: visibleItems.map((item) => serializeHomework(item, startOfToday)),
+        data,
         stats,
+        pagination,
       });
     } catch (err) {
       return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to load homework.');

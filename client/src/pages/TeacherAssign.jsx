@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ReportCard from '../components/ReportCard';
 import TimetableCard from '../components/TimetableCard';
+import Pagination from '../components/Pagination';
 import Toast from '../components/Toast';
 import { MESSAGES } from '../constants/messages';
 import {
@@ -90,6 +91,9 @@ export default function TeacherAssign({ onOpenTimetable }) {
   const [filterTeacherId, setFilterTeacherId] = useState('');
   const [filterClass, setFilterClass] = useState('');
   const [viewMode, setViewMode] = useState('teacher');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
 
   const [loading, setLoading] = useState(true);
   const [toastOpen, setToastOpen] = useState(false);
@@ -102,6 +106,10 @@ export default function TeacherAssign({ onOpenTimetable }) {
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState('');
 
+  useEffect(() => {
+    setPage(1);
+  }, [filterTeacherId, filterClass]);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     setToastOpen(false);
@@ -111,10 +119,15 @@ export default function TeacherAssign({ onOpenTimetable }) {
         getAssigns({
           teacherId: filterTeacherId,
           className: filterClass,
+          page,
+          limit,
         }),
       ]);
       setTeachers(Array.isArray(teacherRes.data) ? teacherRes.data : []);
       setAssigns(Array.isArray(assignRes.data) ? assignRes.data : []);
+      if (assignRes && assignRes.pagination) {
+        setPagination(assignRes.pagination);
+      }
     } catch (err) {
       if (err && err.status === 401) return;
       const safeMessage =
@@ -638,6 +651,18 @@ export default function TeacherAssign({ onOpenTimetable }) {
               </div>
             </div>
           ))}
+          <Pagination
+            page={page}
+            limit={limit}
+            total={pagination.total}
+            totalPages={pagination.totalPages}
+            onPageChange={setPage}
+            onLimitChange={(nextLimit) => {
+              setLimit(nextLimit);
+              setPage(1);
+            }}
+            itemLabel="assignments"
+          />
         </div>
       )}
 

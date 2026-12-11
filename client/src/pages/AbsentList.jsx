@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import AbsentCard from '../components/AbsentCard';
 import ReportCard from '../components/ReportCard';
+import Pagination from '../components/Pagination';
 import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
@@ -51,6 +52,10 @@ export default function AbsentList() {
   const [selectedDate, setSelectedDate] = useState(getTodayYMD);
   const [selectedClass, setSelectedClass] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
 
   const [absentList, setAbsentList] = useState([]);
   const [stats, setStats] = useState({
@@ -71,13 +76,16 @@ export default function AbsentList() {
   const [bulkSuccess, setBulkSuccess] = useState('');
   const [bulkError, setBulkError] = useState('');
 
-  const loadAbsentList = useCallback(async ({ date = '', className = '', search = '' } = {}) => {
+  const loadAbsentList = useCallback(async ({ date = '', className = '', search = '', page: p = 1, limit: l = 20 } = {}) => {
     setLoading(true);
     setListError('');
     try {
-      const res = await getAbsent({ date, className, search });
+      const res = await getAbsent({ date, className, search, page: p, limit: l });
       const rows = Array.isArray(res.data) ? res.data : [];
       setAbsentList(rows);
+      if (res && res.pagination) {
+        setPagination(res.pagination);
+      }
       if (res.stats) {
         setStats(res.stats);
       } else {
@@ -95,18 +103,24 @@ export default function AbsentList() {
         err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setAbsentList([]);
+      setPagination({ total: 0, totalPages: 0 });
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadAbsentList({ date: selectedDate, className: selectedClass, search: '' });
-  }, [loadAbsentList, selectedDate, selectedClass]);
+    setPage(1);
+  }, [selectedDate, selectedClass]);
+
+  useEffect(() => {
+    loadAbsentList({ date: selectedDate, className: selectedClass, search: appliedSearch, page, limit });
+  }, [loadAbsentList, selectedDate, selectedClass, appliedSearch, page, limit]);
 
   function handleSearchSubmit(e) {
     e.preventDefault();
-    loadAbsentList({ date: selectedDate, className: selectedClass, search: searchTerm });
+    setPage(1);
+    setAppliedSearch(searchTerm);
   }
 
   function handleResetFilters() {
@@ -114,6 +128,8 @@ export default function AbsentList() {
     setSelectedDate(today);
     setSelectedClass('');
     setSearchTerm('');
+    setAppliedSearch('');
+    setPage(1);
     setSuccessMap({});
     setErrorMap({});
     setBulkSuccess('');
@@ -410,21 +426,35 @@ export default function AbsentList() {
 
       {/* Absent Student Cards Grid */}
       {!loading && !listError && absentList.length > 0 ? (
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {absentList.map((item) => {
-            const sid = String(item.studentId || item._id);
-            return (
-              <AbsentCard
-                key={sid}
-                item={item}
-                onSendAlert={handleSendAlert}
-                isSending={Boolean(sendingMap[sid])}
-                successMessage={successMap[sid] || ''}
-                errorMessage={errorMap[sid] || ''}
-              />
-            );
-          })}
-        </section>
+        <>
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {absentList.map((item) => {
+              const sid = String(item.studentId || item._id);
+              return (
+                <AbsentCard
+                  key={sid}
+                  item={item}
+                  onSendAlert={handleSendAlert}
+                  isSending={Boolean(sendingMap[sid])}
+                  successMessage={successMap[sid] || ''}
+                  errorMessage={errorMap[sid] || ''}
+                />
+              );
+            })}
+          </section>
+          <Pagination
+            page={page}
+            limit={limit}
+            total={pagination.total}
+            totalPages={pagination.totalPages}
+            onPageChange={setPage}
+            onLimitChange={(nextLimit) => {
+              setLimit(nextLimit);
+              setPage(1);
+            }}
+            itemLabel="students"
+          />
+        </>
       ) : null}
     </div>
   );

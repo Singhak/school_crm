@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import DueCard from '../components/DueCard';
 import ReportCard from '../components/ReportCard';
+import Pagination from '../components/Pagination';
 import {
   AlertCircleIcon,
   BellIcon,
@@ -46,7 +47,11 @@ function formatCurrency(amount) {
 
 export default function FeeDueList() {
   const [searchTerm, setSearchTerm] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [selectedClass, setSelectedClass] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
   const [dueList, setDueList] = useState([]);
   const [stats, setStats] = useState({
     totalDue: 0,
@@ -65,13 +70,16 @@ export default function FeeDueList() {
   const [bulkSuccess, setBulkSuccess] = useState('');
   const [bulkError, setBulkError] = useState('');
 
-  const loadDueList = useCallback(async ({ search = '', className = '' } = {}) => {
+  const loadDueList = useCallback(async ({ search = '', className = '', page: p = 1, limit: l = 20 } = {}) => {
     setLoading(true);
     setListError('');
     try {
-      const res = await getDueFees({ search, className });
+      const res = await getDueFees({ search, className, page: p, limit: l });
       const rows = Array.isArray(res.data) ? res.data : [];
       setDueList(rows);
+      if (res && res.pagination) {
+        setPagination(res.pagination);
+      }
       if (res.stats) {
         setStats(res.stats);
       } else {
@@ -87,30 +95,33 @@ export default function FeeDueList() {
     } catch (err) {
       setListError(err.message || MESSAGES.SERVER_UNREACHABLE);
       setDueList([]);
+      setPagination({ total: 0, totalPages: 0 });
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadDueList({ search: '', className: '' });
-  }, [loadDueList]);
+    loadDueList({ search: appliedSearch, className: selectedClass, page, limit });
+  }, [loadDueList, appliedSearch, selectedClass, page, limit]);
 
   function handleSearchSubmit(e) {
     e.preventDefault();
-    loadDueList({ search: searchTerm, className: selectedClass });
+    setPage(1);
+    setAppliedSearch(searchTerm);
   }
 
   function handleClassChange(e) {
     const nextClass = e.target.value;
     setSelectedClass(nextClass);
-    loadDueList({ search: searchTerm, className: nextClass });
+    setPage(1);
   }
 
   function handleResetFilters() {
     setSearchTerm('');
+    setAppliedSearch('');
     setSelectedClass('');
-    loadDueList({ search: '', className: '' });
+    setPage(1);
   }
 
   async function handleSendReminder(studentId) {
@@ -403,21 +414,35 @@ export default function FeeDueList() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {dueList.map((item) => {
-            const id = String(item.studentId || item._id);
-            return (
-              <DueCard
-                key={id}
-                item={item}
-                onSendReminder={handleSendReminder}
-                isSending={Boolean(sendingMap[id])}
-                successMessage={successMap[id] || ''}
-                errorMessage={errorMap[id] || ''}
-              />
-            );
-          })}
-        </div>
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {dueList.map((item) => {
+              const id = String(item.studentId || item._id);
+              return (
+                <DueCard
+                  key={id}
+                  item={item}
+                  onSendReminder={handleSendReminder}
+                  isSending={Boolean(sendingMap[id])}
+                  successMessage={successMap[id] || ''}
+                  errorMessage={errorMap[id] || ''}
+                />
+              );
+            })}
+          </div>
+          <Pagination
+            page={page}
+            limit={limit}
+            total={pagination.total}
+            totalPages={pagination.totalPages}
+            onPageChange={setPage}
+            onLimitChange={(nextLimit) => {
+              setLimit(nextLimit);
+              setPage(1);
+            }}
+            itemLabel="students"
+          />
+        </>
       )}
     </section>
   );

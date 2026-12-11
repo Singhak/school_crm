@@ -1,5 +1,5 @@
 import { MESSAGES } from '../constants/messages';
-import { apiFetch } from './api';
+import { apiFetch, appendPaginationParams } from './api';
 
 const API_ORIGIN = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
 const DASHBOARD_API = `${API_ORIGIN.replace(/\/$/, '')}/dashboard`;
@@ -87,11 +87,12 @@ export async function createNotice(payload) {
   return parseResponse(res);
 }
 
-export async function getNotices({ className = '', priority = '', status = '' } = {}) {
+export async function getNotices({ className = '', priority = '', status = '', page, limit } = {}) {
   const params = new URLSearchParams();
   if (className && String(className).trim()) params.set('class', String(className).trim());
   if (priority && String(priority).trim()) params.set('priority', String(priority).trim());
   if (status && String(status).trim()) params.set('status', String(status).trim());
+  appendPaginationParams(params, { page, limit });
 
   const query = params.toString();
   const url = query ? `${NOTICES_API}?${query}` : NOTICES_API;
@@ -130,12 +131,13 @@ export async function createHomework(payload) {
   return parseResponse(res);
 }
 
-export async function getHomework({ className = '', subject = '', status = '', search = '' } = {}) {
+export async function getHomework({ className = '', subject = '', status = '', search = '', page, limit } = {}) {
   const params = new URLSearchParams();
   if (className && String(className).trim()) params.set('class', String(className).trim());
   if (subject && String(subject).trim()) params.set('subject', String(subject).trim());
   if (status && String(status).trim()) params.set('status', String(status).trim());
   if (search && String(search).trim()) params.set('search', String(search).trim());
+  appendPaginationParams(params, { page, limit });
 
   const query = params.toString();
   const url = query ? `${HOMEWORK_API}?${query}` : HOMEWORK_API;
@@ -175,11 +177,12 @@ export async function submitHomework(homeworkId, payload) {
   return parseResponse(res);
 }
 
-export async function getSubmissions(homeworkId, { studentId = '' } = {}) {
+export async function getSubmissions(homeworkId, { studentId = '', page, limit } = {}) {
   const params = new URLSearchParams();
   if (studentId && String(studentId).trim()) {
     params.set('studentId', String(studentId).trim());
   }
+  appendPaginationParams(params, { page, limit });
   const query = params.toString();
   const base = `${HOMEWORK_API}/${encodeURIComponent(homeworkId)}/submissions`;
   const url = query ? `${base}?${query}` : base;

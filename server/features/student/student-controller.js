@@ -10,6 +10,11 @@ const {
   sendScopeForbidden,
 } = require('../../middlewares/teacher-scope');
 const { applySchoolFilter } = require('../../middlewares/school-scope');
+const {
+  paginateArray,
+  parsePaginationQuery,
+  buildPaginationMeta,
+} = require('../../utils/pagination');
 
 function createStudentController({
   StudentModel = Student,
@@ -76,9 +81,10 @@ function createStudentController({
         ];
       }
 
-      const students = await StudentModel.find(applySchoolFilter(filter, req)).sort({ created_at: -1 });
+      const scopedFilter = applySchoolFilter(filter, req);
 
       if (isTeacherRole(req)) {
+        const students = await StudentModel.find(scopedFilter).sort({ created_at: -1 });
         const scoped = students
           .filter((stu) =>
             isClassAssigned(teacherAssignments || [], stu.class_name, stu.section)
@@ -92,16 +98,88 @@ function createStudentController({
             section: stu.section || '',
             status: stu.status,
           }));
+        const active = scoped.filter(
+          (s) => String(s.status || 'active').toLowerCase() === 'active'
+        ).length;
+        const stats = {
+          total: scoped.length,
+          active,
+          left: scoped.length - active,
+          classes: new Set(
+            scoped.map((s) => String(s.class_name || '').trim()).filter(Boolean)
+          ).size,
+        };
+        const { data, pagination } = paginateArray(scoped, req.query);
         return res.status(200).json({
           success: true,
-          data: scoped,
+          data,
+          stats,
+          pagination,
           message: 'Student list',
         });
       }
 
+      const { isPaginated, page, limit, skip } = parsePaginationQuery(req.query);
+      const canDbPaginate =
+        typeof StudentModel.countDocuments === 'function' &&
+        typeof StudentModel.distinct === 'function';
+
+      if (!canDbPaginate) {
+        const students = await StudentModel.find(scopedFilter).sort({ created_at: -1 });
+        const active = students.filter(
+          (s) => String(s.status || 'active').toLowerCase() === 'active'
+        ).length;
+        const stats = {
+          total: students.length,
+          active,
+          left: students.length - active,
+          classes: new Set(
+            students.map((s) => String(s.class_name || '').trim()).filter(Boolean)
+          ).size,
+        };
+        const { data, pagination } = paginateArray(students, req.query);
+        return res.status(200).json({
+          success: true,
+          data,
+          stats,
+          pagination,
+          message: 'Student list',
+        });
+      }
+
+      const activeFilter = status
+        ? String(status).toLowerCase() === 'active'
+          ? scopedFilter
+          : null
+        : { ...scopedFilter, status: { $regex: /^active$/i } };
+
+      const [totalCount, activeCount, distinctClasses, students] = await Promise.all([
+        StudentModel.countDocuments(scopedFilter),
+        activeFilter ? StudentModel.countDocuments(activeFilter) : Promise.resolve(0),
+        StudentModel.distinct('class_name', scopedFilter),
+        isPaginated
+          ? StudentModel.find(scopedFilter).sort({ created_at: -1 }).skip(skip).limit(limit)
+          : StudentModel.find(scopedFilter).sort({ created_at: -1 }),
+      ]);
+
+      const stats = {
+        total: totalCount,
+        active: activeCount,
+        left: Math.max(0, totalCount - activeCount),
+        classes: (distinctClasses || []).filter((c) => String(c || '').trim()).length,
+      };
+      const pagination = buildPaginationMeta({
+        page,
+        limit: isPaginated ? limit : totalCount,
+        total: totalCount,
+        isPaginated,
+      });
+
       return res.status(200).json({
         success: true,
         data: students,
+        stats,
+        pagination,
         message: 'Student list',
       });
     } catch (err) {

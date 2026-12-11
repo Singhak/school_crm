@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import LedgerRow from '../components/LedgerRow';
 import StatsCard from '../components/StatsCard';
 import Toast from '../components/Toast';
+import Pagination from '../components/Pagination';
 import { CorrectionModal } from '../components/CorrectionNotifyModals';
 import {
   BellIcon,
@@ -74,6 +75,9 @@ export default function NotificationHistory() {
   });
   const [channelFilter, setChannelFilter] = useState('All');
   const [typeFilter, setTypeFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
   const [loading, setLoading] = useState(true);
   const [showCorrectionModal, setShowCorrectionModal] = useState(false);
 
@@ -95,6 +99,10 @@ export default function NotificationHistory() {
     hasRetry: false,
   });
 
+  useEffect(() => {
+    setPage(1);
+  }, [channelFilter, typeFilter]);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
@@ -102,7 +110,8 @@ export default function NotificationHistory() {
         getNotifications({
           channel: channelFilter === 'All' ? '' : channelFilter,
           type: typeFilter,
-          limit: 100,
+          page,
+          limit,
         }),
         getCorrectionHistory({ type: typeFilter === 'Notice' || typeFilter === 'Homework' ? typeFilter : '' }),
         getNotices(),
@@ -112,6 +121,9 @@ export default function NotificationHistory() {
 
       const items = Array.isArray(notifRes?.data) ? notifRes.data : [];
       setNotifications(items);
+      if (notifRes?.pagination) {
+        setPagination(notifRes.pagination);
+      }
       if (notifRes?.stats) {
         setStats(notifRes.stats);
       } else {
@@ -138,7 +150,7 @@ export default function NotificationHistory() {
     } finally {
       setLoading(false);
     }
-  }, [channelFilter, typeFilter]);
+  }, [channelFilter, typeFilter, page, limit]);
 
   useEffect(() => {
     loadData();
@@ -518,6 +530,20 @@ export default function NotificationHistory() {
                   </div>
                 );
               })}
+            </div>
+            <div className="mt-4">
+              <Pagination
+                page={page}
+                limit={limit}
+                total={pagination.total}
+                totalPages={pagination.totalPages}
+                onPageChange={setPage}
+                onLimitChange={(nextLimit) => {
+                  setLimit(nextLimit);
+                  setPage(1);
+                }}
+                itemLabel="notifications"
+              />
             </div>
           </>
         )}

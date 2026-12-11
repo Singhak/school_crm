@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import FeeStructureCard from '../components/FeeStructureCard';
+import Pagination from '../components/Pagination';
 import {
   createFeeStructure,
   getFeeStructures,
@@ -66,6 +67,9 @@ export default function FeeStructure() {
   const [structures, setStructures] = useState([]);
   const [filterClass, setFilterClass] = useState('');
   const [filterYear, setFilterYear] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
   const [loadingList, setLoadingList] = useState(true);
   const [listError, setListError] = useState('');
 
@@ -77,6 +81,10 @@ export default function FeeStructure() {
     return Math.round(sum * 100) / 100;
   }, [feeItems]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [filterClass, filterYear]);
+
   const loadStructures = useCallback(async () => {
     setLoadingList(true);
     setListError('');
@@ -84,15 +92,21 @@ export default function FeeStructure() {
       const res = await getFeeStructures({
         className: filterClass,
         academicYear: filterYear,
+        page,
+        limit,
       });
       setStructures(Array.isArray(res.data) ? res.data : []);
+      if (res && res.pagination) {
+        setPagination(res.pagination);
+      }
     } catch (err) {
       setListError(err.message || 'Fee Structure list lane me error aaya');
       setStructures([]);
+      setPagination({ total: 0, totalPages: 0 });
     } finally {
       setLoadingList(false);
     }
-  }, [filterClass, filterYear]);
+  }, [filterClass, filterYear, page, limit]);
 
   useEffect(() => {
     loadStructures();
@@ -497,18 +511,32 @@ export default function FeeStructure() {
             <p className="text-slate-500 text-sm">No fee structures found.</p>
           </div>
         ) : (
-          <section
-            className="grid grid-cols-1 md:grid-cols-2 gap-4"
-            aria-label="Fee Structure List"
-          >
-            {structures.map((structure) => (
-              <FeeStructureCard
-                key={structure._id || structure.id}
-                structure={structure}
-                onEdit={handleEditStructure}
-              />
-            ))}
-          </section>
+          <div className="space-y-4">
+            <section
+              className="grid grid-cols-1 md:grid-cols-2 gap-4"
+              aria-label="Fee Structure List"
+            >
+              {structures.map((structure) => (
+                <FeeStructureCard
+                  key={structure._id || structure.id}
+                  structure={structure}
+                  onEdit={handleEditStructure}
+                />
+              ))}
+            </section>
+            <Pagination
+              page={page}
+              limit={limit}
+              total={pagination.total}
+              totalPages={pagination.totalPages}
+              onPageChange={setPage}
+              onLimitChange={(nextLimit) => {
+                setLimit(nextLimit);
+                setPage(1);
+              }}
+              itemLabel="structures"
+            />
+          </div>
         )}
       </div>
     </div>

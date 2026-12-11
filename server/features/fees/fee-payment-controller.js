@@ -2,6 +2,7 @@ const { FeePayment } = require('./fee-payment-model');
 const { FeeStructure } = require('./fee-structure-model');
 const { Student } = require('../student/student-model');
 const { validateFeeCollectInput, validateCorrectionInput } = require('./fee-payment-validator');
+const { paginateArray } = require('../../utils/pagination');
 
 async function generateCorrectionReceiptNo(FeePaymentModel, paymentDate) {
   const year = new Date(paymentDate || Date.now()).getFullYear();
@@ -356,10 +357,12 @@ function createFeePaymentController({
         paymentDate: -1,
         created_at: -1,
       });
+      const { data, pagination } = paginateArray(payments, req.query);
 
       return res.status(200).json({
         success: true,
-        data: payments,
+        data,
+        pagination,
       });
     } catch (err) {
       if (err && err.name === 'CastError') {
@@ -433,6 +436,7 @@ function createFeePaymentController({
 
       const totalPayments = entries.filter((e) => e.type !== 'correction').length;
       const totalCorrections = entries.filter((e) => e.type === 'correction').length;
+      const { data: pagedEntries, pagination } = paginateArray(entries, req.query);
 
       return res.status(200).json({
         success: true,
@@ -451,8 +455,10 @@ function createFeePaymentController({
           dueAmount: summary.dueAmount,
           totalPayments,
           totalCorrections,
-          entries,
+          entries: pagedEntries,
+          pagination,
         },
+        pagination,
       });
     } catch (err) {
       if (err && err.name === 'CastError') {
@@ -604,10 +610,12 @@ function createFeePaymentController({
         correctedAt: -1,
         created_at: -1,
       });
+      const { data, pagination } = paginateArray(corrections, req.query);
 
       return res.status(200).json({
         success: true,
-        data: corrections,
+        data,
+        pagination,
       });
     } catch (err) {
       if (err && err.name === 'CastError') {

@@ -241,4 +241,14 @@ export const api = {
   },
 };
 
+export function appendPaginationParams(params, { page, limit } = {}) {
+  if (page !== undefined && page !== null && page !== '') {
+    params.set('page', String(page));
+  }
+  if (limit !== undefined && limit !== null && limit !== '') {
+    params.set('limit', String(limit));
+  }
+  return params;
+}
+
 export default api;

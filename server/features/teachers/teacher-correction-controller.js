@@ -8,6 +8,7 @@ const {
   getTodayDateOnly,
   normalizeDateOnly,
 } = require('../attendance/attendance-validator');
+const { paginateArray } = require('../../utils/pagination');
 
 function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -271,6 +272,7 @@ function createTeacherCorrectionController({
         .sort((a, b) => getRecordTimestamp(b) - getRecordTimestamp(a));
 
       const stats = computeStats(sorted);
+      const { data: pagedEntries, pagination } = paginateArray(entries, req.query);
 
       return res.status(200).json({
         success: true,
@@ -284,9 +286,11 @@ function createTeacherCorrectionController({
             status: teacher.status,
           },
           stats,
-          entries,
+          entries: pagedEntries,
           history,
+          pagination,
         },
+        pagination,
         message: 'Teacher attendance ledger',
       });
     } catch (err) {
@@ -438,10 +442,12 @@ function createTeacherCorrectionController({
       const records = await TeacherAttendanceModel.find(filter)
         .populate('teacherId', 'name mobile subjects status')
         .sort({ correctedAt: -1, created_at: -1 });
+      const { data, pagination } = paginateArray(records, req.query);
 
       return res.status(200).json({
         success: true,
-        data: records,
+        data,
+        pagination,
         message: 'Teacher correction history',
       });
     } catch (err) {

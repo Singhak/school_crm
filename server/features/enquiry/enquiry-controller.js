@@ -8,6 +8,7 @@ const {
 } = require('./enquiry-validator');
 const { getEnquiryCounts, filterEnquiriesByKey } = require('../../utils/enquiryCounts');
 const { applySchoolFilter, withSchoolId } = require('../../middlewares/school-scope');
+const { paginateArray } = require('../../utils/pagination');
 
 const TERMINAL_STATUSES = ['admitted', 'lost', 'rejected', 'not_interested'];
 
@@ -119,11 +120,13 @@ function createEnquiryController({ EnquiryModel = Enquiry, AuditLogModel = Audit
       const enquiries = filterKey
         ? filterEnquiriesByKey(matchedEnquiries, filterKey)
         : matchedEnquiries;
+      const { data, pagination } = paginateArray(enquiries, req.query);
 
       return res.status(200).json({
         success: true,
-        data: enquiries,
+        data,
         counts,
+        pagination,
         message: 'Enquiry list',
       });
     } catch (err) {

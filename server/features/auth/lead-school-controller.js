@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const { Lead, LEAD_STATUSES } = require('./lead-model');
 const { School, SCHOOL_MEDIUMS } = require('./school-model');
 const { WhatsAppLog } = require('./whatsapp-log-model');
+const { paginateModelQuery } = require('../../utils/pagination');
 
 const ONBOARDING_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -98,8 +99,8 @@ async function listLeads(req, res) {
       ];
     }
 
-    const [leads, statusCounts] = await Promise.all([
-      Lead.find(filter).sort({ createdAt: -1 }).lean(),
+    const [{ data: leads, pagination }, statusCounts] = await Promise.all([
+      paginateModelQuery(Lead, filter, req.query, { sort: { createdAt: -1 }, lean: true }),
       Lead.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
     ]);
 
@@ -122,7 +123,9 @@ async function listLeads(req, res) {
       data: {
         leads,
         stats,
+        pagination,
       },
+      pagination,
     });
   } catch (err) {
     return res.status(500).json({
@@ -288,10 +291,14 @@ async function createSchool(req, res) {
 
 async function listSchools(req, res) {
   try {
-    const schools = await School.find().sort({ createdAt: -1 }).lean();
+    const { data: schools, pagination } = await paginateModelQuery(School, {}, req.query, {
+      sort: { createdAt: -1 },
+      lean: true,
+    });
     return res.json({
       success: true,
       data: schools,
+      pagination,
     });
   } catch (err) {
     return res.status(500).json({

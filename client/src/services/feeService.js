@@ -1,5 +1,5 @@
 import { MESSAGES } from '../constants/messages';
-import { apiFetch } from './api';
+import { apiFetch, appendPaginationParams } from './api';
 
 const API_ORIGIN = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
 const FEE_STRUCTURE_API = `${API_ORIGIN.replace(/\/$/, '')}/fees/structure`;
@@ -47,7 +47,7 @@ export async function createFeeStructure(payload) {
   return parseResponse(res);
 }
 
-export async function getFeeStructures({ className = '', academicYear = '' } = {}) {
+export async function getFeeStructures({ className = '', academicYear = '', page, limit } = {}) {
   const params = new URLSearchParams();
   if (className && className.trim()) {
     params.set('class', className.trim());
@@ -55,6 +55,7 @@ export async function getFeeStructures({ className = '', academicYear = '' } = {
   if (academicYear && academicYear.trim()) {
     params.set('year', academicYear.trim());
   }
+  appendPaginationParams(params, { page, limit });
   const query = params.toString();
   const url = query ? `${FEE_STRUCTURE_API}?${query}` : FEE_STRUCTURE_API;
 
@@ -109,11 +110,12 @@ export async function getReceiptById(id) {
   return parseResponse(res);
 }
 
-export async function getFeePayments(studentId = '') {
+export async function getFeePayments(studentId = '', { page, limit } = {}) {
   const params = new URLSearchParams();
   if (studentId && String(studentId).trim()) {
     params.set('studentId', String(studentId).trim());
   }
+  appendPaginationParams(params, { page, limit });
   const query = params.toString();
   const url = query ? `${API_BASE}/fees/payments?${query}` : `${API_BASE}/fees/payments`;
   const res = await safeFetch(url, {
@@ -123,7 +125,7 @@ export async function getFeePayments(studentId = '') {
   return parseResponse(res);
 }
 
-export async function getDueFees({ className = '', minDue = '', search = '' } = {}) {
+export async function getDueFees({ className = '', minDue = '', search = '', page, limit } = {}) {
   const params = new URLSearchParams();
   if (className && String(className).trim()) {
     params.set('class', String(className).trim());
@@ -134,6 +136,7 @@ export async function getDueFees({ className = '', minDue = '', search = '' } = 
   if (search && String(search).trim()) {
     params.set('search', String(search).trim());
   }
+  appendPaginationParams(params, { page, limit });
   const query = params.toString();
   const url = query ? `${API_BASE}/fees/due?${query}` : `${API_BASE}/fees/due`;
   const res = await safeFetch(url, {
@@ -193,9 +196,13 @@ export async function getModeWiseFeeReport({ from = '', to = '' } = {}) {
   return parseResponse(res);
 }
 
-export async function getLedger(studentId) {
+export async function getLedger(studentId, { page, limit } = {}) {
+  const params = new URLSearchParams();
+  appendPaginationParams(params, { page, limit });
+  const query = params.toString();
+  const baseUrl = `${API_BASE}/students/${encodeURIComponent(studentId)}/fees/ledger`;
   const res = await safeFetch(
-    `${API_BASE}/students/${encodeURIComponent(studentId)}/fees/ledger`,
+    query ? `${baseUrl}?${query}` : baseUrl,
     {
       method: 'GET',
       headers: getAuthHeaders(),
