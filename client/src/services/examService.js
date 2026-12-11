@@ -81,3 +81,28 @@ export async function updateExam(id, payload) {
   });
   return parseResponse(res);
 }
+
+export async function getMarks(examId, studentId = '') {
+  const params = new URLSearchParams();
+  if (studentId && String(studentId).trim()) {
+    params.set('studentId', String(studentId).trim());
+  }
+  const query = params.toString();
+  const base = `${EXAMS_API}/${encodeURIComponent(examId)}/marks`;
+  const url = query ? `${base}?${query}` : base;
+
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function saveMarks(examId, payload) {
+  const res = await safeFetch(`${EXAMS_API}/${encodeURIComponent(examId)}/marks`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}

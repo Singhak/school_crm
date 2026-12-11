@@ -22,6 +22,7 @@ import TeacherLeave from './pages/TeacherLeave';
 import TeacherReport from './pages/TeacherReport';
 import TeacherLedger from './pages/TeacherLedger';
 import ExamList from './pages/ExamList';
+import MarksEntry from './pages/MarksEntry';
 import {
   BarChartIcon,
   BellIcon,
@@ -76,6 +77,7 @@ const NAV_ITEMS = [
   { id: 'fee-due', label: 'Due List', title: 'Fee Due List & Reminders', Icon: BellIcon },
   { id: 'fee-report', label: 'Reports', title: 'Fee Collection Report', Icon: BarChartIcon },
   { id: 'exams', label: 'Exam Setup', title: 'Exam Setup', Icon: ClipboardListIcon },
+  { id: 'marks-entry', label: 'Marks Entry', title: 'Marks Entry', Icon: ClipboardListIcon },
 ];
 
 export default function App() {
@@ -237,6 +239,8 @@ export default function App() {
               <FeeReport />
             ) : activeTab === 'exams' ? (
               <ExamList />
+            ) : activeTab === 'marks-entry' ? (
+              <MarksEntry />
             ) : activeTab === 'teacher-assign' ? (
               <TeacherAssign onOpenTimetable={() => handleSelectTab('timetable')} />
             ) : activeTab === 'timetable' ? (
