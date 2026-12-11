@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BarChartIcon,
   BellIcon,
@@ -83,6 +83,22 @@ export default function Sidebar({
   mobileOpen = false,
   onCloseMobile,
 }) {
+  const [hoveredTooltip, setHoveredTooltip] = useState(null);
+
+  function showTooltip(e, label) {
+    if (!collapsed) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setHoveredTooltip({
+      label,
+      top: rect.top + rect.height / 2,
+      left: rect.right + 12,
+    });
+  }
+
+  function hideTooltip() {
+    setHoveredTooltip(null);
+  }
+
   return (
     <>
       {mobileOpen ? (
@@ -124,7 +140,7 @@ export default function Sidebar({
 
         {/* Grouped Navigation */}
         <nav
-          className="flex-1 overflow-y-auto py-3 px-3 space-y-4"
+          className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar py-3 px-3 space-y-4"
           aria-label="Primary Navigation"
         >
           {NAV_GROUPS.map((section, groupIdx) => (
@@ -147,10 +163,14 @@ export default function Sidebar({
                   const Icon = item.Icon;
                   const isActive = activeTab === item.id;
                   return (
-                    <div key={item.id} className="relative group">
+                    <div key={item.id} className="relative">
                       <button
                         type="button"
                         onClick={() => onSelectTab(item.id)}
+                        onMouseEnter={(e) => showTooltip(e, item.label)}
+                        onMouseLeave={hideTooltip}
+                        onFocus={(e) => showTooltip(e, item.label)}
+                        onBlur={hideTooltip}
                         title={collapsed ? item.label : undefined}
                         aria-label={item.label}
                         aria-current={isActive ? 'page' : undefined}
@@ -173,16 +193,6 @@ export default function Sidebar({
                           {item.label}
                         </span>
                       </button>
-
-                      {/* Tooltip on hover when collapsed (Desktop) */}
-                      {collapsed ? (
-                        <div
-                          role="tooltip"
-                          className="hidden md:block pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute left-full top-1/2 -translate-y-1/2 ml-3 px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-xs font-medium whitespace-nowrap shadow-lg z-50"
-                        >
-                          {item.label}
-                        </div>
-                      ) : null}
                     </div>
                   );
                 })}
@@ -221,6 +231,17 @@ export default function Sidebar({
           </p>
         </div>
       </aside>
+
+      {/* Fixed floating tooltip when collapsed so overflow-x-hidden never clips it */}
+      {collapsed && hoveredTooltip ? (
+        <div
+          role="tooltip"
+          style={{ top: hoveredTooltip.top, left: hoveredTooltip.left }}
+          className="hidden md:block fixed -translate-y-1/2 px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-xs font-medium whitespace-nowrap shadow-lg pointer-events-none z-50"
+        >
+          {hoveredTooltip.label}
+        </div>
+      ) : null}
     </>
   );
 }
