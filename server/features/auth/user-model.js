@@ -9,6 +9,14 @@ const CREATABLE_USER_ROLES = [
   'Parent',
 ];
 
+const EXTRA_ROLE_VALUES = [
+  'Accountant',
+  'Receptionist',
+  'Teacher',
+  'Principal',
+  'Owner',
+];
+
 const USER_ROLES = [
   'SuperAdmin',
   ...CREATABLE_USER_ROLES,
@@ -39,6 +47,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: USER_ROLES,
       default: 'Principal',
+    },
+    extraRoles: {
+      type: [String],
+      enum: EXTRA_ROLE_VALUES,
+      default: [],
     },
     needsRoleMigration: {
       type: Boolean,
@@ -74,4 +87,4 @@ const userSchema = new mongoose.Schema(
 
 const User = mongoose.models.User || mongoose.model('User', userSchema);
 
-module.exports = { User, USER_ROLES, CREATABLE_USER_ROLES };
+module.exports = { User, USER_ROLES, CREATABLE_USER_ROLES, EXTRA_ROLE_VALUES };

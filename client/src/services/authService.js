@@ -72,6 +72,30 @@ export async function getCreatableRoles() {
   return api.get('/auth/roles');
 }
 
+export async function getUsers(params = {}) {
+  const query = new URLSearchParams();
+  if (params.role && params.role !== 'All') {
+    query.set('role', params.role);
+  }
+  if (params.search && params.search.trim()) {
+    query.set('search', params.search.trim());
+  }
+  const qs = query.toString();
+  return api.get(`/users${qs ? `?${qs}` : ''}`);
+}
+
+export async function getUserById(id) {
+  return api.get(`/users/${id}`);
+}
+
+export async function updateUserExtraRoles(id, extraRoles) {
+  return api.post(`/users/${id}/extra-roles`, { extraRoles });
+}
+
+export async function removeUserExtraRole(id, role) {
+  return api.delete(`/users/${id}/extra-roles/${encodeURIComponent(role)}`);
+}
+
 export async function logout() {
   try {
     await api.post('/auth/logout');

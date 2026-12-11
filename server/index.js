@@ -6,6 +6,7 @@ require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 require('dotenv').config();
 const connectDB = require('./config/db');
 const authRoutes = require('./features/auth/auth-routes');
+const userRoutes = require('./features/auth/user-routes');
 const leadSchoolRoutes = require('./features/auth/lead-school-routes');
 const onboardingRoutes = require('./features/auth/onboarding-routes');
 const notificationRoutes = require('./features/auth/notification-routes');
@@ -38,6 +39,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api/onboarding', onboardingRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api', roleDashboardRoutes);

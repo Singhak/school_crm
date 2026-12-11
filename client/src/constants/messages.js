@@ -228,6 +228,22 @@ export const MESSAGES = {
   TEACHER_ACCESS_DENIED: 'You do not have access to this page.',
   TEACHER_CLASS_SCOPE_ERROR: 'You can only view your assigned classes.',
   TEACHER_NOTIFICATION_SCOPE_ERROR: 'You can only send notification to your assigned classes.',
+
+  // Multi-Role & User Detail (STORY-708)
+  USERS_PAGE_TITLE: 'User Roles & Access',
+  USERS_PAGE_SUBTITLE: 'Manage staff primary roles and assign up to 2 extra roles in a single login.',
+  USERS_SEARCH_PLACEHOLDER: 'Search by name, mobile, or email...',
+  USERS_EMPTY_TITLE: 'No Users Found',
+  USERS_EMPTY_TEXT: 'No users match your search or filter criteria.',
+  USER_DETAIL_TITLE: 'User Details',
+  USER_PRIMARY_ROLE_LABEL: 'Primary Role',
+  USER_PRIMARY_ROLE_NOTE: 'Primary role cannot be changed by extra roles.',
+  USER_EXTRA_ROLES_LABEL: 'Extra Roles',
+  USER_EXTRA_ROLES_HELP: 'Select 1 or 2 extra roles to grant additional menu and feature access in the same login.',
+  USER_EXTRA_ROLES_MAX: 'You can select at most 2 extra roles.',
+  USER_EXTRA_ROLES_SAVED: 'Extra roles updated successfully.',
+  USER_EXTRA_ROLE_REMOVED: 'Extra role removed successfully.',
+  USER_SELECT_PROMPT: 'Select a user from the list to view details and assign extra roles.',
 };
 
 export default MESSAGES;

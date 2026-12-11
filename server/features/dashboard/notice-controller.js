@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const { Notice, NOTICE_PRIORITIES, NOTICE_STATUSES } = require('./notice-model');
 const { TeacherAssign } = require('../teachers/teacher-assign-model');
 const { Teacher } = require('../teachers/teacher-model');
+const { hasAnyRole } = require('../../middlewares/auth');
 const {
   isTeacherRole,
   getTeacherAssignments,
@@ -38,8 +39,7 @@ function createNoticeController({
 } = {}) {
   async function createNotice(req, res) {
     try {
-      const userRole = req.user && req.user.role ? String(req.user.role).toLowerCase() : '';
-      if (['accountant', 'parent', 'superadmin'].includes(userRole)) {
+      if (!hasAnyRole(req.user, ['admin', 'owner', 'principal', 'teacher', 'receptionist'])) {
         return sendError(res, 403, 'FORBIDDEN', 'You do not have permission to perform this action.');
       }
 

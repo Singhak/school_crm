@@ -128,7 +128,11 @@ export default function ProtectedRoute({ allowedRoles = null, children }) {
       if (Array.isArray(allowedRoles) && allowedRoles.length > 0) {
         const normalizedAllowed = allowedRoles.map((r) => String(r).toLowerCase());
         const userRole = String(user.role || data.role || '').toLowerCase();
-        if (!normalizedAllowed.includes(userRole)) {
+        const extraRoles = Array.isArray(user.extraRoles || data.extraRoles)
+          ? (user.extraRoles || data.extraRoles).map((r) => String(r).toLowerCase())
+          : [];
+        const effectiveRoles = [userRole, ...extraRoles].filter(Boolean);
+        if (!effectiveRoles.some((r) => normalizedAllowed.includes(r))) {
           try {
             window.sessionStorage.setItem(ACCESS_DENIED_KEY, MESSAGES.AUTH_ACCESS_DENIED);
           } catch {
