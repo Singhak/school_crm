@@ -90,7 +90,7 @@ const NAV_ITEMS = [
 ];
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('enquiries');
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [editingStudent, setEditingStudent] = useState(null);
   const [selectedTeacherId, setSelectedTeacherId] = useState(null);
