@@ -8,14 +8,17 @@ import EnquiryCard, {
 } from '../components/EnquiryCard';
 import SearchBar from '../components/SearchBar';
 import StatsCard from '../components/StatsCard';
+import Toast from '../components/Toast';
 import {
   AlertCircleIcon,
   CheckCircleIcon,
   ClipboardListIcon,
+  PlusIcon,
   RefreshIcon,
   UsersIcon,
 } from '../components/Icons';
 import AdmissionForm from './AdmissionForm';
+import { SERVER_ERROR_MSG } from '../services/api';
 import { getEnquiries, updateEnquiryFollowup } from '../services/enquiryService';
 
 const LOST_REASONS = [
@@ -50,7 +53,9 @@ function getTodayDateString() {
 export default function EnquiryList({ hideHeader = false, externalSearch = '' } = {}) {
   const [enquiries, setEnquiries] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [toastOpen, setToastOpen] = useState(false);
+  const [toastTitle, setToastTitle] = useState(SERVER_ERROR_MSG);
+  const [toastSubtitle, setToastSubtitle] = useState('Thodi der baad dobara try karein');
   const [successMessage, setSuccessMessage] = useState('');
 
   const [search, setSearch] = useState('');
@@ -73,7 +78,7 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
 
   const loadEnquiries = useCallback(async () => {
     setLoading(true);
-    setError('');
+    setToastOpen(false);
     try {
       const res = await getEnquiries({
         search: effectiveSearch,
@@ -82,8 +87,13 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
       });
       setEnquiries(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      setError(err.message || 'Enquiry list lane me error aaya');
+      if (err && (err.isAuthError || err.status === 401)) {
+        return;
+      }
       setEnquiries([]);
+      setToastTitle(SERVER_ERROR_MSG);
+      setToastSubtitle('Thodi der baad dobara try karein');
+      setToastOpen(true);
     } finally {
       setLoading(false);
     }
@@ -311,42 +321,54 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
           </div>
         ) : null}
 
-        {error ? (
-          <div
-            className="bg-[var(--accent-red-bg)] border border-red-500/40 rounded-2xl p-5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            role="alert"
-          >
-            <div>
-              <p className="text-sm font-semibold text-[var(--accent-red-text)]">{error}</p>
-              <p className="text-xs text-[var(--accent-red-text)] opacity-85 mt-0.5">
-                Server chal raha hai? Check karo
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={loadEnquiries}
-              className="h-[44px] px-4 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--accent-red-text)] hover:bg-[var(--bg-hover)] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
-            >
-              <RefreshIcon className="w-4 h-4" />
-              <span>Retry</span>
-            </button>
-          </div>
-        ) : null}
-
         {loading ? (
-          <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm py-12 text-center text-[var(--text-muted)] text-sm">
-            Loading enquiries...
-          </div>
+          <>
+            <div className="hidden md:block bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm overflow-hidden">
+              <div className="p-4 border-b border-[var(--border-color)] bg-[var(--bg-surface)] h-11" />
+              <div className="divide-y divide-[var(--border-color)]">
+                {[1, 2, 3, 4].map((row) => (
+                  <div key={row} className="p-4 flex items-center justify-between gap-4 animate-pulse">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-[var(--bg-surface)]" />
+                      <div className="h-4 w-32 rounded bg-[var(--bg-surface)]" />
+                    </div>
+                    <div className="h-4 w-20 rounded bg-[var(--bg-surface)]" />
+                    <div className="h-4 w-24 rounded bg-[var(--bg-surface)]" />
+                    <div className="h-6 w-20 rounded-full bg-[var(--bg-surface)]" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="md:hidden grid grid-cols-1 gap-4">
+              {[1, 2, 3].map((card) => (
+                <div
+                  key={card}
+                  className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] p-5 space-y-3 animate-pulse"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-[var(--bg-surface)]" />
+                    <div className="space-y-1.5 flex-1">
+                      <div className="h-4 w-32 rounded bg-[var(--bg-surface)]" />
+                      <div className="h-3 w-24 rounded bg-[var(--bg-surface)]" />
+                    </div>
+                  </div>
+                  <div className="h-10 rounded-[10px] bg-[var(--bg-surface)]" />
+                </div>
+              ))}
+            </div>
+          </>
         ) : enquiries.length === 0 ? (
           <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm py-12 px-4 text-center">
             <div className="w-12 h-12 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
               <ClipboardListIcon className="w-6 h-6" />
             </div>
             <h3 className="text-base font-bold text-[var(--text-primary)]">
-              Koi Enquiry nahi mili
+              Abhi koi Enquiry nahi hai
             </h3>
             <p className="text-sm text-[var(--text-muted)] mt-1 max-w-md mx-auto">
-              Filter badlo ya refresh karke dobara check karo.
+              {effectiveSearch || status || followup || customDate
+                ? 'Filter badlo ya reset karke dobara check karo.'
+                : 'Nayi enquiry aane par yahan list dikhai degi.'}
             </p>
             <button
               type="button"
@@ -357,12 +379,17 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
               }
               className="mt-4 h-[44px] px-5 rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
-              <RefreshIcon className="w-4 h-4" />
-              <span>
-                {effectiveSearch || status || followup || customDate
-                  ? 'Reset Filters'
-                  : 'Refresh'}
-              </span>
+              {effectiveSearch || status || followup || customDate ? (
+                <>
+                  <RefreshIcon className="w-4 h-4" />
+                  <span>Reset Filters</span>
+                </>
+              ) : (
+                <>
+                  <PlusIcon className="w-4 h-4" />
+                  <span>New Enquiry</span>
+                </>
+              )}
             </button>
           </div>
         ) : (
@@ -636,6 +663,13 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
           </div>
         </div>
       ) : null}
+      <Toast
+        open={toastOpen}
+        title={toastTitle}
+        subtitle={toastSubtitle}
+        onRetry={loadEnquiries}
+        onClose={() => setToastOpen(false)}
+      />
     </div>
   );
 }
