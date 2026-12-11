@@ -9,6 +9,8 @@ function createExamRouter(deps) {
 
   router.post('/', authCheck, roleCheck(allowedRoles), controller.createExam);
   router.get('/', authCheck, roleCheck(allowedRoles), controller.listExams);
+  router.get('/:id/marks', authCheck, roleCheck(allowedRoles), controller.getExamMarks);
+  router.post('/:id/marks', authCheck, roleCheck(allowedRoles), controller.saveExamMarks);
   router.get('/:id', authCheck, roleCheck(allowedRoles), controller.getExamById);
   router.put('/:id', authCheck, roleCheck(allowedRoles), controller.updateExam);
 

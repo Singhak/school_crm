@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const { EXAM_STATUSES } = require('./exam-model');
 
 function cleanString(val) {
@@ -84,6 +85,106 @@ function validateExamInput(body = {}) {
   };
 }
 
+function validateMarksInput(body, exam) {
+  let rawEntries = [];
+  if (Array.isArray(body)) {
+    rawEntries = body;
+  } else if (body && Array.isArray(body.entries)) {
+    rawEntries = body.entries;
+  } else if (body && Array.isArray(body.marks)) {
+    rawEntries = body.marks;
+  } else if (body && typeof body === 'object' && (body.studentId || body.subject)) {
+    rawEntries = [body];
+  }
+
+  if (rawEntries.length === 0) {
+    return {
+      valid: false,
+      code: 'VALIDATION_ERROR',
+      errors: ['Kam se kam ek Marks entry chahiye'],
+      sanitized: [],
+    };
+  }
+
+  const subjectMap = new Map();
+  (exam.subjects || []).forEach((item) => {
+    if (item && item.subject) {
+      subjectMap.set(String(item.subject).trim().toLowerCase(), {
+        subject: String(item.subject).trim(),
+        totalMarks: Number(item.totalMarks),
+      });
+    }
+  });
+
+  const errors = [];
+  const sanitized = [];
+  const seenKeys = new Set();
+  let errorCode = 'VALIDATION_ERROR';
+
+  for (let i = 0; i < rawEntries.length; i += 1) {
+    const entry = rawEntries[i] || {};
+    const studentId = cleanString(String(entry.studentId || ''));
+    const rawSubject = cleanString(entry.subject);
+    const isAbsent = Boolean(entry.isAbsent);
+
+    if (!studentId || !mongoose.Types.ObjectId.isValid(studentId)) {
+      errors.push('Student ID sahi nahi hai');
+      continue;
+    }
+
+    const matchedSubject = subjectMap.get(rawSubject.toLowerCase());
+    if (!matchedSubject) {
+      errors.push('Subject is Exam me nahi hai');
+      continue;
+    }
+
+    const dedupKey = `${studentId}::${matchedSubject.subject.toLowerCase()}`;
+    if (seenKeys.has(dedupKey)) {
+      errorCode = 'DUPLICATE_MARKS';
+      errors.push('Marks pehle se dale gaye hain');
+      continue;
+    }
+    seenKeys.add(dedupKey);
+
+    let marksObtained;
+    if (isAbsent) {
+      marksObtained = -1;
+    } else {
+      const rawVal = entry.marksObtained;
+      const numericVal = Number(rawVal);
+      if (
+        rawVal === undefined ||
+        rawVal === null ||
+        String(rawVal).trim() === '' ||
+        !Number.isFinite(numericVal) ||
+        numericVal < 0 ||
+        numericVal > matchedSubject.totalMarks
+      ) {
+        errors.push('Marks 0 se Total Marks ke beech me hone chahiye');
+        continue;
+      }
+      marksObtained = Math.round(numericVal * 100) / 100;
+    }
+
+    sanitized.push({
+      examId: exam._id,
+      studentId,
+      subject: matchedSubject.subject,
+      marksObtained,
+      totalMarks: matchedSubject.totalMarks,
+      isAbsent,
+    });
+  }
+
+  return {
+    valid: errors.length === 0,
+    code: errorCode,
+    errors,
+    sanitized,
+  };
+}
+
 module.exports = {
   validateExamInput,
+  validateMarksInput,
 };

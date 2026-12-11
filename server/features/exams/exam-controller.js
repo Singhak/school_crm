@@ -1,11 +1,13 @@
+const mongoose = require('mongoose');
 const { Exam } = require('./exam-model');
-const { validateExamInput } = require('./exam-validator');
+const { Marks } = require('./marks-model');
+const { validateExamInput, validateMarksInput } = require('./exam-validator');
 
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function createExamController({ ExamModel = Exam } = {}) {
+function createExamController({ ExamModel = Exam, MarksModel = Marks } = {}) {
   async function findDuplicateExam({ name, className, academicYear, excludeId = null }) {
     const query = {
       name: { $regex: new RegExp(`^${escapeRegex(name)}$`, 'i') },
@@ -234,11 +236,169 @@ function createExamController({ ExamModel = Exam } = {}) {
     }
   }
 
+  async function getExamMarks(req, res) {
+    try {
+      const { id } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Exam nahi mila',
+          },
+        });
+      }
+
+      const exam = await ExamModel.findById(id);
+      if (!exam) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Exam nahi mila',
+          },
+        });
+      }
+
+      const query = { examId: exam._id };
+      const studentId = String(req.query.studentId || '').trim();
+      if (studentId) {
+        if (!mongoose.Types.ObjectId.isValid(studentId)) {
+          return res.status(400).json({
+            success: false,
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Student ID sahi nahi hai',
+            },
+          });
+        }
+        query.studentId = studentId;
+      }
+
+      const marksList = await MarksModel.find(query).sort({ enteredAt: 1, created_at: 1 });
+
+      return res.status(200).json({
+        success: true,
+        data: marksList,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Marks lane me error aaya',
+        },
+      });
+    }
+  }
+
+  async function saveExamMarks(req, res) {
+    try {
+      const { id } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Exam nahi mila',
+          },
+        });
+      }
+
+      const exam = await ExamModel.findById(id);
+      if (!exam) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Exam nahi mila',
+          },
+        });
+      }
+
+      if (exam.status === 'Published') {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'PUBLISHED_EXAM_MARKS_BLOCKED',
+            message: 'Published Exam me Marks nahi dal sakte',
+          },
+        });
+      }
+
+      const { valid, code, errors, sanitized } = validateMarksInput(req.body, exam);
+      if (!valid) {
+        return res.status(code === 'DUPLICATE_MARKS' ? 409 : 400).json({
+          success: false,
+          error: {
+            code,
+            message: errors[0],
+            details: errors,
+          },
+        });
+      }
+
+      const duplicateFilter = {
+        examId: exam._id,
+        $or: sanitized.map((entry) => ({
+          studentId: entry.studentId,
+          subject: entry.subject,
+        })),
+      };
+
+      const existing = await MarksModel.findOne(duplicateFilter);
+      if (existing) {
+        return res.status(409).json({
+          success: false,
+          error: {
+            code: 'DUPLICATE_MARKS',
+            message: 'Marks pehle se dale gaye hain',
+          },
+        });
+      }
+
+      const enteredBy = (req.user && (req.user.name || req.user.id)) || 'Teacher';
+      const enteredAt = new Date();
+      const docsToInsert = sanitized.map((entry) => ({
+        ...entry,
+        enteredBy,
+        enteredAt,
+      }));
+
+      const created = await MarksModel.insertMany(docsToInsert);
+
+      return res.status(201).json({
+        success: true,
+        message: 'Marks save ho gaye',
+        data: created,
+      });
+    } catch (err) {
+      if (err && err.code === 11000) {
+        return res.status(409).json({
+          success: false,
+          error: {
+            code: 'DUPLICATE_MARKS',
+            message: 'Marks pehle se dale gaye hain',
+          },
+        });
+      }
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Marks save karne me error aaya',
+        },
+      });
+    }
+  }
+
   return {
     createExam,
     listExams,
     getExamById,
     updateExam,
+    getExamMarks,
+    saveExamMarks,
   };
 }
 
