@@ -1,16 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import Sidebar, { NAV_ITEMS } from './Sidebar';
+import MobileNav from './MobileNav';
 import BellIcon from './BellIcon';
 import {
-  ClipboardListIcon,
-  HomeIcon,
   MenuIcon,
   MoonIcon,
-  MoreHorizontalIcon,
   SearchIcon,
   SunIcon,
-  UsersIcon,
-  WalletIcon,
 } from './Icons';
 import { useTheme } from '../context/ThemeContext';
 import { demoSwitchRole } from '../services/authService';
@@ -25,18 +21,6 @@ function getInitialCollapsed() {
     return false;
   }
 }
-
-const MOBILE_BOTTOM_TABS = [
-  { id: 'dashboard', label: 'Home', Icon: HomeIcon, matchIds: ['dashboard'] },
-  { id: 'enquiries', label: 'Enquiry', Icon: ClipboardListIcon, matchIds: ['enquiries'] },
-  { id: 'students', label: 'Students', Icon: UsersIcon, matchIds: ['students'] },
-  {
-    id: 'fee-collect',
-    label: 'Fees',
-    Icon: WalletIcon,
-    matchIds: ['fees', 'fee-collect', 'fee-ledger', 'fee-due', 'fee-report'],
-  },
-];
 
 export default function Layout({
   activeTab,
@@ -98,9 +82,6 @@ export default function Layout({
   }, [collapsed]);
 
   const currentNav = NAV_ITEMS.find((item) => item.id === activeTab) || NAV_ITEMS[0];
-  const isBottomTabMatched = MOBILE_BOTTOM_TABS.some((tab) =>
-    tab.matchIds.includes(activeTab)
-  );
 
   function handleSelect(tabId) {
     onSelectTab(tabId);
@@ -213,57 +194,12 @@ export default function Layout({
       </div>
 
       {/* Mobile Bottom Navigation (<768px) */}
-      <nav
-        className="print:hidden md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[var(--bg-card)] border-t border-[var(--border-color)] grid grid-cols-5 items-center px-1"
-        aria-label="Mobile Bottom Navigation"
-      >
-        {MOBILE_BOTTOM_TABS.map((tab) => {
-          const Icon = tab.Icon;
-          const isActive = tab.matchIds.includes(activeTab);
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => handleSelect(tab.id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-0.5 h-full cursor-pointer transition-colors ${
-                isActive
-                  ? 'text-[var(--primary)] dark:text-blue-400'
-                  : 'text-[var(--text-muted)]'
-              }`}
-            >
-              <span
-                className={`px-3 py-1 rounded-full flex items-center justify-center transition-colors ${
-                  isActive ? 'bg-[var(--primary)] text-white' : ''
-                }`}
-              >
-                <Icon className="w-[18px] h-[18px]" />
-              </span>
-              <span className="text-[11px] font-semibold leading-none">{tab.label}</span>
-            </button>
-          );
-        })}
-
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(true)}
-          className={`flex flex-col items-center justify-center gap-0.5 h-full cursor-pointer transition-colors ${
-            !isBottomTabMatched
-              ? 'text-[var(--primary)] dark:text-blue-400'
-              : 'text-[var(--text-muted)]'
-          }`}
-          aria-label="More navigation options"
-        >
-          <span
-            className={`px-3 py-1 rounded-full flex items-center justify-center transition-colors ${
-              !isBottomTabMatched ? 'bg-[var(--primary)] text-white' : ''
-            }`}
-          >
-            <MoreHorizontalIcon className="w-[18px] h-[18px]" />
-          </span>
-          <span className="text-[11px] font-semibold leading-none">More</span>
-        </button>
-      </nav>
+      <MobileNav
+        activeTab={activeTab}
+        onSelectTab={handleSelect}
+        onOpenMenu={() => setMobileMenuOpen(true)}
+        userRole={userRole}
+      />
     </div>
   );
 }

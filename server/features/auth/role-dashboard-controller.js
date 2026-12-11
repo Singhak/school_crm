@@ -292,7 +292,16 @@ function createRoleDashboardController({
       const collectedToday = roundCurrency(
         todayPayments.reduce((sum, p) => sum + (Number(p.amountPaid) || 0), 0)
       );
+      const monthStart = new Date();
+      monthStart.setDate(1);
+      monthStart.setHours(0, 0, 0, 0);
+      const collectedThisMonth = roundCurrency(
+        allPayments
+          .filter((p) => p.paymentDate && new Date(p.paymentDate) >= monthStart)
+          .reduce((sum, p) => sum + (Number(p.amountPaid) || 0), 0)
+      );
       const receiptsToday = todayPayments.filter((p) => p.type !== 'correction').length;
+      const totalReceipts = allPayments.filter((p) => p.type !== 'correction').length;
 
       const paidByStudent = new Map();
       for (const p of allPayments) {
@@ -345,9 +354,11 @@ function createRoleDashboardController({
         data: {
           stats: {
             collectedToday,
+            collectedThisMonth,
             pendingToday: totalPending,
             dueThisMonth: totalPending,
             receiptsToday,
+            totalReceipts,
           },
           dueList,
           recentPayments,

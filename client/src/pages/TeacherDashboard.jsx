@@ -3,16 +3,12 @@ import StatsCard from '../components/StatsCard';
 import {
   BellIcon,
   CalendarIcon,
-  CheckCircleIcon,
   ClipboardListIcon,
-  HomeIcon,
   LayersIcon,
   RefreshIcon,
-  UsersIcon,
 } from '../components/Icons';
-import { getAssigns, getTeacherLeaves, getTimetable } from '../services/teacherService';
-import { getStudents } from '../services/studentService';
-import { getHomework } from '../services/dashboardService';
+import { getAssigns, getTimetable } from '../services/teacherService';
+import { getHomework, getNotices } from '../services/dashboardService';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -21,35 +17,30 @@ export default function TeacherDashboard({ sessionData = null, onNavigate }) {
   const [loading, setLoading] = useState(true);
   const [assignments, setAssignments] = useState([]);
   const [todayTimetable, setTodayTimetable] = useState([]);
-  const [myStudentsCount, setMyStudentsCount] = useState(0);
   const [pendingHomeworkCount, setPendingHomeworkCount] = useState(0);
-  const [leaveSummary, setLeaveSummary] = useState({ total: 0, pending: 0, approved: 0 });
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [noticesCount, setNoticesCount] = useState(0);
 
   const todayDay = WEEKDAYS[new Date().getDay()];
 
   const loadTeacherDashboard = useCallback(async () => {
     setLoading(true);
     try {
-      const [assignRes, timetableRes, studentRes, hwRes, leaveRes] = await Promise.all([
+      const [assignRes, timetableRes, hwRes, noticeRes] = await Promise.all([
         getAssigns().catch(() => ({ data: [] })),
         getTimetable({ day: todayDay === 'Sunday' ? '' : todayDay }).catch(() => ({ data: [] })),
-        getStudents({ status: 'active' }).catch(() => ({ data: [] })),
         getHomework({ status: 'Active' }).catch(() => ({ data: [] })),
-        getTeacherLeaves().catch(() => ({ data: [] })),
+        getNotices().catch(() => ({ data: [] })),
       ]);
 
       const assignList = Array.isArray(assignRes && assignRes.data) ? assignRes.data : [];
       const ttList = Array.isArray(timetableRes && timetableRes.data) ? timetableRes.data : [];
-      const studentList = Array.isArray(studentRes && studentRes.data) ? studentRes.data : [];
       const hwList = Array.isArray(hwRes && hwRes.data) ? hwRes.data : [];
-      const leaves = Array.isArray(leaveRes && leaveRes.data) ? leaveRes.data : [];
+      const noticeList = Array.isArray(noticeRes && noticeRes.data) ? noticeRes.data : [];
 
       setAssignments(assignList);
       setTodayTimetable(
         ttList.filter((item) => todayDay !== 'Sunday' && item.day === todayDay)
       );
-      setMyStudentsCount(studentList.length);
 
       const assignedClassSet = new Set(
         assignList.map((a) => String(a.className || '').trim().toLowerCase())
@@ -58,12 +49,7 @@ export default function TeacherDashboard({ sessionData = null, onNavigate }) {
         assignedClassSet.has(String(hw.className || '').trim().toLowerCase())
       );
       setPendingHomeworkCount(myHw.length);
-
-      setLeaveSummary({
-        total: leaves.length,
-        pending: leaves.filter((l) => l.status === 'Pending').length,
-        approved: leaves.filter((l) => l.status === 'Approved').length,
-      });
+      setNoticesCount(noticeList.length);
     } finally {
       setLoading(false);
     }
@@ -76,199 +62,139 @@ export default function TeacherDashboard({ sessionData = null, onNavigate }) {
   const uniqueClasses = Array.from(
     new Set(assignments.map((a) => String(a.className || '').trim()).filter(Boolean))
   );
+  const attendancePendingCount = uniqueClasses.length;
 
   return (
-    <div className="space-y-6 pb-20 md:pb-4">
+    <div className="space-y-5 pb-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
             Welcome{user.name ? `, ${user.name}` : ''}
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Your assigned classes, today&apos;s schedule, and pending classroom tasks.
+          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
+            Your assigned classes, attendance, homework, and notices.
           </p>
         </div>
         <button
           type="button"
           onClick={loadTeacherDashboard}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 self-start"
+          className="inline-flex items-center gap-2 px-3.5 h-9 rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-card)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-60 self-start"
         >
           <RefreshIcon className="w-4 h-4" />
           <span>Refresh</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Top 4 Cards - 2-col grid on mobile, 4-col on desktop */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatsCard
-          title="My Classes"
+          label="My Classes"
           value={uniqueClasses.length}
           subtitle={uniqueClasses.length > 0 ? uniqueClasses.join(', ') : 'No assigned classes'}
-          icon={LayersIcon}
-          tone="blue"
+          Icon={LayersIcon}
+          accent="blue"
+          loading={loading}
           onClick={() => onNavigate && onNavigate('my-classes')}
         />
         <StatsCard
-          title="My Students"
-          value={myStudentsCount}
-          subtitle="Across assigned classes"
-          icon={UsersIcon}
-          tone="emerald"
-          onClick={() => onNavigate && onNavigate('my-classes')}
+          label="Today's Attendance Pending"
+          value={attendancePendingCount}
+          subtitle={attendancePendingCount > 0 ? 'Mark attendance today' : 'No classes assigned'}
+          Icon={CalendarIcon}
+          accent="amber"
+          loading={loading}
+          onClick={() => onNavigate && onNavigate('attendance')}
         />
         <StatsCard
-          title="Pending Homework"
+          label="Homework Pending"
           value={pendingHomeworkCount}
-          subtitle="Active assignments to review"
-          icon={ClipboardListIcon}
-          tone="amber"
+          subtitle="Active assignments"
+          Icon={ClipboardListIcon}
+          accent="green"
+          loading={loading}
           onClick={() => onNavigate && onNavigate('homework')}
         />
         <StatsCard
-          title="My Leave Status"
-          value={`${leaveSummary.approved} Approved`}
-          subtitle={`${leaveSummary.pending} pending requests`}
-          icon={CheckCircleIcon}
-          tone="indigo"
-          onClick={() => onNavigate && onNavigate('teacher-profile')}
+          label="Notices"
+          value={noticesCount}
+          subtitle="Recent announcements"
+          Icon={BellIcon}
+          accent="blue"
+          loading={loading}
+          onClick={() => onNavigate && onNavigate('notices')}
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <section className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 className="text-[18px] font-semibold text-slate-900">
-                Today&apos;s Classes ({todayDay})
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Periods scheduled for you today
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate && onNavigate('timetable')}
-              className="text-xs font-semibold text-blue-700 hover:underline"
-            >
-              View Full Timetable
-            </button>
+      {/* 1 List: Today's Classes / Assigned Classes */}
+      <section className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 className="text-base sm:text-lg font-semibold text-[var(--text-primary)]">
+              Today&apos;s Classes ({todayDay})
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+              Periods scheduled for you today
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => onNavigate && onNavigate('timetable')}
+            className="text-xs font-semibold text-[var(--primary)] dark:text-blue-400 hover:underline shrink-0"
+          >
+            Full Timetable
+          </button>
+        </div>
 
-          {loading ? (
-            <p className="text-sm text-slate-500 py-6">Loading today&apos;s schedule...</p>
-          ) : todayTimetable.length === 0 ? (
-            <div className="py-8 text-center text-sm text-slate-500">
-              No classes scheduled for {todayDay}.
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {todayTimetable.map((slot) => (
-                <div
-                  key={slot._id || `${slot.day}-${slot.period}-${slot.className}`}
-                  className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70"
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">
-                      Period {slot.period} — {slot.className}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {slot.subject}
-                      {slot.startTime && slot.endTime
-                        ? ` · ${slot.startTime} - ${slot.endTime}`
-                        : ''}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate && onNavigate('attendance')}
-                    className="px-3 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-medium hover:bg-blue-800"
-                  >
-                    Mark Attendance
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
-          <h2 className="text-[18px] font-semibold text-slate-900">Quick Actions</h2>
-          <div className="grid grid-cols-1 gap-2">
-            {[
-              { id: 'my-classes', label: 'My Classes & Students', Icon: LayersIcon },
-              { id: 'attendance', label: 'Mark Class Attendance', Icon: CalendarIcon },
-              { id: 'homework', label: 'Assign & Check Homework', Icon: ClipboardListIcon },
-              { id: 'marks-entry', label: 'Enter Subject Marks', Icon: ClipboardListIcon },
-              { id: 'notices', label: 'Send Class Notice', Icon: BellIcon },
-              { id: 'teacher-profile', label: 'My Profile & Leave', Icon: UsersIcon },
-            ].map(({ id, label, Icon }) => (
+        {loading ? (
+          <p className="text-sm text-[var(--text-secondary)] py-6">Loading today&apos;s schedule...</p>
+        ) : todayTimetable.length === 0 ? (
+          <div className="py-6 text-center space-y-2">
+            <p className="text-sm text-[var(--text-secondary)]">
+              {uniqueClasses.length > 0
+                ? `Assigned classes: ${uniqueClasses.join(', ')}. No periods scheduled for ${todayDay}.`
+                : `No classes scheduled for ${todayDay}.`}
+            </p>
+            {uniqueClasses.length > 0 ? (
               <button
-                key={id}
                 type="button"
-                onClick={() => onNavigate && onNavigate(id)}
-                className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+                onClick={() => onNavigate && onNavigate('my-classes')}
+                className="inline-flex items-center px-3.5 h-9 rounded-[10px] bg-[var(--primary)] text-white text-xs font-semibold hover:bg-blue-800"
               >
-                <Icon className="w-4 h-4 text-blue-700 shrink-0" />
-                <span>{label}</span>
+                Open My Classes
               </button>
+            ) : null}
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {todayTimetable.slice(0, 5).map((slot) => (
+              <div
+                key={slot._id || `${slot.day}-${slot.period}-${slot.className}`}
+                className="flex items-center justify-between gap-3 p-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                    Period {slot.period} — {slot.className}
+                  </p>
+                  <p className="text-xs text-[var(--text-secondary)] truncate">
+                    {slot.subject}
+                    {slot.startTime && slot.endTime
+                      ? ` · ${slot.startTime} - ${slot.endTime}`
+                      : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate && onNavigate('attendance')}
+                  className="px-3 h-8 rounded-lg bg-[var(--primary)] text-white text-xs font-medium hover:bg-blue-800 shrink-0"
+                >
+                  Mark Attendance
+                </button>
+              </div>
             ))}
           </div>
-        </section>
-      </div>
-
-      {/* Mobile Bottom Navigation */}
-      <nav
-        aria-label="Teacher mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around"
-      >
-        {[
-          { id: 'dashboard', label: 'Home', Icon: HomeIcon },
-          { id: 'my-classes', label: 'My Classes', Icon: LayersIcon },
-          { id: 'attendance', label: 'Attendance', Icon: CalendarIcon },
-          { id: 'homework', label: 'Homework', Icon: ClipboardListIcon },
-        ].map(({ id, label, Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => onNavigate && onNavigate(id)}
-            className="flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-medium text-slate-700"
-          >
-            <Icon className="w-4 h-4" />
-            <span>{label}</span>
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => setMoreOpen((prev) => !prev)}
-          className="flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-medium text-slate-700"
-        >
-          <BellIcon className="w-4 h-4" />
-          <span>More</span>
-        </button>
-      </nav>
-
-      {moreOpen ? (
-        <div className="md:hidden fixed bottom-16 right-3 z-40 bg-white rounded-xl border border-slate-200 shadow-lg p-2 w-48 space-y-1">
-          {[
-            { id: 'timetable', label: 'My Timetable' },
-            { id: 'marks-entry', label: 'Marks Entry' },
-            { id: 'notices', label: 'Notices' },
-            { id: 'teacher-profile', label: 'My Profile & Leave' },
-          ].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setMoreOpen(false);
-                if (onNavigate) onNavigate(item.id);
-              }}
-              className="w-full text-left px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100"
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+        )}
+      </section>
     </div>
   );
 }
