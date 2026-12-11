@@ -27,3 +27,29 @@ export async function createSchool(payload) {
 export async function getSchools() {
   return api.get('/admin/schools');
 }
+
+export async function sendOtp(mobile) {
+  return api.post('/auth/send-otp', { mobile });
+}
+
+export async function verifyOtp(mobile, otp) {
+  return api.post('/auth/verify-otp', { mobile, otp });
+}
+
+export async function logout() {
+  try {
+    await api.post('/auth/logout');
+  } catch {
+    // Proceed with client-side session cleanup even if request fails
+  } finally {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem('token');
+        window.localStorage.removeItem('user');
+        window.localStorage.removeItem('onboarding_token');
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }
+}
