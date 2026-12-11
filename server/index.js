@@ -14,6 +14,7 @@ const feeReminderRoutes = require('./features/fees/fee-reminder-routes');
 const feeReportRoutes = require('./features/fees/fee-report-routes');
 const attendanceRoutes = require('./features/attendance/attendance-routes');
 const teacherRoutes = require('./features/teachers/teacher-routes');
+const examRoutes = require('./features/exams/exam-routes');
 
 const app = express();
 app.use(
@@ -37,6 +38,7 @@ app.use('/api', feeReminderRoutes);
 app.use('/api', feeReportRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/teachers', teacherRoutes);
+app.use('/api/exams', examRoutes);
 
 const PORT = process.env.PORT || 5000;
 if (require.main === module) {
