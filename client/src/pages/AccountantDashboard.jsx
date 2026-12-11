@@ -30,12 +30,15 @@ export default function AccountantDashboard({ sessionData = null, onNavigate }) 
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
     collectedToday: 0,
+    collectedThisMonth: 0,
     pendingToday: 0,
     dueThisMonth: 0,
     receiptsToday: 0,
+    totalReceipts: 0,
   });
   const [dueList, setDueList] = useState([]);
   const [recentPayments, setRecentPayments] = useState([]);
+  const [activeListTab, setActiveListTab] = useState('dues');
   const [sendingId, setSendingId] = useState('');
   const [toast, setToast] = useState({ open: false, title: '', subtitle: '', tone: 'info' });
 
@@ -133,12 +136,12 @@ export default function AccountantDashboard({ sessionData = null, onNavigate }) 
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Top 4 Cards - 2-col grid on mobile, 4-col on desktop */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatsCard
           label="Collected Today"
           value={formatCurrency(stats.collectedToday)}
-          trend="Today"
-          trendTone="positive"
+          subtitle={`This month: ${formatCurrency(stats.collectedThisMonth)}`}
           Icon={WalletIcon}
           accent="green"
           loading={loading}
@@ -147,8 +150,7 @@ export default function AccountantDashboard({ sessionData = null, onNavigate }) 
         <StatsCard
           label="Pending Today"
           value={formatCurrency(stats.pendingToday)}
-          trend="Due balance"
-          trendTone="amber"
+          subtitle="Due balance"
           Icon={BellIcon}
           accent="amber"
           loading={loading}
@@ -157,180 +159,159 @@ export default function AccountantDashboard({ sessionData = null, onNavigate }) 
         <StatsCard
           label="Due This Month"
           value={formatCurrency(stats.dueThisMonth)}
-          trend="Current cycle"
-          trendTone="amber"
+          subtitle="Current cycle"
           Icon={CalendarIcon}
-          accent="purple"
+          accent="blue"
           loading={loading}
           onClick={() => onNavigate && onNavigate('fee-due')}
         />
         <StatsCard
           label="Receipts Today"
           value={stats.receiptsToday}
-          trend="Issued"
-          trendTone="positive"
+          subtitle={`${stats.totalReceipts ?? stats.receiptsToday} total receipts`}
           Icon={CheckCircleIcon}
-          accent="blue"
+          accent="green"
           loading={loading}
           onClick={() => onNavigate && onNavigate('fee-ledger')}
         />
       </div>
 
+      {/* Single List Card with Dues / Receipts switcher */}
       <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-[var(--border-color)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">Due List</h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Students with pending fee balances eligible for collection or reminders.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="px-4 sm:px-5 py-4 border-b border-[var(--border-color)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => onNavigate && onNavigate('fee-due')}
-              className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-[10px] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:bg-slate-50 dark:hover:bg-slate-800"
+              onClick={() => setActiveListTab('dues')}
+              className={`px-3.5 h-8 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                activeListTab === 'dues'
+                  ? 'bg-[var(--primary)] text-white'
+                  : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
             >
-              <span>View Full Due List</span>
+              Pending Dues ({dueList.length})
             </button>
-          </div>
-        </div>
-
-        {dueList.length === 0 ? (
-          <div className="p-10 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center mx-auto">
-              <CheckCircleIcon className="w-6 h-6" />
-            </div>
-            <h3 className="text-base font-semibold text-[var(--text-primary)]">No due fees</h3>
-            <p className="text-sm text-[var(--text-secondary)]">
-              All active students are up to date on their fee payments.
-            </p>
             <button
               type="button"
-              onClick={() => onNavigate && onNavigate('fee-collect')}
-              className="inline-flex items-center gap-2 px-4 h-10 rounded-[10px] bg-[#1E40AF] text-white text-sm font-medium hover:bg-blue-800 transition-colors"
+              onClick={() => setActiveListTab('receipts')}
+              className={`px-3.5 h-8 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                activeListTab === 'receipts'
+                  ? 'bg-[var(--primary)] text-white'
+                  : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
             >
-              <WalletIcon className="w-4 h-4" />
-              <span>Collect Fees</span>
+              Receipts ({recentPayments.length})
             </button>
-          </div>
-        ) : (
-          <>
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-sm text-left">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-[var(--text-secondary)]">
-                  <tr>
-                    <th className="px-5 py-3 font-semibold">Student</th>
-                    <th className="px-5 py-3 font-semibold">Class</th>
-                    <th className="px-5 py-3 font-semibold">Total Fee</th>
-                    <th className="px-5 py-3 font-semibold">Paid</th>
-                    <th className="px-5 py-3 font-semibold">Due Amount</th>
-                    <th className="px-5 py-3 font-semibold text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-color)]">
-                  {dueList.slice(0, 10).map((row) => (
-                    <tr
-                      key={row.studentId}
-                      className="hover:bg-blue-50/50 dark:hover:bg-slate-800/40 transition-colors"
-                    >
-                      <td className="px-5 py-3.5">
-                        <div className="font-medium text-[var(--text-primary)]">{row.studentName}</div>
-                        <div className="text-xs text-[var(--text-secondary)]">{row.mobile || '-'}</div>
-                      </td>
-                      <td className="px-5 py-3.5 text-[var(--text-secondary)]">
-                        {row.className} {row.section !== '-' ? `(${row.section})` : ''}
-                      </td>
-                      <td className="px-5 py-3.5 text-[var(--text-primary)]">
-                        {formatCurrency(row.totalFee)}
-                      </td>
-                      <td className="px-5 py-3.5 text-emerald-600 dark:text-emerald-400 font-medium">
-                        {formatCurrency(row.paidAmount)}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                          {formatCurrency(row.dueAmount)}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5 text-right space-x-2">
-                        <button
-                          type="button"
-                          onClick={() => onNavigate && onNavigate('fee-collect')}
-                          className="inline-flex items-center px-3 h-8 rounded-lg bg-[#1E40AF] text-white text-xs font-semibold hover:bg-blue-800"
-                        >
-                          Collect Fees
-                        </button>
-                        <button
-                          type="button"
-                          disabled={sendingId === row.studentId}
-                          onClick={() => handleSendReminder(row.studentId)}
-                          className="inline-flex items-center px-3 h-8 rounded-lg border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
-                        >
-                          {sendingId === row.studentId ? 'Sending...' : 'Send Reminder'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="md:hidden divide-y divide-[var(--border-color)]">
-              {dueList.slice(0, 10).map((row) => (
-                <div key={row.studentId} className="p-4 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className="font-semibold text-[var(--text-primary)]">{row.studentName}</div>
-                      <div className="text-xs text-[var(--text-secondary)]">
-                        Class {row.className} • {row.mobile || '-'}
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-                      {formatCurrency(row.dueAmount)}
-                    </span>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onNavigate && onNavigate('fee-collect')}
-                      className="flex-1 h-9 rounded-lg bg-[#1E40AF] text-white text-xs font-semibold"
-                    >
-                      Collect Fees
-                    </button>
-                    <button
-                      type="button"
-                      disabled={sendingId === row.studentId}
-                      onClick={() => handleSendReminder(row.studentId)}
-                      className="flex-1 h-9 rounded-lg border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)]"
-                    >
-                      {sendingId === row.studentId ? 'Sending...' : 'Send Reminder'}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-[var(--border-color)] flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">Recent Receipts</h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Latest fee receipts ready for printing or ledger review.
-            </p>
           </div>
           <button
             type="button"
-            onClick={() => onNavigate && onNavigate('fee-ledger')}
-            className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-[10px] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:bg-slate-50 dark:hover:bg-slate-800"
+            onClick={() => onNavigate && onNavigate(activeListTab === 'dues' ? 'fee-due' : 'fee-ledger')}
+            className="inline-flex items-center gap-1.5 px-3.5 h-8 rounded-[10px] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] self-start sm:self-auto"
           >
             <ClipboardListIcon className="w-3.5 h-3.5" />
-            <span>View Ledger</span>
+            <span>{activeListTab === 'dues' ? 'View Full Due List' : 'View All Receipts'}</span>
           </button>
         </div>
 
-        {recentPayments.length === 0 ? (
+        {activeListTab === 'dues' ? (
+          dueList.length === 0 ? (
+            <div className="p-8 text-center space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center mx-auto">
+                <CheckCircleIcon className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">No due fees</h3>
+              <p className="text-sm text-[var(--text-secondary)]">
+                All active students are up to date on their fee payments.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-[var(--text-secondary)]">
+                    <tr>
+                      <th className="px-5 py-3 font-semibold">Student</th>
+                      <th className="px-5 py-3 font-semibold">Class</th>
+                      <th className="px-5 py-3 font-semibold">Total Fee</th>
+                      <th className="px-5 py-3 font-semibold">Paid</th>
+                      <th className="px-5 py-3 font-semibold">Due Amount</th>
+                      <th className="px-5 py-3 font-semibold text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-color)]">
+                    {dueList.slice(0, 5).map((row) => (
+                      <tr
+                        key={row.studentId}
+                        className="hover:bg-blue-50/50 dark:hover:bg-slate-800/40 transition-colors"
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="font-medium text-[var(--text-primary)]">{row.studentName}</div>
+                          <div className="text-xs text-[var(--text-secondary)]">{row.mobile || '-'}</div>
+                        </td>
+                        <td className="px-5 py-3.5 text-[var(--text-secondary)]">
+                          {row.className} {row.section !== '-' ? `(${row.section})` : ''}
+                        </td>
+                        <td className="px-5 py-3.5 text-[var(--text-primary)]">
+                          {formatCurrency(row.totalFee)}
+                        </td>
+                        <td className="px-5 py-3.5 text-emerald-600 dark:text-emerald-400 font-medium">
+                          {formatCurrency(row.paidAmount)}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                            {formatCurrency(row.dueAmount)}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5 text-right space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => onNavigate && onNavigate('fee-collect')}
+                            className="inline-flex items-center px-3 h-8 rounded-lg bg-[#1E40AF] text-white text-xs font-semibold hover:bg-blue-800"
+                          >
+                            Collect Fees
+                          </button>
+                          <button
+                            type="button"
+                            disabled={sendingId === row.studentId}
+                            onClick={() => handleSendReminder(row.studentId)}
+                            className="inline-flex items-center px-3 h-8 rounded-lg border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+                          >
+                            {sendingId === row.studentId ? 'Sending...' : 'Send Reminder'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="md:hidden divide-y divide-[var(--border-color)]">
+                {dueList.slice(0, 4).map((row) => (
+                  <div key={row.studentId} className="p-3.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-[var(--text-primary)] truncate">{row.studentName}</div>
+                      <div className="text-xs text-[var(--text-secondary)]">
+                        Class {row.className}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                        {formatCurrency(row.dueAmount)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate && onNavigate('fee-collect')}
+                        className="px-2.5 h-8 rounded-lg bg-[#1E40AF] text-white text-xs font-semibold"
+                      >
+                        Collect
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )
+        ) : recentPayments.length === 0 ? (
           <div className="p-8 text-center text-sm text-[var(--text-secondary)]">
             No receipts recorded yet.
           </div>
@@ -349,7 +330,7 @@ export default function AccountantDashboard({ sessionData = null, onNavigate }) 
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-color)]">
-                {recentPayments.map((p) => (
+                {recentPayments.slice(0, 5).map((p) => (
                   <tr key={p.id} className="hover:bg-blue-50/50 dark:hover:bg-slate-800/40">
                     <td className="px-5 py-3 font-mono text-xs text-[var(--text-primary)]">{p.receiptNo}</td>
                     <td className="px-5 py-3 font-medium text-[var(--text-primary)]">{p.studentName}</td>

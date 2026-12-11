@@ -154,7 +154,6 @@ const ROLE_ALLOWED_TABS = {
   ]),
   accountant: new Set([
     'dashboard',
-    'students',
     'fees',
     'fee-collect',
     'fee-ledger',
@@ -167,7 +166,6 @@ const ROLE_ALLOWED_TABS = {
     'enquiries',
     'students',
     'notices',
-    'fee-due',
   ]),
   parent: new Set([
     'dashboard',
