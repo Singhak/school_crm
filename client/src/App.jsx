@@ -26,6 +26,8 @@ import MarksEntry from './pages/MarksEntry';
 import ResultList from './pages/ResultList';
 import ReportCard from './pages/ReportCard';
 import ResultNotify from './pages/ResultNotify';
+import ExamAnalysis from './pages/ExamAnalysis';
+import MarksLedger from './pages/MarksLedger';
 import {
   BarChartIcon,
   BellIcon,
@@ -83,6 +85,8 @@ const NAV_ITEMS = [
   { id: 'marks-entry', label: 'Marks Entry', title: 'Marks Entry', Icon: ClipboardListIcon },
   { id: 'results', label: 'Results & Cards', title: 'Result & Report Card', Icon: BarChartIcon },
   { id: 'result-notify', label: 'Result Notify', title: 'Result Publish & Notification', Icon: BellIcon },
+  { id: 'exam-analysis', label: 'Exam Analysis', title: 'Exam Analysis & Top 5', Icon: BarChartIcon },
+  { id: 'marks-ledger', label: 'Marks Ledger', title: 'Marks Ledger & Correction', Icon: ClipboardListIcon },
 ];
 
 export default function App() {
@@ -273,6 +277,10 @@ export default function App() {
                 initialExamId={notifyExamId}
                 onGoToResults={() => handleSelectTab('results')}
               />
+            ) : activeTab === 'exam-analysis' ? (
+              <ExamAnalysis />
+            ) : activeTab === 'marks-ledger' ? (
+              <MarksLedger />
             ) : activeTab === 'teacher-assign' ? (
               <TeacherAssign onOpenTimetable={() => handleSelectTab('timetable')} />
             ) : activeTab === 'timetable' ? (

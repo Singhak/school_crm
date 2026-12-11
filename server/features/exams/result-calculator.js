@@ -92,10 +92,48 @@ function calculateStudentResult(exam, studentMarks, studentDoc = null) {
   };
 }
 
-function calculateClassResults(exam, allMarks, studentsById = new Map()) {
-  const marksByStudent = new Map();
+function getMarkTimestamp(mark) {
+  const dt = mark.correctedAt || mark.enteredAt || mark.created_at || 0;
+  const time = new Date(dt).getTime();
+  return Number.isFinite(time) ? time : 0;
+}
+
+function resolveEffectiveMarks(allMarks = []) {
+  const latestByKey = new Map();
 
   for (const mark of allMarks) {
+    if (!mark) continue;
+    const sid = String(mark.studentId || '');
+    const subj = String(mark.subject || '').trim().toLowerCase();
+    const key = `${sid}::${subj}`;
+    const existing = latestByKey.get(key);
+
+    if (!existing) {
+      latestByKey.set(key, mark);
+      continue;
+    }
+
+    const markTime = getMarkTimestamp(mark);
+    const existingTime = getMarkTimestamp(existing);
+    const markIsCorrection = mark.type === 'correction';
+    const existingIsCorrection = existing.type === 'correction';
+
+    if (
+      markTime > existingTime ||
+      (markTime === existingTime && markIsCorrection && !existingIsCorrection)
+    ) {
+      latestByKey.set(key, mark);
+    }
+  }
+
+  return Array.from(latestByKey.values());
+}
+
+function calculateClassResults(exam, allMarks, studentsById = new Map()) {
+  const effectiveMarks = resolveEffectiveMarks(allMarks);
+  const marksByStudent = new Map();
+
+  for (const mark of effectiveMarks) {
     const sid = String(mark.studentId);
     if (!marksByStudent.has(sid)) {
       marksByStudent.set(sid, []);
@@ -142,8 +180,103 @@ function calculateClassResults(exam, allMarks, studentsById = new Map()) {
   };
 }
 
+function calculateExamAnalysis(exam, allMarks, studentsById = new Map()) {
+  const effectiveMarks = resolveEffectiveMarks(allMarks);
+  const { results, stats } = calculateClassResults(exam, effectiveMarks, studentsById);
+
+  const topStudents = results.slice(0, 5).map((r) => ({
+    studentId: r.studentId,
+    studentName: r.studentName,
+    admissionNo: r.admissionNo,
+    className: r.className,
+    totalObtained: r.totalObtained,
+    totalMarks: r.totalMarks,
+    percentage: r.percentage,
+    grade: r.grade,
+    result: r.result,
+    rank: r.rank,
+  }));
+
+  const subjectBuckets = new Map();
+  (exam.subjects || []).forEach((item) => {
+    if (item && item.subject) {
+      const name = String(item.subject).trim();
+      subjectBuckets.set(name.toLowerCase(), {
+        subject: name,
+        totalMarks: Number(item.totalMarks || 0),
+        entries: [],
+      });
+    }
+  });
+
+  for (const mark of effectiveMarks) {
+    const name = String(mark.subject || '').trim();
+    const key = name.toLowerCase();
+    if (!subjectBuckets.has(key)) {
+      subjectBuckets.set(key, {
+        subject: name,
+        totalMarks: Number(mark.totalMarks || 0),
+        entries: [],
+      });
+    }
+    subjectBuckets.get(key).entries.push(mark);
+  }
+
+  const subjectAnalysis = [];
+  for (const bucket of subjectBuckets.values()) {
+    const studentCount = bucket.entries.length;
+    let sumObtained = 0;
+    let sumPct = 0;
+    let passCount = 0;
+
+    for (const mark of bucket.entries) {
+      const isAbsent = Boolean(mark.isAbsent || Number(mark.marksObtained) === -1);
+      const obtained = isAbsent ? 0 : Number(mark.marksObtained || 0);
+      const total = Number(mark.totalMarks || bucket.totalMarks || 0);
+      const pct = total > 0 ? (obtained / total) * 100 : 0;
+
+      sumObtained += obtained;
+      sumPct += pct;
+      if (!isAbsent && roundPercentage(pct) >= 40) {
+        passCount += 1;
+      }
+    }
+
+    const failCount = studentCount - passCount;
+    const avgMarks = studentCount > 0 ? roundPercentage(sumObtained / studentCount) : 0;
+    const avgPercentage = studentCount > 0 ? roundPercentage(sumPct / studentCount) : 0;
+    const passPercentage =
+      studentCount > 0 ? roundPercentage((passCount / studentCount) * 100) : 0;
+
+    subjectAnalysis.push({
+      subject: bucket.subject,
+      totalMarks: bucket.totalMarks,
+      studentCount,
+      avgMarks,
+      avgPercentage,
+      passCount,
+      failCount,
+      passPercentage,
+    });
+  }
+
+  return {
+    summary: {
+      totalStudents: stats.totalStudents,
+      classAvgPercentage: stats.avgPercentage,
+      passCount: stats.passCount,
+      failCount: stats.failCount,
+      subjectCount: subjectAnalysis.length,
+    },
+    subjectAnalysis,
+    topStudents,
+  };
+}
+
 module.exports = {
   calculateGrade,
+  resolveEffectiveMarks,
   calculateStudentResult,
   calculateClassResults,
+  calculateExamAnalysis,
 };

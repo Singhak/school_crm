@@ -42,6 +42,35 @@ const marksSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    type: {
+      type: String,
+      enum: ['original', 'correction'],
+      default: 'original',
+      trim: true,
+    },
+    linkedMarksId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Marks',
+      default: null,
+    },
+    originalMarks: {
+      type: Number,
+      default: null,
+    },
+    reason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    correctedBy: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    correctedAt: {
+      type: Date,
+      default: null,
+    },
     enteredBy: {
       type: String,
       default: 'Admin',
@@ -58,8 +87,12 @@ const marksSchema = new mongoose.Schema(
   }
 );
 
-marksSchema.index({ examId: 1, studentId: 1, subject: 1 }, { unique: true });
-marksSchema.index({ examId: 1, studentId: 1 });
+marksSchema.index(
+  { examId: 1, studentId: 1, subject: 1 },
+  { unique: true, partialFilterExpression: { type: 'original' } }
+);
+marksSchema.index({ examId: 1, studentId: 1, type: 1 });
+marksSchema.index({ linkedMarksId: 1 });
 
 const Marks = mongoose.models.Marks || mongoose.model('Marks', marksSchema);
 
