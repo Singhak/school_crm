@@ -106,3 +106,27 @@ export async function saveMarks(examId, payload) {
   });
   return parseResponse(res);
 }
+
+export async function getResult(examId, studentId = '') {
+  const trimmedStudentId = studentId ? String(studentId).trim() : '';
+  const url = trimmedStudentId
+    ? `${EXAMS_API}/${encodeURIComponent(examId)}/result?studentId=${encodeURIComponent(trimmedStudentId)}`
+    : `${EXAMS_API}/${encodeURIComponent(examId)}/result/class-wise`;
+
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getReportCard(examId, studentId) {
+  const res = await safeFetch(
+    `${EXAMS_API}/${encodeURIComponent(examId)}/report-card/${encodeURIComponent(studentId)}`,
+    {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    }
+  );
+  return parseResponse(res);
+}

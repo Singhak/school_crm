@@ -23,6 +23,8 @@ import TeacherReport from './pages/TeacherReport';
 import TeacherLedger from './pages/TeacherLedger';
 import ExamList from './pages/ExamList';
 import MarksEntry from './pages/MarksEntry';
+import ResultList from './pages/ResultList';
+import ReportCard from './pages/ReportCard';
 import {
   BarChartIcon,
   BellIcon,
@@ -78,6 +80,7 @@ const NAV_ITEMS = [
   { id: 'fee-report', label: 'Reports', title: 'Fee Collection Report', Icon: BarChartIcon },
   { id: 'exams', label: 'Exam Setup', title: 'Exam Setup', Icon: ClipboardListIcon },
   { id: 'marks-entry', label: 'Marks Entry', title: 'Marks Entry', Icon: ClipboardListIcon },
+  { id: 'results', label: 'Results & Cards', title: 'Result & Report Card', Icon: BarChartIcon },
 ];
 
 export default function App() {
@@ -86,6 +89,7 @@ export default function App() {
   const [editingStudent, setEditingStudent] = useState(null);
   const [selectedTeacherId, setSelectedTeacherId] = useState(null);
   const [ledgerTeacherId, setLedgerTeacherId] = useState('');
+  const [reportCardSelection, setReportCardSelection] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [topbarSearch, setTopbarSearch] = useState('');
 
@@ -100,6 +104,9 @@ export default function App() {
     }
     if (tabId === 'teachers') {
       setSelectedTeacherId(null);
+    }
+    if (tabId === 'results') {
+      setReportCardSelection(null);
     }
   }
 
@@ -241,6 +248,19 @@ export default function App() {
               <ExamList />
             ) : activeTab === 'marks-entry' ? (
               <MarksEntry />
+            ) : activeTab === 'results' ? (
+              reportCardSelection ? (
+                <ReportCard
+                  examId={reportCardSelection.examId}
+                  studentId={reportCardSelection.studentId}
+                  onBack={() => setReportCardSelection(null)}
+                />
+              ) : (
+                <ResultList
+                  onSelectStudent={(selection) => setReportCardSelection(selection)}
+                  onGoToMarksEntry={() => handleSelectTab('marks-entry')}
+                />
+              )
             ) : activeTab === 'teacher-assign' ? (
               <TeacherAssign onOpenTimetable={() => handleSelectTab('timetable')} />
             ) : activeTab === 'timetable' ? (
