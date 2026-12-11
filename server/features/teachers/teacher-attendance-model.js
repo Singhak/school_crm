@@ -29,6 +29,35 @@ const teacherAttendanceSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    type: {
+      type: String,
+      enum: ['original', 'correction'],
+      default: 'original',
+    },
+    linkedId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'TeacherAttendance',
+      default: null,
+    },
+    originalStatus: {
+      type: String,
+      enum: [...TEACHER_ATTENDANCE_STATUSES, ''],
+      default: '',
+    },
+    reason: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    correctedBy: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    correctedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     collection: 'teacher_attendances',
@@ -36,7 +65,12 @@ const teacherAttendanceSchema = new mongoose.Schema(
   }
 );
 
-teacherAttendanceSchema.index({ teacherId: 1, date: 1 }, { unique: true });
+teacherAttendanceSchema.index(
+  { teacherId: 1, date: 1 },
+  { unique: true, partialFilterExpression: { type: 'original' } }
+);
+teacherAttendanceSchema.index({ teacherId: 1, date: 1, type: 1 });
+teacherAttendanceSchema.index({ linkedId: 1 });
 teacherAttendanceSchema.index({ date: 1 });
 
 const TeacherAttendance =

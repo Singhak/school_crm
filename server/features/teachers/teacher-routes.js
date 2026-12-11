@@ -3,12 +3,19 @@ const { authCheck, roleCheck } = require('../../middlewares/auth');
 const { createTeacherController } = require('./teacher-controller');
 const { createTeacherAssignController } = require('./teacher-assign-controller');
 const { createTeacherLeaveController } = require('./teacher-leave-controller');
+const { createTeacherCorrectionController } = require('./teacher-correction-controller');
 
 function createTeacherRouter(deps) {
   const router = express.Router();
   const controller = createTeacherController(deps);
   const assignController = createTeacherAssignController(deps);
   const leaveController = createTeacherLeaveController(deps);
+  const correctionController = createTeacherCorrectionController(deps);
+
+  router.get('/report/summary', authCheck, roleCheck(['admin', 'principal', 'accountant']), correctionController.getReportSummary);
+  router.get('/ledger', authCheck, roleCheck(['admin', 'principal', 'accountant', 'teacher']), correctionController.getLedger);
+  router.post('/correction', authCheck, roleCheck(['admin', 'principal']), correctionController.createCorrection);
+  router.get('/correction/history', authCheck, roleCheck(['admin', 'principal', 'accountant', 'teacher']), correctionController.getCorrectionHistory);
 
   router.post('/assign', authCheck, roleCheck(['admin', 'principal']), assignController.createAssign);
   router.get('/assign', authCheck, roleCheck(['admin', 'principal', 'accountant']), assignController.listAssigns);
