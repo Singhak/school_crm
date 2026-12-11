@@ -1,0 +1,83 @@
+const API_ORIGIN = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
+const EXAMS_API = `${API_ORIGIN.replace(/\/$/, '')}/exams`;
+
+function getAuthHeaders() {
+  const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : '';
+  const headers = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+async function safeFetch(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch {
+    throw new Error('Server se connect nahi ho pa raha. Server chal raha hai? Check karo');
+  }
+}
+
+async function parseResponse(res) {
+  const json = await res.json().catch(() => null);
+  if (!res.ok || (json && json.success === false)) {
+    const message =
+      (json && json.error && json.error.message) ||
+      (json && json.message) ||
+      `Request failed (${res.status})`;
+    const error = new Error(message);
+    error.status = res.status;
+    error.code = json && json.error ? json.error.code : 'REQUEST_ERROR';
+    throw error;
+  }
+  return json;
+}
+
+export async function createExam(payload) {
+  const res = await safeFetch(EXAMS_API, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function getExams({ className = '', academicYear = '', search = '' } = {}) {
+  const params = new URLSearchParams();
+  if (className && String(className).trim()) {
+    params.set('class', String(className).trim());
+  }
+  if (academicYear && String(academicYear).trim()) {
+    params.set('year', String(academicYear).trim());
+  }
+  if (search && String(search).trim()) {
+    params.set('search', String(search).trim());
+  }
+  const query = params.toString();
+  const url = query ? `${EXAMS_API}?${query}` : EXAMS_API;
+
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getExam(id) {
+  const res = await safeFetch(`${EXAMS_API}/${encodeURIComponent(id)}`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function updateExam(id, payload) {
+  const res = await safeFetch(`${EXAMS_API}/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
