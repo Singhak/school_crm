@@ -69,6 +69,19 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    firebaseUid: {
+      type: String,
+      default: '',
+      index: true,
+    },
+    fcmTokens: {
+      type: [String],
+      default: [],
+    },
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
     schoolId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'School',

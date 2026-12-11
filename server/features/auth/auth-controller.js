@@ -4,6 +4,8 @@ const jwt = require('jsonwebtoken');
 const { User, CREATABLE_USER_ROLES } = require('./user-model');
 const { School } = require('./school-model');
 const { Otp } = require('./otp-model');
+const { RefreshToken } = require('./refresh-token-model');
+const firebaseAdmin = require('../../services/firebaseAdmin');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'change-this-in-production';
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -33,6 +35,24 @@ function maskMobile(mobile) {
   return `******${digits.slice(-4)}`;
 }
 
+function hashToken(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
+
+function normalizeIndianMobile(rawPhone) {
+  const digits = String(rawPhone || '').replace(/\D/g, '');
+  if (digits.length === 10) return digits;
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+  return '';
+}
+
+function getRequestDeviceId(req) {
+  const bodyDevice = req.body && req.body.deviceId;
+  const headerDevice = req.headers && req.headers['x-device-id'];
+  return String(bodyDevice || headerDevice || '').trim().slice(0, 128);
+}
+
 function signAuthToken(userPayload) {
   return jwt.sign(
     {
@@ -45,24 +65,42 @@ function signAuthToken(userPayload) {
       schoolId: userPayload.schoolId || null,
     },
     JWT_SECRET,
-    { expiresIn: '7d' }
+    { expiresIn: '1h' }
   );
 }
 
-function signRefreshToken(userPayload) {
+function signRefreshToken(userPayload, deviceId = '') {
   return jwt.sign(
     {
       id: userPayload.id,
       type: 'refresh',
+      deviceId: deviceId || '',
+      jti: crypto.randomUUID ? crypto.randomUUID() : crypto.randomBytes(16).toString('hex'),
     },
     JWT_SECRET,
     { expiresIn: '30d' }
   );
 }
 
+async function issueSessionTokens(userPayload, deviceId = '') {
+  const token = signAuthToken(userPayload);
+  const refreshToken = signRefreshToken(userPayload, deviceId);
+  const mongoose = require('mongoose');
+  if (mongoose.Types.ObjectId.isValid(userPayload.id)) {
+    await RefreshToken.create({
+      userId: userPayload.id,
+      tokenHash: hashToken(refreshToken),
+      deviceId: deviceId || '',
+      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    });
+  }
+  return { token, refreshToken };
+}
+
 function formatUserPayload(user) {
   const role = user.role;
   const extraRoles = Array.isArray(user.extraRoles) ? user.extraRoles : [];
+  const fcmTokensCount = Array.isArray(user.fcmTokens) ? user.fcmTokens.length : 0;
   return {
     id: String(user._id || user.id),
     name: user.name,
@@ -70,6 +108,8 @@ function formatUserPayload(user) {
     mobile: user.mobile || '',
     role,
     extraRoles,
+    firebaseUid: user.firebaseUid || '',
+    fcmTokensCount,
     needsRoleMigration: Boolean(user.needsRoleMigration || role === 'SchoolAdmin'),
     schoolId: user.schoolId ? String(user.schoolId) : null,
   };
@@ -310,13 +350,14 @@ async function verifyOtp(req, res) {
       );
     }
 
+    await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } });
+
     const onboardingComplete = school ? Boolean(school.onboardingComplete) : true;
     const onboardingToken = !onboardingComplete && school ? school.onboardingToken : '';
-    const redirectTo = onboardingComplete ? '/dashboard' : '/onboarding';
 
     const userPayload = formatUserPayload(user);
-    const token = signAuthToken(userPayload);
-    const refreshToken = signRefreshToken(userPayload);
+    const deviceId = getRequestDeviceId(req);
+    const { token, refreshToken } = await issueSessionTokens(userPayload, deviceId);
 
     return res.json({
       success: true,
@@ -489,13 +530,16 @@ async function googleLogin(req, res) {
       }
     }
 
+    user.lastLoginAt = new Date();
+    await user.save();
+
     const school = user.schoolId ? await School.findById(user.schoolId).lean() : null;
     const onboardingComplete = school ? Boolean(school.onboardingComplete) : true;
     const onboardingToken = !onboardingComplete && school ? school.onboardingToken : '';
 
     const userPayload = formatUserPayload(user);
-    const token = signAuthToken(userPayload);
-    const refreshToken = signRefreshToken(userPayload);
+    const deviceId = getRequestDeviceId(req);
+    const { token, refreshToken } = await issueSessionTokens(userPayload, deviceId);
 
     return res.json({
       success: true,
@@ -597,6 +641,7 @@ async function getMe(req, res) {
         user: session.userPayload,
         role: session.userPayload.role,
         extraRoles: session.userPayload.extraRoles || [],
+        fcmTokensCount: session.userPayload.fcmTokensCount || 0,
         school: session.school,
         onboardingComplete: session.onboardingComplete,
         onboardingToken: session.onboardingToken,
@@ -642,12 +687,310 @@ async function getSession(req, res) {
   }
 }
 
-function logout(_req, res) {
+async function logout(req, res) {
+  try {
+    const refreshToken = String(
+      (req.body && req.body.refreshToken) || req.headers['x-refresh-token'] || ''
+    ).trim();
+    if (refreshToken) {
+      await RefreshToken.updateOne(
+        { tokenHash: hashToken(refreshToken), revokedAt: null },
+        { $set: { revokedAt: new Date() } }
+      );
+    }
+  } catch {
+    // Proceed with logout response even if DB revocation fails
+  }
   return res.json({
     success: true,
     message: 'Logged out successfully.',
     data: {},
   });
+}
+
+async function firebaseVerify(req, res) {
+  try {
+    const { idToken, mobile: bodyMobile } = req.body || {};
+    if (!idToken || typeof idToken !== 'string' || !idToken.trim()) {
+      return sendError(
+        res,
+        401,
+        'INVALID_FIREBASE_TOKEN',
+        'Your session has expired. Please log in again.'
+      );
+    }
+
+    const verifier =
+      (req.app && req.app.locals && req.app.locals.firebaseVerifyIdToken) ||
+      firebaseAdmin.verifyIdToken;
+
+    let decodedToken;
+    try {
+      decodedToken = await verifier(idToken.trim());
+    } catch {
+      return sendError(
+        res,
+        401,
+        'INVALID_FIREBASE_TOKEN',
+        'Your session has expired. Please log in again.'
+      );
+    }
+
+    if (!decodedToken || !decodedToken.uid) {
+      return sendError(
+        res,
+        401,
+        'INVALID_FIREBASE_TOKEN',
+        'Your session has expired. Please log in again.'
+      );
+    }
+
+    const firebaseUid = String(decodedToken.uid).trim();
+    const tokenMobile = normalizeIndianMobile(decodedToken.phone_number);
+    const rawBodyMobile = String(bodyMobile || '').trim();
+    const email = String(decodedToken.email || '').trim().toLowerCase();
+    const name = String(decodedToken.name || '').trim();
+    const signInProvider =
+      (decodedToken.firebase && decodedToken.firebase.sign_in_provider) || '';
+    const googleId =
+      signInProvider === 'google.com' && decodedToken.sub
+        ? String(decodedToken.sub)
+        : '';
+
+    let user = await User.findOne({ firebaseUid });
+    if (!user && tokenMobile) {
+      user = await User.findOne({ mobile: tokenMobile });
+    }
+    if (!user && email) {
+      user = await User.findOne({ email });
+    }
+
+    if (user) {
+      if (user.isActive === false) {
+        return sendError(
+          res,
+          403,
+          'ACCOUNT_INACTIVE',
+          'Your account is inactive. Please contact your school administrator.'
+        );
+      }
+
+      if (!user.firebaseUid) user.firebaseUid = firebaseUid;
+      if (!user.googleId && googleId) user.googleId = googleId;
+      if (!user.email && email) user.email = email;
+      if (!user.name && name) user.name = name;
+
+      if (!user.mobile) {
+        const candidateMobile = tokenMobile || rawBodyMobile;
+        if (!candidateMobile) {
+          return res.json({
+            success: true,
+            message: 'Mobile number is required to complete your profile.',
+            data: {
+              needsMobile: true,
+              firebaseProfile: { firebaseUid, email, name },
+            },
+          });
+        }
+        if (!/^\d{10}$/.test(candidateMobile)) {
+          return sendError(
+            res,
+            400,
+            'INVALID_MOBILE',
+            'Please enter a valid 10-digit mobile number.'
+          );
+        }
+        user.mobile = candidateMobile;
+      }
+
+      user.lastLoginAt = new Date();
+      await user.save();
+    } else {
+      const resolvedMobile = tokenMobile || rawBodyMobile;
+      if (!resolvedMobile) {
+        return res.json({
+          success: true,
+          message: 'Mobile number is required to complete your profile.',
+          data: {
+            needsMobile: true,
+            firebaseProfile: { firebaseUid, email, name },
+          },
+        });
+      }
+
+      if (!/^\d{10}$/.test(resolvedMobile)) {
+        return sendError(
+          res,
+          400,
+          'INVALID_MOBILE',
+          'Please enter a valid 10-digit mobile number.'
+        );
+      }
+
+      const existingByMobile = await User.findOne({ mobile: resolvedMobile });
+      if (existingByMobile) {
+        if (existingByMobile.isActive === false) {
+          return sendError(
+            res,
+            403,
+            'ACCOUNT_INACTIVE',
+            'Your account is inactive. Please contact your school administrator.'
+          );
+        }
+        existingByMobile.firebaseUid = firebaseUid;
+        if (!existingByMobile.googleId && googleId) existingByMobile.googleId = googleId;
+        if (!existingByMobile.email && email) existingByMobile.email = email;
+        if (!existingByMobile.name && name) existingByMobile.name = name;
+        existingByMobile.lastLoginAt = new Date();
+        await existingByMobile.save();
+        user = existingByMobile;
+      } else {
+        const schoolByPrincipal = await School.findOne({ principalMobile: resolvedMobile }).lean();
+        if (schoolByPrincipal) {
+          user = await User.create({
+            name: name || schoolByPrincipal.principalName || 'Owner',
+            mobile: resolvedMobile,
+            email,
+            googleId,
+            firebaseUid,
+            role: 'Owner',
+            schoolId: schoolByPrincipal._id,
+            isActive: true,
+            lastLoginAt: new Date(),
+          });
+        } else {
+          user = await User.create({
+            name: name || (resolvedMobile === DEMO_USER.mobile ? DEMO_USER.name : 'Parent'),
+            mobile: resolvedMobile,
+            email,
+            googleId,
+            firebaseUid,
+            role: resolvedMobile === DEMO_USER.mobile ? 'SuperAdmin' : 'Parent',
+            isActive: true,
+            lastLoginAt: new Date(),
+          });
+        }
+      }
+    }
+
+    const school = user.schoolId ? await School.findById(user.schoolId).lean() : null;
+    const onboardingComplete = school ? Boolean(school.onboardingComplete) : true;
+    const onboardingToken = !onboardingComplete && school ? school.onboardingToken : '';
+
+    const userPayload = formatUserPayload(user);
+    const deviceId = getRequestDeviceId(req);
+    const { token, refreshToken } = await issueSessionTokens(userPayload, deviceId);
+
+    return res.json({
+      success: true,
+      message: 'Login successful.',
+      data: {
+        needsMobile: false,
+        token,
+        refreshToken,
+        user: userPayload,
+        school: school
+          ? {
+              id: String(school._id),
+              name: school.name,
+              city: school.city,
+              medium: school.medium,
+              onboardingComplete: Boolean(school.onboardingComplete),
+              onboardingStep: school.onboardingStep,
+            }
+          : null,
+        onboardingComplete,
+        onboardingToken,
+        redirectTo: getRedirectForRole(user.role, onboardingComplete),
+      },
+    });
+  } catch (err) {
+    return sendError(res, 500, 'SERVER_ERROR', 'Unable to verify authentication. Please try again.');
+  }
+}
+
+async function refreshAccessToken(req, res) {
+  try {
+    const refreshToken = String((req.body && req.body.refreshToken) || '').trim();
+    const deviceId = getRequestDeviceId(req);
+
+    if (!refreshToken) {
+      return sendError(
+        res,
+        401,
+        'REFRESH_TOKEN_REQUIRED',
+        'Session expired. Please verify OTP.'
+      );
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(refreshToken, JWT_SECRET);
+    } catch {
+      return sendError(
+        res,
+        401,
+        'REFRESH_TOKEN_EXPIRED',
+        'Session expired. Please verify OTP.'
+      );
+    }
+
+    if (!decoded || decoded.type !== 'refresh' || !decoded.id) {
+      return sendError(
+        res,
+        401,
+        'INVALID_REFRESH_TOKEN',
+        'Session expired. Please verify OTP.'
+      );
+    }
+
+    const stored = await RefreshToken.findOne({ tokenHash: hashToken(refreshToken) });
+    if (!stored || stored.revokedAt || stored.expiresAt.getTime() < Date.now()) {
+      return sendError(
+        res,
+        401,
+        'REFRESH_TOKEN_EXPIRED',
+        'Session expired. Please verify OTP.'
+      );
+    }
+
+    if (stored.deviceId && stored.deviceId !== deviceId) {
+      return sendError(
+        res,
+        401,
+        'DEVICE_MISMATCH',
+        'New device detected. Please verify OTP.'
+      );
+    }
+
+    const user = await User.findById(stored.userId).lean();
+    if (!user || user.isActive === false) {
+      return sendError(
+        res,
+        401,
+        'INVALID_TOKEN',
+        'Your session has expired. Please log in again.'
+      );
+    }
+
+    stored.revokedAt = new Date();
+    await stored.save();
+
+    const userPayload = formatUserPayload(user);
+    const rotated = await issueSessionTokens(userPayload, stored.deviceId || deviceId);
+
+    return res.json({
+      success: true,
+      message: 'Session refreshed successfully.',
+      data: {
+        token: rotated.token,
+        refreshToken: rotated.refreshToken,
+        user: userPayload,
+      },
+    });
+  } catch (err) {
+    return sendError(res, 500, 'SERVER_ERROR', 'Unable to refresh session. Please try again.');
+  }
 }
 
 function getCreatableRoles(_req, res) {
@@ -743,6 +1086,8 @@ module.exports = {
   sendOtp,
   verifyOtp,
   googleLogin,
+  firebaseVerify,
+  refreshAccessToken,
   getMe,
   getSession,
   logout,

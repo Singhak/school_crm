@@ -5,6 +5,8 @@ const {
   sendOtp,
   verifyOtp,
   googleLogin,
+  firebaseVerify,
+  refreshAccessToken,
   getMe,
   getSession,
   logout,
@@ -18,6 +20,8 @@ router.post('/login', login);
 router.post('/send-otp', sendOtp);
 router.post('/verify-otp', verifyOtp);
 router.post('/google', googleLogin);
+router.post('/firebase-verify', firebaseVerify);
+router.post('/refresh', refreshAccessToken);
 router.get('/me', authCheck, getMe);
 router.get('/session', authCheck, getSession);
 router.get('/roles', authCheck, getCreatableRoles);

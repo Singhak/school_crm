@@ -248,10 +248,17 @@ export async function sendWhatsApp(payload = {}) {
 }
 
 export async function saveFcmToken(payload = {}) {
+  const normalized =
+    typeof payload === 'string'
+      ? { fcmToken: payload }
+      : {
+          ...payload,
+          fcmToken: payload.fcmToken || payload.token || '',
+        };
   const res = await safeFetch(`${API_BASE}/notifications/fcm-token`, {
     method: 'POST',
     headers: getAuthHeaders(),
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalized),
   });
   return parseResponse(res);
 }

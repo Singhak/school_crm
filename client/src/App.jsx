@@ -3,6 +3,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import Layout from './components/Layout';
 import ProtectedRoute, { ACCESS_DENIED_KEY } from './components/ProtectedRoute';
 import Toast from './components/Toast';
+import FCMSetup from './components/FCMSetup';
 import Login from './pages/Login';
 import Landing, { SIGNUP_BLOCKED_KEY } from './pages/Landing';
 import BookDemo from './pages/BookDemo';
@@ -488,6 +489,7 @@ export default function App() {
               />
             )}
               </Layout>
+              <FCMSetup enabled={hasToken} />
               <Toast
                 open={signupToastOpen}
                 title={MESSAGES.SIGNUP_DISABLED}

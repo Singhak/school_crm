@@ -105,3 +105,8 @@ Please pay at school or contact us.
 ## 9. Rule 11 - Teacher Scope Check
 - Teacher ke liye Class Scope check Backend me hoga (`TeacherAssign` table se verified, sirf Frontend dropdown par depend mat karo)
 - `/fees`, `/admin`, `/settings` Teacher ke liye blocked rahenge (redirect `/teacher-dashboard` + Toast)
+
+## 10. Rule 13 - Firebase Auth Primary + WhatsApp OTP Fallback (STORY-709)
+- Firebase Auth Primary (Phone OTP + Google) + `POST /api/auth/firebase-verify`, WhatsApp OTP Fallback (60 sec me SMS na aaye toh)
+- OTP ko MongoDB me mat rakho (Firebase verify karega); OTP model sirf WhatsApp Fallback ke liye rakho
+- Access Token 1h + Refresh Token 30d with Device ID binding & Silent Refresh (`POST /api/auth/refresh`), Logout par Refresh Token revoke (`POST /api/auth/logout`)
