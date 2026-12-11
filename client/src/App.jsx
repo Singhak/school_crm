@@ -6,6 +6,8 @@ import Login from './pages/Login';
 import Landing, { SIGNUP_BLOCKED_KEY } from './pages/Landing';
 import BookDemo from './pages/BookDemo';
 import SuperAdminLeads from './pages/SuperAdminLeads';
+import Onboarding from './pages/Onboarding';
+import { getProgress as getOnboardingProgress } from './services/onboardingService';
 import { MESSAGES } from './constants/messages';
 import Dashboard from './pages/Dashboard';
 import NoticeList from './pages/NoticeList';
@@ -50,6 +52,8 @@ export default function App() {
   const isSignupRoute = pathname === '/signup';
   const isLoginRoute = pathname === '/login';
   const isBookDemoRoute = pathname === '/book-demo';
+  const isOnboardingRoute = pathname === '/onboarding';
+  const isDashboardRoute = pathname === '/dashboard';
   const isSuperAdminRoute = pathname === '/super-admin/leads' || pathname === '/admin/leads';
 
   const [activeTab, setActiveTab] = useState(isSuperAdminRoute ? 'super-admin-leads' : 'dashboard');
@@ -69,6 +73,39 @@ export default function App() {
     if (isSuperAdminRoute && !hasToken && typeof window !== 'undefined') {
       window.location.replace('/login');
       return;
+    }
+
+    if (typeof window !== 'undefined') {
+      const onboardingToken = window.localStorage.getItem('onboarding_token');
+      const queryToken = new URLSearchParams(window.location.search).get('token');
+
+      if (isOnboardingRoute && !queryToken && hasToken && !onboardingToken) {
+        window.location.replace('/dashboard');
+        return;
+      }
+
+      if (!isOnboardingRoute && onboardingToken) {
+        getOnboardingProgress(onboardingToken)
+          .then((res) => {
+            const data = res && res.data ? res.data : {};
+            if (data.onboardingComplete) {
+              window.localStorage.removeItem('onboarding_token');
+            } else {
+              window.location.replace(`/onboarding?token=${encodeURIComponent(onboardingToken)}`);
+            }
+          })
+          .catch(() => {
+            if (isDashboardRoute && !hasToken) {
+              window.location.replace(`/onboarding?token=${encodeURIComponent(onboardingToken)}`);
+            }
+          });
+        return;
+      }
+
+      if (isDashboardRoute && !hasToken) {
+        window.location.replace('/login');
+        return;
+      }
     }
 
     if (hasToken && typeof window !== 'undefined') {
@@ -125,6 +162,14 @@ export default function App() {
     return (
       <ThemeProvider>
         <BookDemo />
+      </ThemeProvider>
+    );
+  }
+
+  if (isOnboardingRoute) {
+    return (
+      <ThemeProvider>
+        <Onboarding />
       </ThemeProvider>
     );
   }
