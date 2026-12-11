@@ -1,7 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import EnquiryCard from '../components/EnquiryCard';
-import ReportCard from '../components/ReportCard';
+import EnquiryCard, {
+  ENQUIRY_STATUS_CLASSES,
+  ENQUIRY_STATUS_LABELS,
+  formatEnquiryDate,
+  getInitials,
+  isEnquiryOverdue,
+} from '../components/EnquiryCard';
 import SearchBar from '../components/SearchBar';
+import StatsCard from '../components/StatsCard';
 import {
   AlertCircleIcon,
   CheckCircleIcon,
@@ -20,10 +26,18 @@ const LOST_REASONS = [
   'Phone Nahi Utha',
 ];
 
-const INPUT_CLASS =
-  'w-full h-[44px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
+const STATUS_FILTER_PILLS = [
+  { value: '', label: 'All' },
+  { value: 'new', label: 'New' },
+  { value: 'followup', label: 'Follow-up' },
+  { value: 'admitted', label: 'Admitted' },
+  { value: 'rejected', label: 'Rejected' },
+];
 
-const LABEL_CLASS = 'block text-sm font-medium text-slate-700 mb-1';
+const INPUT_CLASS =
+  'w-full h-[44px] rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:bg-[var(--bg-card)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]';
+
+const LABEL_CLASS = 'block text-sm font-medium text-[var(--text-secondary)] mb-1';
 
 function getTodayDateString() {
   const now = new Date();
@@ -33,7 +47,7 @@ function getTodayDateString() {
   return `${y}-${m}-${d}`;
 }
 
-export default function EnquiryList({ hideHeader = false } = {}) {
+export default function EnquiryList({ hideHeader = false, externalSearch = '' } = {}) {
   const [enquiries, setEnquiries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -55,13 +69,14 @@ export default function EnquiryList({ hideHeader = false } = {}) {
   const [isSaving, setIsSaving] = useState(false);
 
   const todayStr = getTodayDateString();
+  const effectiveSearch = search || externalSearch;
 
   const loadEnquiries = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const res = await getEnquiries({
-        search,
+        search: effectiveSearch,
         status,
         followup: customDate || followup,
       });
@@ -72,7 +87,7 @@ export default function EnquiryList({ hideHeader = false } = {}) {
     } finally {
       setLoading(false);
     }
-  }, [search, status, followup, customDate]);
+  }, [effectiveSearch, status, followup, customDate]);
 
   useEffect(() => {
     loadEnquiries();
@@ -170,6 +185,10 @@ export default function EnquiryList({ hideHeader = false } = {}) {
   const admittedCount = enquiries.filter(
     (item) => String(item.status || '').toLowerCase() === 'admitted'
   ).length;
+  const overdueCount = enquiries.filter((item) => isEnquiryOverdue(item)).length;
+
+  const newShare = totalCount ? Math.round((newCount / totalCount) * 100) : 0;
+  const admittedShare = totalCount ? Math.round((admittedCount / totalCount) * 100) : 0;
 
   function handleResetFilters() {
     setSearch('');
@@ -179,28 +198,98 @@ export default function EnquiryList({ hideHeader = false } = {}) {
   }
 
   return (
-    <div className={hideHeader ? 'text-slate-900' : 'min-h-screen bg-slate-50 text-slate-900'}>
+    <div
+      className={
+        hideHeader
+          ? 'text-[var(--text-primary)]'
+          : 'min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)]'
+      }
+    >
       {!hideHeader ? (
-        <header className="bg-white border-b border-slate-200 h-16 flex items-center px-4 md:px-6">
+        <header className="bg-[var(--bg-card)] border-b border-[var(--border-color)] h-16 flex items-center px-4 md:px-6">
           <div className="w-full max-w-[1200px] mx-auto flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-slate-900">Enquiry List &amp; Follow-up</h1>
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+              Enquiry List &amp; Follow-up
+            </h1>
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--accent-amber-bg)] text-[var(--accent-amber-text)]">
               Admissions
             </span>
           </div>
         </header>
       ) : null}
 
-      <main className={hideHeader ? '' : 'max-w-[1200px] mx-auto p-4 md:p-6'}>
+      <div className={hideHeader ? '' : 'max-w-[1200px] mx-auto p-4 md:p-6'}>
+        {/* Stats Cards: label + value + trend + colored icon bg */}
         <section
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-5"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-5"
           aria-label="Enquiry Stats"
         >
-          <ReportCard label="Total Enquiries" value={totalCount} Icon={ClipboardListIcon} />
-          <ReportCard label="New" value={newCount} Icon={UsersIcon} />
-          <ReportCard label="Follow-up" value={followupCount} Icon={AlertCircleIcon} />
-          <ReportCard label="Admitted" value={admittedCount} Icon={CheckCircleIcon} />
+          <StatsCard
+            label="Total Enquiries"
+            value={totalCount}
+            trend={totalCount ? `${totalCount} active records` : 'No records'}
+            trendTone="neutral"
+            Icon={ClipboardListIcon}
+            accent="blue"
+            loading={loading}
+          />
+          <StatsCard
+            label="New Enquiries"
+            value={newCount}
+            trend={`${newShare}% of total`}
+            trendTone="positive"
+            trendDirection="up"
+            Icon={UsersIcon}
+            accent="blue"
+            loading={loading}
+          />
+          <StatsCard
+            label="Follow-up"
+            value={followupCount}
+            trend={overdueCount > 0 ? `${overdueCount} overdue` : 'On schedule'}
+            trendTone={overdueCount > 0 ? 'negative' : 'amber'}
+            trendDirection={overdueCount > 0 ? 'down' : ''}
+            Icon={AlertCircleIcon}
+            accent="amber"
+            loading={loading}
+          />
+          <StatsCard
+            label="Admitted"
+            value={admittedCount}
+            trend={`${admittedShare}% conversion`}
+            trendTone="positive"
+            trendDirection="up"
+            Icon={CheckCircleIcon}
+            accent="green"
+            loading={loading}
+          />
         </section>
+
+        {/* Filter Pills */}
+        <div
+          className="flex items-center gap-2 flex-wrap mb-4"
+          role="group"
+          aria-label="Quick status filters"
+        >
+          {STATUS_FILTER_PILLS.map((pill) => {
+            const isActive = status === pill.value;
+            return (
+              <button
+                key={pill.value || 'all'}
+                type="button"
+                onClick={() => setStatus(pill.value)}
+                aria-pressed={isActive}
+                className={`h-9 px-4 rounded-full text-xs font-semibold transition-colors cursor-pointer border ${
+                  isActive
+                    ? 'bg-[var(--primary)] border-[var(--primary)] text-white shadow-sm'
+                    : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
+                }`}
+              >
+                {pill.label}
+              </button>
+            );
+          })}
+        </div>
 
         <SearchBar
           search={search}
@@ -215,7 +304,7 @@ export default function EnquiryList({ hideHeader = false } = {}) {
 
         {successMessage ? (
           <div
-            className="bg-green-100 text-green-800 px-4 py-3 rounded-lg mb-4 text-sm font-medium"
+            className="bg-[var(--accent-green-bg)] text-[var(--accent-green-text)] px-4 py-3 rounded-[10px] mb-4 text-sm font-medium"
             role="status"
           >
             {successMessage}
@@ -224,17 +313,19 @@ export default function EnquiryList({ hideHeader = false } = {}) {
 
         {error ? (
           <div
-            className="bg-red-50 border border-red-200 rounded-2xl p-5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="bg-[var(--accent-red-bg)] border border-red-500/40 rounded-2xl p-5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             role="alert"
           >
             <div>
-              <p className="text-sm font-semibold text-red-700">{error}</p>
-              <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-sm font-semibold text-[var(--accent-red-text)]">{error}</p>
+              <p className="text-xs text-[var(--accent-red-text)] opacity-85 mt-0.5">
+                Server chal raha hai? Check karo
+              </p>
             </div>
             <button
               type="button"
               onClick={loadEnquiries}
-              className="h-[44px] px-4 rounded-[10px] bg-white border border-red-200 text-red-700 hover:bg-red-100 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+              className="h-[44px] px-4 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--accent-red-text)] hover:bg-[var(--bg-hover)] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
             >
               <RefreshIcon className="w-4 h-4" />
               <span>Retry</span>
@@ -243,44 +334,159 @@ export default function EnquiryList({ hideHeader = false } = {}) {
         ) : null}
 
         {loading ? (
-          <p className="text-center text-slate-500 py-8 text-sm">Loading enquiries...</p>
+          <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm py-12 text-center text-[var(--text-muted)] text-sm">
+            Loading enquiries...
+          </div>
         ) : enquiries.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm py-12 px-4 text-center">
-            <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto mb-3">
+          <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm py-12 px-4 text-center">
+            <div className="w-12 h-12 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
               <ClipboardListIcon className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-slate-900">Koi Enquiry nahi mili</h3>
-            <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+            <h3 className="text-base font-bold text-[var(--text-primary)]">
+              Koi Enquiry nahi mili
+            </h3>
+            <p className="text-sm text-[var(--text-muted)] mt-1 max-w-md mx-auto">
               Filter badlo ya refresh karke dobara check karo.
             </p>
             <button
               type="button"
-              onClick={search || status || followup || customDate ? handleResetFilters : loadEnquiries}
-              className="mt-4 h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
+              onClick={
+                effectiveSearch || status || followup || customDate
+                  ? handleResetFilters
+                  : loadEnquiries
+              }
+              className="mt-4 h-[44px] px-5 rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
               <RefreshIcon className="w-4 h-4" />
               <span>
-                {search || status || followup || customDate ? 'Reset Filters' : 'Refresh'}
+                {effectiveSearch || status || followup || customDate
+                  ? 'Reset Filters'
+                  : 'Refresh'}
               </span>
             </button>
           </div>
         ) : (
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-5" aria-label="Enquiry List">
-            {enquiries.map((enquiry) => (
-              <EnquiryCard
-                key={enquiry._id || enquiry.id}
-                enquiry={enquiry}
-                onFollowupClick={openFollowupModal}
-                onConvertClick={openAdmissionForm}
-              />
-            ))}
-          </section>
+          <>
+            {/* Desktop Table (>=768px) */}
+            <div
+              className="hidden md:block bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm overflow-hidden"
+              aria-label="Enquiry Table"
+            >
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[var(--bg-surface)] border-b border-[var(--border-color)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      <th className="py-3.5 px-4">Student</th>
+                      <th className="py-3.5 px-4">Class</th>
+                      <th className="py-3.5 px-4">Mobile</th>
+                      <th className="py-3.5 px-4">Follow-up Date</th>
+                      <th className="py-3.5 px-4">Remark</th>
+                      <th className="py-3.5 px-4">Status</th>
+                      <th className="py-3.5 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-color)] text-sm">
+                    {enquiries.map((enquiry) => {
+                      const overdue = isEnquiryOverdue(enquiry);
+                      const statusKey = String(enquiry.status || 'new').toLowerCase();
+                      const statusLabel = ENQUIRY_STATUS_LABELS[statusKey] || enquiry.status;
+                      const badgeClass =
+                        ENQUIRY_STATUS_CLASSES[statusKey] ||
+                        'bg-[var(--bg-surface)] text-[var(--text-secondary)]';
+                      const followupDate = enquiry.next_followup_date || enquiry.followup_date;
+                      const isAdmitted = statusKey === 'admitted';
+
+                      return (
+                        <tr
+                          key={enquiry._id || enquiry.id}
+                          className={`transition-colors ${
+                            overdue
+                              ? 'bg-[var(--accent-red-bg)]/40 hover:bg-[var(--accent-red-bg)]/60'
+                              : 'hover:bg-[var(--bg-hover)]'
+                          }`}
+                        >
+                          <td className="py-3.5 px-4 font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                            <div className="flex items-center gap-3">
+                              <span className="w-8 h-8 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] dark:text-blue-300 text-xs font-bold flex items-center justify-center shrink-0">
+                                {getInitials(enquiry.student_name)}
+                              </span>
+                              <span>{enquiry.student_name}</span>
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 text-[var(--text-secondary)] whitespace-nowrap">
+                            {enquiry.class_seeking}
+                          </td>
+                          <td className="py-3.5 px-4 text-[var(--text-secondary)] whitespace-nowrap">
+                            {enquiry.mobile}
+                          </td>
+                          <td
+                            className={`py-3.5 px-4 whitespace-nowrap ${
+                              overdue
+                                ? 'text-[var(--accent-red-text)] font-semibold'
+                                : 'text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            {formatEnquiryDate(followupDate)}
+                            {overdue ? ' (Overdue)' : ''}
+                          </td>
+                          <td className="py-3.5 px-4 text-[var(--text-muted)] max-w-[220px] truncate">
+                            {enquiry.followup_remark || '-'}
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span
+                              className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${badgeClass}`}
+                            >
+                              {statusLabel}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openAdmissionForm(enquiry)}
+                                disabled={isAdmitted}
+                                className="h-9 px-3 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-secondary)] text-xs font-semibold hover:bg-[var(--bg-hover)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                              >
+                                {isAdmitted ? 'Admitted' : 'Admit'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openFollowupModal(enquiry)}
+                                className="h-9 px-3 rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold cursor-pointer transition-colors"
+                              >
+                                Follow-up
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Mobile Cards (<768px) */}
+            <section
+              className="md:hidden grid grid-cols-1 gap-4"
+              aria-label="Enquiry List"
+            >
+              {enquiries.map((enquiry) => (
+                <EnquiryCard
+                  key={enquiry._id || enquiry.id}
+                  enquiry={enquiry}
+                  onFollowupClick={openFollowupModal}
+                  onConvertClick={openAdmissionForm}
+                />
+              ))}
+            </section>
+          </>
         )}
-      </main>
+      </div>
 
       {admissionEnquiry ? (
         <div
-          className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50 overflow-y-auto"
+          className="fixed inset-0 bg-slate-950/60 flex items-center justify-center p-4 z-50 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Admission Form"
@@ -297,19 +503,22 @@ export default function EnquiryList({ hideHeader = false } = {}) {
 
       {activeEnquiry ? (
         <div
-          className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50"
+          className="fixed inset-0 bg-slate-950/60 flex items-center justify-center p-4 z-50"
           role="dialog"
           aria-modal="true"
           aria-labelledby="followup-modal-title"
         >
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full max-w-md p-6">
+          <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-lg w-full max-w-md p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 id="followup-modal-title" className="text-lg font-semibold text-slate-900">
+              <h2
+                id="followup-modal-title"
+                className="text-lg font-semibold text-[var(--text-primary)]"
+              >
                 Follow-up: {activeEnquiry.student_name}
               </h2>
               <button
                 type="button"
-                className="text-slate-500 hover:text-slate-700 text-xl leading-none cursor-pointer"
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] text-xl leading-none cursor-pointer"
                 onClick={closeFollowupModal}
                 disabled={isSaving}
                 aria-label="Close"
@@ -339,7 +548,7 @@ export default function EnquiryList({ hideHeader = false } = {}) {
               {showLostReason ? (
                 <div>
                   <label htmlFor="lost-reason" className={LABEL_CLASS}>
-                    Lost Reason <span className="text-red-600">*</span>
+                    Lost Reason <span className="text-red-500">*</span>
                   </label>
                   <select
                     id="lost-reason"
@@ -355,7 +564,7 @@ export default function EnquiryList({ hideHeader = false } = {}) {
                     ))}
                   </select>
                   {fieldErrors.lostReason ? (
-                    <p className="text-xs text-red-600 mt-1" role="alert">
+                    <p className="text-xs text-red-500 mt-1" role="alert">
                       {fieldErrors.lostReason}
                     </p>
                   ) : null}
@@ -375,7 +584,7 @@ export default function EnquiryList({ hideHeader = false } = {}) {
                   onChange={(e) => setNextFollowupDate(e.target.value)}
                 />
                 {fieldErrors.nextFollowupDate ? (
-                  <p className="text-xs text-red-600 mt-1" role="alert">
+                  <p className="text-xs text-red-500 mt-1" role="alert">
                     {fieldErrors.nextFollowupDate}
                   </p>
                 ) : null}
@@ -383,25 +592,25 @@ export default function EnquiryList({ hideHeader = false } = {}) {
 
               <div>
                 <label htmlFor="followup-remark" className={LABEL_CLASS}>
-                  Follow-up Remark <span className="text-red-600">*</span>
+                  Follow-up Remark <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   id="followup-remark"
                   rows={3}
-                  className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
+                  className="w-full rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:bg-[var(--bg-card)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]"
                   value={followupRemark}
                   onChange={(e) => setFollowupRemark(e.target.value)}
                   placeholder="Call ya visit ka remark likho"
                 />
                 {fieldErrors.remark ? (
-                  <p className="text-xs text-red-600 mt-1" role="alert">
+                  <p className="text-xs text-red-500 mt-1" role="alert">
                     {fieldErrors.remark}
                   </p>
                 ) : null}
               </div>
 
               {modalError ? (
-                <p className="text-xs text-red-600" role="alert">
+                <p className="text-xs text-red-500" role="alert">
                   {modalError}
                 </p>
               ) : null}
@@ -409,7 +618,7 @@ export default function EnquiryList({ hideHeader = false } = {}) {
               <div className="flex flex-col-reverse md:flex-row md:justify-end gap-3 pt-2">
                 <button
                   type="button"
-                  className="w-full md:w-auto h-[44px] px-4 rounded-lg bg-white border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                  className="w-full md:w-auto h-[44px] px-4 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-secondary)] text-sm font-semibold hover:bg-[var(--bg-hover)] disabled:opacity-50 cursor-pointer"
                   onClick={closeFollowupModal}
                   disabled={isSaving}
                 >
@@ -417,7 +626,7 @@ export default function EnquiryList({ hideHeader = false } = {}) {
                 </button>
                 <button
                   type="submit"
-                  className="w-full md:w-auto h-[44px] px-5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  className="w-full md:w-auto h-[44px] px-5 rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   disabled={isSaving}
                 >
                   {isSaving ? 'Saving...' : 'Save Follow-up'}

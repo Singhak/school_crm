@@ -184,3 +184,71 @@ export function PlusIcon({ className }) {
     </IconBase>
   );
 }
+
+export function SunIcon({ className }) {
+  return (
+    <IconBase className={className}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2" />
+      <path d="M12 20v2" />
+      <path d="m4.93 4.93 1.41 1.41" />
+      <path d="m17.66 17.66 1.41 1.41" />
+      <path d="M2 12h2" />
+      <path d="M20 12h2" />
+      <path d="m6.34 17.66-1.41 1.41" />
+      <path d="m19.07 4.93-1.41 1.41" />
+    </IconBase>
+  );
+}
+
+export function MoonIcon({ className }) {
+  return (
+    <IconBase className={className}>
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+    </IconBase>
+  );
+}
+
+export function ChevronLeftIcon({ className }) {
+  return (
+    <IconBase className={className}>
+      <path d="m15 18-6-6 6-6" />
+    </IconBase>
+  );
+}
+
+export function ChevronRightIcon({ className }) {
+  return (
+    <IconBase className={className}>
+      <path d="m9 18 6-6-6-6" />
+    </IconBase>
+  );
+}
+
+export function MoreHorizontalIcon({ className }) {
+  return (
+    <IconBase className={className}>
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+      <circle cx="5" cy="12" r="1" />
+    </IconBase>
+  );
+}
+
+export function TrendingUpIcon({ className }) {
+  return (
+    <IconBase className={className}>
+      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+      <polyline points="16 7 22 7 22 13" />
+    </IconBase>
+  );
+}
+
+export function TrendingDownIcon({ className }) {
+  return (
+    <IconBase className={className}>
+      <polyline points="22 17 13.5 8.5 8.5 13.5 2 7" />
+      <polyline points="16 17 22 17 22 11" />
+    </IconBase>
+  );
+}
