@@ -47,4 +47,23 @@ function roleCheck(allowedRoles) {
   };
 }
 
-module.exports = { authCheck, roleCheck };
+function optionalAuth(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) return next();
+
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : authHeader.trim();
+  if (!token) return next();
+
+  try {
+    req.user = jwt.verify(token, JWT_SECRET);
+    return next();
+  } catch (err) {
+    return res.status(401).json({
+      success: false,
+      message: 'Your session has expired. Please log in again.',
+      error: { code: 'INVALID_TOKEN', message: 'Your session has expired. Please log in again.' },
+    });
+  }
+}
+
+module.exports = { authCheck, roleCheck, optionalAuth };

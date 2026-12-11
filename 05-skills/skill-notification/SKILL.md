@@ -100,3 +100,7 @@ Error: { success: false, message: "Due 0 hai, Reminder nahi bheja" }
 - Real WhatsApp API abhi mat jodo
 - Reminder ka Data save kiye bina mat chhodo
 - Student ka Data Copy mat karo, sirf studentId rakho
+
+## 9. Rule 8 - Teacher Scope Check
+- `POST /api/notifications/send` me agar role `Teacher` hai toh `TeacherAssign` se Assigned Class verify karo
+- Assigned Class ke bahar Notification bhejne par 403 Error: `"You can only send notification to your assigned classes."` aur DB me koi entry nahi banegi

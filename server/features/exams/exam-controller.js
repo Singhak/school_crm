@@ -3,6 +3,15 @@ const { Exam } = require('./exam-model');
 const { Marks } = require('./marks-model');
 const { ResultNotification } = require('./result-notification-model');
 const { Student } = require('../student/student-model');
+const { TeacherAssign } = require('../teachers/teacher-assign-model');
+const { Teacher } = require('../teachers/teacher-model');
+const {
+  isTeacherRole,
+  getTeacherAssignments,
+  isClassAssigned,
+  isSubjectAssigned,
+  sendScopeForbidden,
+} = require('../../middlewares/teacher-scope');
 const {
   validateExamInput,
   validateMarksInput,
@@ -24,6 +33,8 @@ function createExamController({
   MarksModel = Marks,
   StudentModel = Student,
   ResultNotificationModel = ResultNotification,
+  TeacherAssignModel = TeacherAssign,
+  TeacherModel = Teacher,
 } = {}) {
   async function findDuplicateExam({ name, className, academicYear, excludeId = null }) {
     const query = {
@@ -343,6 +354,26 @@ function createExamController({
         });
       }
 
+      let teacherAssignments = null;
+      if (isTeacherRole(req)) {
+        const hasDbOrMock =
+          TeacherAssignModel !== TeacherAssign ||
+          (TeacherAssign.db && TeacherAssign.db.readyState === 1);
+        if (hasDbOrMock) {
+          const scope = await getTeacherAssignments(req, {
+            TeacherAssignModel,
+            TeacherModel,
+          });
+          teacherAssignments = scope.assignments;
+          if (!isClassAssigned(teacherAssignments, exam.className)) {
+            return sendScopeForbidden(
+              res,
+              'You can only enter marks for your assigned classes.'
+            );
+          }
+        }
+      }
+
       const { valid, code, errors, sanitized } = validateMarksInput(req.body, exam);
       if (!valid) {
         return res.status(code === 'DUPLICATE_MARKS' ? 409 : 400).json({
@@ -353,6 +384,18 @@ function createExamController({
             details: errors,
           },
         });
+      }
+
+      if (teacherAssignments) {
+        const unauthorizedSubject = sanitized.some(
+          (entry) => !isSubjectAssigned(teacherAssignments, exam.className, entry.subject)
+        );
+        if (unauthorizedSubject) {
+          return sendScopeForbidden(
+            res,
+            'You can only enter marks for your assigned subject and class.'
+          );
+        }
       }
 
       const duplicateFilter = {

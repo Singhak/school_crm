@@ -1,10 +1,13 @@
 const express = require('express');
+const { optionalAuth } = require('../../middlewares/auth');
 const { createNoticeController } = require('./notice-controller');
 const { createCorrectionNotifyController } = require('./correction-notify-controller');
 
 const router = express.Router();
 const controller = createNoticeController();
 const correctionController = createCorrectionNotifyController();
+
+router.use(optionalAuth);
 
 router.post('/correction', correctionController.correctNotice);
 router.get('/correction/history', correctionController.getCorrectionHistory);

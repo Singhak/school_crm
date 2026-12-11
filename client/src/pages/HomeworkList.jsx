@@ -27,6 +27,7 @@ import {
   updateHomework,
 } from '../services/dashboardService';
 import { getDashboardNotifyHistory } from '../services/notificationService';
+import useTeacherAssignedClasses from '../hooks/useTeacherAssignedClasses';
 
 const CLASS_OPTIONS = [
   'Nursery',
@@ -103,6 +104,7 @@ function normalizeLinkHref(rawLink) {
 }
 
 export default function HomeworkList({ onOpenHomework }) {
+  const { classOptions } = useTeacherAssignedClasses(CLASS_OPTIONS);
   const titleInputRef = useRef(null);
 
   const [homeworkList, setHomeworkList] = useState([]);
@@ -362,7 +364,7 @@ export default function HomeworkList({ onOpenHomework }) {
                 }}
                 className={INPUT_CLASS}
               >
-                {CLASS_OPTIONS.map((cls) => (
+                {classOptions.map((cls) => (
                   <option key={cls} value={cls}>
                     {cls}
                   </option>
@@ -570,7 +572,7 @@ export default function HomeworkList({ onOpenHomework }) {
                 className={INPUT_CLASS}
               >
                 <option value="">All Classes</option>
-                {CLASS_OPTIONS.map((cls) => (
+                {classOptions.map((cls) => (
                   <option key={cls} value={cls}>
                     {cls}
                   </option>

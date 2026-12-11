@@ -3,6 +3,14 @@ const { Notification, NOTIFICATION_TYPES, NOTIFICATION_CHANNELS } = require('./n
 const { FcmToken } = require('./fcm-token-model');
 const { User } = require('./user-model');
 const { Student } = require('../student/student-model');
+const { TeacherAssign } = require('../teachers/teacher-assign-model');
+const { Teacher } = require('../teachers/teacher-model');
+const {
+  isTeacherRole,
+  getTeacherAssignments,
+  isClassAssigned,
+  sendScopeForbidden,
+} = require('../../middlewares/teacher-scope');
 
 const MAX_BULK_NOTIFY = 50;
 
@@ -66,6 +74,8 @@ function createNotificationController({
   NotificationModel = Notification,
   FcmTokenModel = FcmToken,
   StudentModel = Student,
+  TeacherAssignModel = TeacherAssign,
+  TeacherModel = Teacher,
 } = {}) {
   async function findDuplicateToday({ type, studentId }) {
     if (!studentId || !mongoose.Types.ObjectId.isValid(studentId)) return null;
@@ -233,6 +243,55 @@ function createNotificationController({
         : body.studentId
           ? [body.studentId]
           : [];
+      const targetClass =
+        typeof body.className === 'string'
+          ? body.className.trim()
+          : typeof body.targetClass === 'string'
+            ? body.targetClass.trim()
+            : '';
+
+      if (isTeacherRole(req)) {
+        const { assignments } = await getTeacherAssignments(req, {
+          TeacherAssignModel,
+          TeacherModel,
+        });
+
+        if (targetClass && !isClassAssigned(assignments, targetClass)) {
+          return sendScopeForbidden(
+            res,
+            'You can only send notification to your assigned classes.'
+          );
+        }
+
+        if (studentIds.length > 0) {
+          const validStudentIds = studentIds.filter((id) =>
+            mongoose.Types.ObjectId.isValid(String(id))
+          );
+          if (validStudentIds.length > 0) {
+            const students = await StudentModel.find({
+              _id: { $in: validStudentIds },
+            })
+              .select('class_name section')
+              .lean();
+            const hasUnassigned =
+              students.length === 0 ||
+              students.some(
+                (stu) => !isClassAssigned(assignments, stu.class_name, stu.section)
+              );
+            if (hasUnassigned) {
+              return sendScopeForbidden(
+                res,
+                'You can only send notification to your assigned classes.'
+              );
+            }
+          }
+        } else if (!targetClass) {
+          return sendScopeForbidden(
+            res,
+            'You can only send notification to your assigned classes.'
+          );
+        }
+      }
 
       if (studentIds.length > MAX_BULK_NOTIFY) {
         return sendError(
@@ -363,6 +422,55 @@ function createNotificationController({
         : body.studentId
           ? [body.studentId]
           : [];
+      const targetClass =
+        typeof body.className === 'string'
+          ? body.className.trim()
+          : typeof body.targetClass === 'string'
+            ? body.targetClass.trim()
+            : '';
+
+      if (isTeacherRole(req)) {
+        const { assignments } = await getTeacherAssignments(req, {
+          TeacherAssignModel,
+          TeacherModel,
+        });
+
+        if (targetClass && !isClassAssigned(assignments, targetClass)) {
+          return sendScopeForbidden(
+            res,
+            'You can only send notification to your assigned classes.'
+          );
+        }
+
+        if (studentIds.length > 0) {
+          const validStudentIds = studentIds.filter((id) =>
+            mongoose.Types.ObjectId.isValid(String(id))
+          );
+          if (validStudentIds.length > 0) {
+            const students = await StudentModel.find({
+              _id: { $in: validStudentIds },
+            })
+              .select('class_name section')
+              .lean();
+            const hasUnassigned =
+              students.length === 0 ||
+              students.some(
+                (stu) => !isClassAssigned(assignments, stu.class_name, stu.section)
+              );
+            if (hasUnassigned) {
+              return sendScopeForbidden(
+                res,
+                'You can only send notification to your assigned classes.'
+              );
+            }
+          }
+        } else if (!targetClass) {
+          return sendScopeForbidden(
+            res,
+            'You can only send notification to your assigned classes.'
+          );
+        }
+      }
 
       if (studentIds.length > MAX_BULK_NOTIFY) {
         return sendError(

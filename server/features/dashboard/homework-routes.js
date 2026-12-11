@@ -1,4 +1,5 @@
 const express = require('express');
+const { optionalAuth } = require('../../middlewares/auth');
 const { createHomeworkController } = require('./homework-controller');
 const { createHomeworkSubmissionController } = require('./homework-submission-controller');
 const { createCorrectionNotifyController } = require('./correction-notify-controller');
@@ -7,6 +8,8 @@ const router = express.Router();
 const controller = createHomeworkController();
 const submissionController = createHomeworkSubmissionController();
 const correctionController = createCorrectionNotifyController();
+
+router.use(optionalAuth);
 
 router.post('/correction', correctionController.correctHomework);
 router.get('/correction/history', correctionController.getCorrectionHistory);
