@@ -90,14 +90,23 @@ export default function ReceptionistDashboard({ sessionData = null, onNavigate }
     }
   }
 
+  const pendingFollowups = useMemo(
+    () =>
+      enquiries.filter((e) => {
+        const s = String(e.status || '').toLowerCase();
+        return s === 'new' || s === 'followup';
+      }),
+    [enquiries]
+  );
+
   return (
-    <div className="space-y-6 pb-20 md:pb-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="space-y-4 sm:space-y-6 pb-20 md:pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
             Receptionist Dashboard{user.name ? ` — ${user.name}` : ''}
           </h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-0.5">
+          <p className="hidden sm:block text-sm text-[var(--text-secondary)] mt-0.5">
             Front-desk enquiries, follow-up calls, and daily admissions overview.
           </p>
         </div>
@@ -105,7 +114,7 @@ export default function ReceptionistDashboard({ sessionData = null, onNavigate }
           <button
             type="button"
             onClick={loadSummary}
-            className="inline-flex items-center gap-2 px-4 h-10 rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-card)] text-sm font-medium text-[var(--text-primary)] hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            className="inline-flex items-center gap-2 px-3 sm:px-4 h-9 sm:h-10 rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-card)] text-xs sm:text-sm font-medium text-[var(--text-primary)] hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
           >
             <RefreshIcon className="w-4 h-4" />
             <span>Refresh</span>
@@ -113,7 +122,7 @@ export default function ReceptionistDashboard({ sessionData = null, onNavigate }
           <button
             type="button"
             onClick={() => onNavigate && onNavigate('enquiries-new')}
-            className="inline-flex items-center gap-2 px-4 h-10 rounded-[10px] bg-[#1E40AF] text-white text-sm font-medium hover:bg-blue-800 transition-colors"
+            className="inline-flex items-center gap-2 px-3 sm:px-4 h-9 sm:h-10 rounded-[10px] bg-[#1E40AF] text-white text-xs sm:text-sm font-medium hover:bg-blue-800 transition-colors"
           >
             <ClipboardListIcon className="w-4 h-4" />
             <span>Add Enquiry</span>
@@ -121,50 +130,112 @@ export default function ReceptionistDashboard({ sessionData = null, onNavigate }
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatsCard
-          label="New Enquiries Today"
-          value={stats.newEnquiriesToday}
-          trend="Today"
-          trendTone="positive"
-          Icon={ClipboardListIcon}
-          accent="blue"
-          loading={loading}
-          onClick={() => onNavigate && onNavigate('enquiries')}
-        />
-        <StatsCard
-          label="Follow-up Pending"
-          value={stats.followUpPending}
-          trend="Needs action"
-          trendTone="amber"
-          Icon={CalendarIcon}
-          accent="amber"
-          loading={loading}
-          onClick={() => onNavigate && onNavigate('enquiries-pending')}
-        />
-        <StatsCard
-          label="Admissions Today"
-          value={stats.admissionsToday}
-          trend="Confirmed"
-          trendTone="positive"
-          Icon={CheckCircleIcon}
-          accent="green"
-          loading={loading}
-          onClick={() => onNavigate && onNavigate('students')}
-        />
-        <StatsCard
-          label="Calls Pending"
-          value={stats.callsPending}
-          trend="Callback queue"
-          trendTone="amber"
-          Icon={BellIcon}
-          accent="purple"
-          loading={loading}
-          onClick={() => onNavigate && onNavigate('enquiries-pending')}
-        />
-      </div>
+      <div className="flex flex-col gap-4 sm:gap-6">
+        {/* Mobile: Compact 2-col KPI row placed AFTER Today's Follow-ups; Desktop: 4-col top row */}
+        <div className="order-2 md:order-1">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 md:hidden">
+            {[
+              { label: 'New Today', value: stats.newEnquiriesToday, tab: 'enquiries', accent: 'text-blue-700 dark:text-blue-400' },
+              { label: 'Pending Follow-ups', value: stats.followUpPending, tab: 'enquiries-pending', accent: 'text-amber-600 dark:text-amber-400' },
+              { label: 'Admissions', value: stats.admissionsToday, tab: 'students', accent: 'text-emerald-600 dark:text-emerald-400' },
+              { label: 'Calls Pending', value: stats.callsPending, tab: 'enquiries-pending', accent: 'text-purple-600 dark:text-purple-400' },
+            ].map((kpi) => (
+              <button
+                key={kpi.label}
+                type="button"
+                onClick={() => onNavigate && onNavigate(kpi.tab)}
+                className="text-left p-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-sm"
+              >
+                <div className={`text-lg font-bold leading-tight ${kpi.accent}`}>{loading ? '-' : kpi.value}</div>
+                <div className="text-[11px] font-medium text-[var(--text-secondary)] mt-0.5 truncate">{kpi.label}</div>
+              </button>
+            ))}
+          </div>
 
-      <div className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm overflow-hidden">
+          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatsCard
+              label="New Enquiries Today"
+              value={stats.newEnquiriesToday}
+              trend="Today"
+              trendTone="positive"
+              Icon={ClipboardListIcon}
+              accent="blue"
+              loading={loading}
+              onClick={() => onNavigate && onNavigate('enquiries')}
+            />
+            <StatsCard
+              label="Follow-up Pending"
+              value={stats.followUpPending}
+              trend="Needs action"
+              trendTone="amber"
+              Icon={CalendarIcon}
+              accent="amber"
+              loading={loading}
+              onClick={() => onNavigate && onNavigate('enquiries-pending')}
+            />
+            <StatsCard
+              label="Admissions Today"
+              value={stats.admissionsToday}
+              trend="Confirmed"
+              trendTone="positive"
+              Icon={CheckCircleIcon}
+              accent="green"
+              loading={loading}
+              onClick={() => onNavigate && onNavigate('students')}
+            />
+            <StatsCard
+              label="Calls Pending"
+              value={stats.callsPending}
+              trend="Callback queue"
+              trendTone="amber"
+              Icon={BellIcon}
+              accent="purple"
+              loading={loading}
+              onClick={() => onNavigate && onNavigate('enquiries-pending')}
+            />
+          </div>
+        </div>
+
+        {/* Mobile-first Today's Follow-ups summary */}
+        <div className="order-1 md:hidden bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm overflow-hidden">
+          <div className="px-4 py-3 border-b border-[var(--border-color)] flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+              Today&apos;s Follow-ups ({pendingFollowups.length})
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigate && onNavigate('enquiries-pending')}
+              className="text-xs font-semibold text-[var(--primary)] hover:underline"
+            >
+              View All
+            </button>
+          </div>
+          {pendingFollowups.length === 0 ? (
+            <div className="p-4 text-xs text-[var(--text-secondary)]">No pending follow-ups.</div>
+          ) : (
+            <div className="divide-y divide-[var(--border-color)]">
+              {pendingFollowups.slice(0, 4).map((e) => (
+                <div key={e.id} className="px-4 py-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[var(--text-primary)] truncate">{e.studentName}</p>
+                    <p className="text-xs text-[var(--text-secondary)] truncate">
+                      {e.className} • {formatDate(e.nextFollowupDate || e.followupDate)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleFollowUpCall(e)}
+                    className="px-2.5 h-7 rounded-lg bg-[#1E40AF] text-white text-xs font-semibold shrink-0"
+                  >
+                    Call
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="order-3 md:order-2 bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-[var(--border-color)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-[var(--text-primary)]">Enquiry List</h2>
@@ -297,6 +368,7 @@ export default function ReceptionistDashboard({ sessionData = null, onNavigate }
             </div>
           </>
         )}
+      </div>
       </div>
 
       <Toast
