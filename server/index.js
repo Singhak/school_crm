@@ -17,6 +17,7 @@ const teacherRoutes = require('./features/teachers/teacher-routes');
 const examRoutes = require('./features/exams/exam-routes');
 const dashboardRoutes = require('./features/dashboard/dashboard-routes');
 const noticeRoutes = require('./features/dashboard/notice-routes');
+const homeworkRoutes = require('./features/dashboard/homework-routes');
 
 const app = express();
 app.use(
@@ -43,6 +44,7 @@ app.use('/api/teachers', teacherRoutes);
 app.use('/api/exams', examRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/notices', noticeRoutes);
+app.use('/api/homework', homeworkRoutes);
 
 const PORT = process.env.PORT || 5000;
 if (require.main === module) {
