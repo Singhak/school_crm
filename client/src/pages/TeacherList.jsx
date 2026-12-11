@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ReportCard from '../components/ReportCard';
 import TeacherCard from '../components/TeacherCard';
+import Toast from '../components/Toast';
 import {
   AlertCircleIcon,
   CalendarIcon,
@@ -8,10 +9,10 @@ import {
   FilterIcon,
   LayersIcon,
   PlusIcon,
-  RefreshIcon,
   SearchIcon,
   UsersIcon,
 } from '../components/Icons';
+import { SERVER_ERROR_MSG } from '../services/api';
 import { createTeacher, getTeachers } from '../services/teacherService';
 
 const DEFAULT_SUBJECTS = [
@@ -50,7 +51,7 @@ export default function TeacherList({ onSelectTeacher }) {
   const [subjectFilter, setSubjectFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [toastOpen, setToastOpen] = useState(false);
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
@@ -62,7 +63,7 @@ export default function TeacherList({ onSelectTeacher }) {
 
   const loadTeachers = useCallback(async () => {
     setLoading(true);
-    setError('');
+    setToastOpen(false);
     try {
       const res = await getTeachers({
         search,
@@ -71,8 +72,11 @@ export default function TeacherList({ onSelectTeacher }) {
       });
       setTeachers(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      setError(err.message || 'Teacher list lane me error aaya');
+      if (err && (err.isAuthError || err.status === 401)) {
+        return;
+      }
       setTeachers([]);
+      setToastOpen(true);
     } finally {
       setLoading(false);
     }
@@ -490,30 +494,20 @@ export default function TeacherList({ onSelectTeacher }) {
         </form>
       ) : null}
 
-      {/* Error State */}
-      {error ? (
-        <div
-          className="bg-red-50 border border-red-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          role="alert"
-        >
-          <div>
-            <p className="text-sm font-semibold text-red-700">{error}</p>
-            <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
-          </div>
-          <button
-            type="button"
-            onClick={loadTeachers}
-            className="h-[44px] px-4 rounded-[10px] bg-white border border-red-200 text-red-700 hover:bg-red-100 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
-          >
-            <RefreshIcon className="w-4 h-4" />
-            <span>Retry</span>
-          </button>
-        </div>
-      ) : null}
-
       {/* List / Loading / Empty State */}
       {loading ? (
-        <p className="text-center text-slate-500 py-8 text-sm">Loading teachers...</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[1, 2, 3].map((card) => (
+            <div
+              key={card}
+              className="bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] p-5 space-y-3 animate-pulse"
+            >
+              <div className="h-4 w-32 rounded bg-[var(--bg-surface)]" />
+              <div className="h-3 w-24 rounded bg-[var(--bg-surface)]" />
+              <div className="h-9 rounded-[10px] bg-[var(--bg-surface)]" />
+            </div>
+          ))}
+        </div>
       ) : teachers.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm py-12 px-4 text-center">
           <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto mb-3">
@@ -562,6 +556,13 @@ export default function TeacherList({ onSelectTeacher }) {
           ))}
         </section>
       )}
+      <Toast
+        open={toastOpen}
+        title={SERVER_ERROR_MSG}
+        subtitle="Thodi der baad dobara try karein"
+        onRetry={loadTeachers}
+        onClose={() => setToastOpen(false)}
+      />
     </div>
   );
 }

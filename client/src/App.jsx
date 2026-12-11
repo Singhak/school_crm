@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import Layout from './components/Layout';
+import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import NoticeList from './pages/NoticeList';
 import HomeworkList from './pages/HomeworkList';
@@ -36,6 +37,10 @@ import ExamAnalysis from './pages/ExamAnalysis';
 import MarksLedger from './pages/MarksLedger';
 
 export default function App() {
+  const isLoginRoute =
+    typeof window !== 'undefined' &&
+    (window.location.pathname === '/login' || window.location.pathname === '/login/');
+
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedHomeworkId, setSelectedHomeworkId] = useState(null);
   const [selectedStudentId, setSelectedStudentId] = useState(null);
@@ -61,6 +66,14 @@ export default function App() {
     if (tabId === 'results') {
       setReportCardSelection(null);
     }
+  }
+
+  if (isLoginRoute) {
+    return (
+      <ThemeProvider>
+        <Login />
+      </ThemeProvider>
+    );
   }
 
   return (
