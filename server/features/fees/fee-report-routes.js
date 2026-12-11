@@ -5,7 +5,7 @@ const { createFeeReportController } = require('./fee-report-controller');
 function createFeeReportRouter(deps) {
   const router = express.Router();
   const controller = createFeeReportController(deps);
-  const allowedRoles = ['admin', 'principal', 'accountant'];
+  const allowedRoles = ['admin', 'owner', 'principal', 'accountant'];
 
   router.get('/fees/report/summary', authCheck, roleCheck(allowedRoles), controller.getSummary);
   router.get('/fees/report/daily', authCheck, roleCheck(allowedRoles), controller.getDailyReport);

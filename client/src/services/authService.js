@@ -48,6 +48,22 @@ export async function getSession() {
   return api.get('/auth/session');
 }
 
+export async function getOwnerSummary() {
+  return api.get('/owner/summary');
+}
+
+export async function getPrincipalSummary() {
+  return api.get('/principal/summary');
+}
+
+export async function migrateRole(payload) {
+  return api.post('/admin/migrate-role', payload);
+}
+
+export async function getCreatableRoles() {
+  return api.get('/auth/roles');
+}
+
 export async function logout() {
   try {
     await api.post('/auth/logout');

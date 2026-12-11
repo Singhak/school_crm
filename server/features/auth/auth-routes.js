@@ -8,6 +8,8 @@ const {
   getMe,
   getSession,
   logout,
+  getCreatableRoles,
+  migrateRole,
 } = require('./auth-controller');
 
 const router = express.Router();
@@ -18,6 +20,8 @@ router.post('/verify-otp', verifyOtp);
 router.post('/google', googleLogin);
 router.get('/me', authCheck, getMe);
 router.get('/session', authCheck, getSession);
+router.get('/roles', authCheck, getCreatableRoles);
+router.post('/migrate-role', authCheck, migrateRole);
 router.post('/logout', logout);
 router.post('/signup', (_req, res) =>
   res.status(403).json({
