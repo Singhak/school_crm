@@ -14,6 +14,10 @@ function createExamRouter(deps) {
   router.get('/:id/result/class-wise', authCheck, roleCheck(allowedRoles), controller.getClassWiseResult);
   router.get('/:id/result', authCheck, roleCheck(allowedRoles), controller.getExamResult);
   router.get('/:id/report-card/:studentId', authCheck, roleCheck(allowedRoles), controller.getReportCard);
+  router.post('/:id/publish', authCheck, roleCheck(allowedRoles), controller.publishExam);
+  router.post('/:id/notify/bulk', authCheck, roleCheck(allowedRoles), controller.bulkNotifyResult);
+  router.post('/:id/notify/:studentId', authCheck, roleCheck(allowedRoles), controller.notifyStudentResult);
+  router.get('/:id/notify/history', authCheck, roleCheck(allowedRoles), controller.getResultNotifyHistory);
   router.get('/:id', authCheck, roleCheck(allowedRoles), controller.getExamById);
   router.put('/:id', authCheck, roleCheck(allowedRoles), controller.updateExam);
 

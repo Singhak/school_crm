@@ -10,7 +10,7 @@ import {
   UsersIcon,
   XCircleIcon,
 } from '../components/Icons';
-import { getExams, getResult } from '../services/examService';
+import { getExams, getResult, publishResult } from '../services/examService';
 
 const CLASS_OPTIONS = [
   'Nursery',
@@ -38,7 +38,11 @@ const INPUT_CLASS =
 
 const LABEL_CLASS = 'block text-sm font-medium text-slate-700 mb-1';
 
-export default function ResultList({ onSelectStudent, onGoToMarksEntry }) {
+export default function ResultList({
+  onSelectStudent,
+  onGoToMarksEntry,
+  onGoToResultNotify,
+}) {
   const [exams, setExams] = useState([]);
   const [selectedClass, setSelectedClass] = useState('');
   const [selectedExamId, setSelectedExamId] = useState('');
@@ -55,6 +59,11 @@ export default function ResultList({ onSelectStudent, onGoToMarksEntry }) {
   const [loadingExams, setLoadingExams] = useState(true);
   const [loadingResults, setLoadingResults] = useState(false);
   const [fetchError, setFetchError] = useState('');
+
+  const [showPublishConfirm, setShowPublishConfirm] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishMessage, setPublishMessage] = useState('');
+  const [publishError, setPublishError] = useState('');
 
   const loadExams = useCallback(async () => {
     setLoadingExams(true);
@@ -82,6 +91,37 @@ export default function ResultList({ onSelectStudent, onGoToMarksEntry }) {
     if (!selectedClass) return exams;
     return exams.filter((ex) => ex.className === selectedClass);
   }, [exams, selectedClass]);
+
+  const selectedExam = useMemo(
+    () => exams.find((ex) => ex._id === selectedExamId) || null,
+    [exams, selectedExamId]
+  );
+  const isPublished = selectedExam?.status === 'Published';
+
+  async function handleConfirmPublish() {
+    if (!selectedExamId) return;
+    setPublishing(true);
+    setPublishError('');
+    setPublishMessage('');
+    try {
+      const res = await publishResult(selectedExamId);
+      const updatedExam = res.data;
+      setExams((prev) =>
+        prev.map((ex) =>
+          ex._id === selectedExamId
+            ? { ...ex, status: (updatedExam && updatedExam.status) || 'Published' }
+            : ex
+        )
+      );
+      setPublishMessage('Result Publish ho gaya');
+      setShowPublishConfirm(false);
+    } catch (err) {
+      setPublishError(err.message || 'Result Publish karne me error aaya');
+      setShowPublishConfirm(false);
+    } finally {
+      setPublishing(false);
+    }
+  }
 
   const loadResults = useCallback(async () => {
     if (!selectedExamId) {
@@ -224,7 +264,11 @@ export default function ResultList({ onSelectStudent, onGoToMarksEntry }) {
               <select
                 id="result-exam-select"
                 value={selectedExamId}
-                onChange={(e) => setSelectedExamId(e.target.value)}
+                onChange={(e) => {
+                  setSelectedExamId(e.target.value);
+                  setPublishError('');
+                  setPublishMessage('');
+                }}
                 className={SELECT_CLASS}
                 disabled={loadingExams || filteredExams.length === 0}
               >
@@ -233,7 +277,7 @@ export default function ResultList({ onSelectStudent, onGoToMarksEntry }) {
                 ) : (
                   filteredExams.map((ex) => (
                     <option key={ex._id} value={ex._id}>
-                      {ex.name} ({ex.className})
+                      {ex.name} ({ex.className}) — {ex.status || 'Draft'}
                     </option>
                   ))
                 )}
@@ -258,7 +302,98 @@ export default function ResultList({ onSelectStudent, onGoToMarksEntry }) {
             </div>
           </div>
         </div>
+
+        {/* Exam Publish Bar */}
+        {selectedExam ? (
+          <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="text-sm font-semibold text-slate-800">
+                {selectedExam.name} ({selectedExam.className})
+              </span>
+              <span
+                className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                  isPublished
+                    ? 'bg-green-100 text-green-800'
+                    : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                {isPublished ? 'Published' : 'Draft'}
+              </span>
+              {publishMessage ? (
+                <span className="text-xs font-semibold text-green-600">{publishMessage}</span>
+              ) : null}
+              {publishError ? (
+                <span className="text-xs font-semibold text-red-600">{publishError}</span>
+              ) : null}
+            </div>
+
+            <div className="flex items-center gap-3 flex-wrap">
+              {isPublished && typeof onGoToResultNotify === 'function' ? (
+                <button
+                  type="button"
+                  onClick={() => onGoToResultNotify(selectedExamId)}
+                  className="h-[44px] px-4 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer"
+                >
+                  Parent Notify Karein
+                </button>
+              ) : null}
+              <button
+                type="button"
+                disabled={isPublished || publishing}
+                onClick={() => {
+                  setPublishError('');
+                  setShowPublishConfirm(true);
+                }}
+                className={`h-[44px] px-5 rounded-[10px] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors ${
+                  isPublished
+                    ? 'bg-green-600 text-white opacity-60 cursor-not-allowed'
+                    : 'bg-green-600 hover:bg-green-700 text-white cursor-pointer'
+                }`}
+              >
+                <CheckCircleIcon className="w-4 h-4" />
+                <span>{isPublished ? 'Published' : 'Publish Result'}</span>
+              </button>
+            </div>
+          </div>
+        ) : null}
       </section>
+
+      {/* Publish Confirmation Modal */}
+      {showPublishConfirm ? (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="publish-confirm-title"
+        >
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-lg max-w-md w-full p-6 space-y-4">
+            <h3 id="publish-confirm-title" className="text-lg font-bold text-slate-900">
+              Result Publish Confirm
+            </h3>
+            <p className="text-sm text-slate-700">
+              Kya aap Result Publish karna chahte hain? Publish ke baad Marks Entry block ho jayegi.
+            </p>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowPublishConfirm(false)}
+                disabled={publishing}
+                className="h-[44px] px-4 rounded-[10px] border border-slate-200 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmPublish}
+                disabled={publishing}
+                className="h-[44px] px-5 rounded-[10px] bg-green-600 hover:bg-green-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {publishing ? 'Publishing...' : 'Haan, Publish Karein'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Error State */}
       {fetchError ? (

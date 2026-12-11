@@ -102,3 +102,39 @@ export async function getAlertHistory(studentId = '') {
   });
   return parseResponse(res);
 }
+
+export async function sendResultNotify(examId, studentId, payload = {}) {
+  const res = await safeFetch(
+    `${API_BASE}/exams/${encodeURIComponent(examId)}/notify/${encodeURIComponent(studentId)}`,
+    {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    }
+  );
+  return parseResponse(res);
+}
+
+export async function sendBulkResultNotify(examId, payload = {}) {
+  const res = await safeFetch(`${API_BASE}/exams/${encodeURIComponent(examId)}/notify/bulk`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}
+
+export async function getResultNotifyHistory(examId, studentId = '') {
+  const params = new URLSearchParams();
+  if (studentId && String(studentId).trim()) {
+    params.set('studentId', String(studentId).trim());
+  }
+  const query = params.toString();
+  const base = `${API_BASE}/exams/${encodeURIComponent(examId)}/notify/history`;
+  const url = query ? `${base}?${query}` : base;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}

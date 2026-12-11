@@ -130,3 +130,11 @@ export async function getReportCard(examId, studentId) {
   );
   return parseResponse(res);
 }
+
+export async function publishResult(examId) {
+  const res = await safeFetch(`${EXAMS_API}/${encodeURIComponent(examId)}/publish`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
