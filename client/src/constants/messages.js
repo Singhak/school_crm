@@ -166,6 +166,28 @@ export const MESSAGES = {
   ONBOARDING_CLASSES_REQUIRED: 'Please select at least one class.',
   ONBOARDING_PASSWORD_MIN: 'Password must be at least 6 characters long.',
   ONBOARDING_COMPLETE_SUCCESS: 'Onboarding completed! Redirecting to dashboard...',
+
+  // Mobile OTP Login (STORY-703)
+  OTP_LOGIN_SUBTITLE: 'Sign in with your mobile number via WhatsApp OTP.',
+  OTP_MOBILE_LABEL: 'Mobile Number',
+  OTP_MOBILE_PLACEHOLDER: 'Enter 10-digit mobile number',
+  OTP_MOBILE_INVALID: 'Please enter a valid 10-digit mobile number.',
+  OTP_SEND_BUTTON: 'Send OTP',
+  OTP_SENDING_BUTTON: 'Sending OTP...',
+  OTP_RESEND_BUTTON: 'Resend OTP',
+  OTP_SENT_TOAST: 'OTP sent to your mobile number.',
+  OTP_SENT_SUBTITLE: 'Enter the 6-digit code sent to your WhatsApp.',
+  OTP_INPUT_LABEL: 'Enter 6-Digit OTP',
+  OTP_INPUT_PLACEHOLDER: 'Enter 6-digit OTP',
+  OTP_REQUIRED: 'Please enter the 6-digit OTP.',
+  OTP_VERIFY_BUTTON: 'Verify & Log In',
+  OTP_VERIFYING_BUTTON: 'Verifying...',
+  OTP_CHANGE_MOBILE: 'Change Mobile Number',
+  OTP_OR_DIVIDER: 'OR',
+  OTP_GOOGLE_BUTTON: 'Continue with Google',
+  OTP_GOOGLE_HELPER: 'Google sign-in will be enabled in the next update.',
+  OTP_NO_SIGNUP_NOTE: 'School accounts are created by invitation only.',
+  OTP_BOOK_DEMO_LINK: 'Book a Demo',
 };
 
 export default MESSAGES;

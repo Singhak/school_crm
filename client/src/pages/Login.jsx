@@ -3,7 +3,8 @@ import Toast from '../components/Toast';
 import { MoonIcon, SunIcon } from '../components/Icons';
 import { useTheme } from '../context/ThemeContext';
 import { MESSAGES } from '../constants/messages';
-import api, {
+import { sendOtp, verifyOtp } from '../services/authService';
+import {
   SERVER_ERROR_MSG,
   SESSION_EXPIRED_KEY,
   SESSION_EXPIRED_MSG,
@@ -12,13 +13,39 @@ import api, {
 const INPUT_CLASS =
   'w-full h-[44px] rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:bg-[var(--bg-card)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]';
 
+function GoogleIcon() {
+  return (
+    <svg className="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  );
+}
+
 export default function Login() {
   const { isDark, toggleTheme } = useTheme();
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [formError, setFormError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [mobile, setMobile] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [mobileError, setMobileError] = useState('');
+  const [otpError, setOtpError] = useState('');
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [lastAction, setLastAction] = useState(null);
 
   const [toastState, setToastState] = useState({
     open: false,
@@ -46,68 +73,136 @@ export default function Login() {
     }
   }, []);
 
-  async function attemptLogin() {
-    setFormError('');
-    setSubmitting(true);
-    try {
-      const base = api.API_ORIGIN.replace(/\/$/, '');
-      const res = await fetch(`${base}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: identifier.trim(),
-          mobile: identifier.trim(),
-          password,
-        }),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok || (json && json.success === false)) {
-        const msg =
-          (json && json.error && json.error.message) ||
-          (json && json.message) ||
-          MESSAGES.AUTH_INVALID_CREDENTIALS;
-        setFormError(msg);
-        return;
-      }
-
-      const token = (json && json.data && json.data.token) || (json && json.token);
-      if (token) {
-        window.localStorage.setItem('token', token);
-        window.location.href = '/';
-        return;
-      }
-      setFormError(MESSAGES.AUTH_TOKEN_MISSING);
-    } catch {
-      setToastState({
-        open: true,
-        title: SERVER_ERROR_MSG,
-        subtitle: MESSAGES.SERVER_RETRY_SUBTITLE,
-        tone: 'error',
-        canRetry: true,
-      });
-    } finally {
-      setSubmitting(false);
-    }
+  function validateMobile(value) {
+    const trimmed = String(value || '').trim();
+    return /^\d{10}$/.test(trimmed);
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (submitting) return;
-
-    const nextErrors = {};
-    if (!identifier.trim()) {
-      nextErrors.identifier = MESSAGES.AUTH_IDENTIFIER_REQUIRED;
-    }
-    if (!password) {
-      nextErrors.password = MESSAGES.AUTH_PASSWORD_REQUIRED;
-    }
-    if (Object.keys(nextErrors).length > 0) {
-      setFieldErrors(nextErrors);
+  async function requestOtp() {
+    const trimmedMobile = mobile.trim();
+    if (!validateMobile(trimmedMobile)) {
+      setMobileError(MESSAGES.OTP_MOBILE_INVALID);
       return;
     }
 
-    setFieldErrors({});
-    await attemptLogin();
+    setMobileError('');
+    setOtpError('');
+    setLastAction('send');
+    setSendingOtp(true);
+
+    try {
+      await sendOtp(trimmedMobile);
+      setOtpSent(true);
+      setOtp('');
+      setToastState({
+        open: true,
+        title: MESSAGES.OTP_SENT_TOAST,
+        subtitle: MESSAGES.OTP_SENT_SUBTITLE,
+        tone: 'success',
+        canRetry: false,
+      });
+    } catch (err) {
+      if (err && err.isNetworkError) {
+        setToastState({
+          open: true,
+          title: SERVER_ERROR_MSG,
+          subtitle: MESSAGES.SERVER_RETRY_SUBTITLE,
+          tone: 'error',
+          canRetry: true,
+        });
+      } else {
+        setMobileError((err && err.message) || MESSAGES.SAVE_FAILED);
+      }
+    } finally {
+      setSendingOtp(false);
+    }
+  }
+
+  async function submitVerifyOtp() {
+    const trimmedMobile = mobile.trim();
+    const trimmedOtp = otp.trim();
+
+    if (!validateMobile(trimmedMobile)) {
+      setMobileError(MESSAGES.OTP_MOBILE_INVALID);
+      return;
+    }
+    if (!/^\d{6}$/.test(trimmedOtp)) {
+      setOtpError(MESSAGES.OTP_REQUIRED);
+      return;
+    }
+
+    setMobileError('');
+    setOtpError('');
+    setLastAction('verify');
+    setVerifyingOtp(true);
+
+    try {
+      const res = await verifyOtp(trimmedMobile, trimmedOtp);
+      const data = (res && res.data) || {};
+      const token = data.token;
+
+      if (!token) {
+        setOtpError(MESSAGES.AUTH_TOKEN_MISSING);
+        return;
+      }
+
+      try {
+        window.localStorage.setItem('token', token);
+        if (data.user) {
+          window.localStorage.setItem('user', JSON.stringify(data.user));
+        }
+        if (data.onboardingComplete === false && data.onboardingToken) {
+          window.localStorage.setItem('onboarding_token', data.onboardingToken);
+        } else {
+          window.localStorage.removeItem('onboarding_token');
+        }
+      } catch {
+        // Ignore storage errors
+      }
+
+      if (data.onboardingComplete === false) {
+        const target = data.onboardingToken
+          ? `/onboarding?token=${encodeURIComponent(data.onboardingToken)}`
+          : '/onboarding';
+        window.location.href = target;
+        return;
+      }
+
+      window.location.href = '/dashboard';
+    } catch (err) {
+      if (err && err.isNetworkError) {
+        setToastState({
+          open: true,
+          title: SERVER_ERROR_MSG,
+          subtitle: MESSAGES.SERVER_RETRY_SUBTITLE,
+          tone: 'error',
+          canRetry: true,
+        });
+      } else {
+        setOtpError((err && err.message) || MESSAGES.SAVE_FAILED);
+      }
+    } finally {
+      setVerifyingOtp(false);
+    }
+  }
+
+  function handleSendOtpSubmit(e) {
+    e.preventDefault();
+    if (sendingOtp) return;
+    requestOtp();
+  }
+
+  function handleVerifyOtpSubmit(e) {
+    e.preventDefault();
+    if (verifyingOtp) return;
+    submitVerifyOtp();
+  }
+
+  function handleChangeMobile() {
+    setOtpSent(false);
+    setOtp('');
+    setOtpError('');
+    setMobileError('');
   }
 
   return (
@@ -136,71 +231,138 @@ export default function Login() {
             <h1 className="text-xl font-bold text-[var(--text-primary)] leading-tight">
               School CRM
             </h1>
-            <p className="text-xs text-[var(--text-muted)]">Admin Portal Login</p>
+            <p className="text-xs text-[var(--text-muted)]">{MESSAGES.OTP_LOGIN_SUBTITLE}</p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <form
+          onSubmit={otpSent ? handleVerifyOtpSubmit : handleSendOtpSubmit}
+          className="space-y-4"
+          noValidate
+        >
           <div>
-            <label
-              htmlFor="login-identifier"
-              className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
-            >
-              Mobile / Email <span className="text-red-500">*</span>
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label
+                htmlFor="login-mobile"
+                className="block text-xs font-medium text-[var(--text-secondary)]"
+              >
+                {MESSAGES.OTP_MOBILE_LABEL} <span className="text-red-500">*</span>
+              </label>
+              {otpSent ? (
+                <button
+                  type="button"
+                  onClick={handleChangeMobile}
+                  className="text-xs font-medium text-[var(--primary)] hover:underline cursor-pointer"
+                >
+                  {MESSAGES.OTP_CHANGE_MOBILE}
+                </button>
+              ) : null}
+            </div>
             <input
-              id="login-identifier"
-              type="text"
-              className={INPUT_CLASS}
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              placeholder={MESSAGES.AUTH_IDENTIFIER_PLACEHOLDER}
-              autoComplete="username"
+              id="login-mobile"
+              type="tel"
+              inputMode="numeric"
+              maxLength={10}
+              disabled={otpSent}
+              className={`${INPUT_CLASS} ${otpSent ? 'opacity-70 cursor-not-allowed' : ''}`}
+              value={mobile}
+              onChange={(e) => {
+                setMobile(e.target.value);
+                if (mobileError) setMobileError('');
+              }}
+              placeholder={MESSAGES.OTP_MOBILE_PLACEHOLDER}
+              autoComplete="tel-national"
             />
-            {fieldErrors.identifier ? (
+            {mobileError ? (
               <p className="text-xs text-red-500 mt-1" role="alert">
-                {fieldErrors.identifier}
+                {mobileError}
               </p>
             ) : null}
           </div>
 
-          <div>
-            <label
-              htmlFor="login-password"
-              className="block text-sm font-medium text-[var(--text-secondary)] mb-1"
+          {!otpSent ? (
+            <button
+              type="submit"
+              disabled={sendingOtp}
+              className="w-full h-[44px] rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
-              Password <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="login-password"
-              type="password"
-              className={INPUT_CLASS}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={MESSAGES.AUTH_PASSWORD_PLACEHOLDER}
-              autoComplete="current-password"
-            />
-            {fieldErrors.password ? (
-              <p className="text-xs text-red-500 mt-1" role="alert">
-                {fieldErrors.password}
-              </p>
-            ) : null}
-          </div>
+              {sendingOtp ? MESSAGES.OTP_SENDING_BUTTON : MESSAGES.OTP_SEND_BUTTON}
+            </button>
+          ) : (
+            <>
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label
+                    htmlFor="login-otp"
+                    className="block text-xs font-medium text-[var(--text-secondary)]"
+                  >
+                    {MESSAGES.OTP_INPUT_LABEL} <span className="text-red-500">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={requestOtp}
+                    disabled={sendingOtp}
+                    className="text-xs font-medium text-[var(--primary)] hover:underline disabled:opacity-50 cursor-pointer"
+                  >
+                    {sendingOtp ? MESSAGES.OTP_SENDING_BUTTON : MESSAGES.OTP_RESEND_BUTTON}
+                  </button>
+                </div>
+                <input
+                  id="login-otp"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  className={INPUT_CLASS}
+                  value={otp}
+                  onChange={(e) => {
+                    setOtp(e.target.value);
+                    if (otpError) setOtpError('');
+                  }}
+                  placeholder={MESSAGES.OTP_INPUT_PLACEHOLDER}
+                  autoComplete="one-time-code"
+                />
+                {otpError ? (
+                  <p className="text-xs text-red-500 mt-1" role="alert">
+                    {otpError}
+                  </p>
+                ) : null}
+              </div>
 
-          {formError ? (
-            <p className="text-xs text-red-500 font-medium" role="alert">
-              {formError}
-            </p>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full h-[44px] rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
-          >
-            {submitting ? MESSAGES.AUTH_LOGGING_IN : MESSAGES.AUTH_LOGIN_BUTTON}
-          </button>
+              <button
+                type="submit"
+                disabled={verifyingOtp}
+                className="w-full h-[44px] rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                {verifyingOtp ? MESSAGES.OTP_VERIFYING_BUTTON : MESSAGES.OTP_VERIFY_BUTTON}
+              </button>
+            </>
+          )}
         </form>
+
+        <div className="my-5 flex items-center gap-3">
+          <div className="h-px flex-1 bg-[var(--border-color)]" />
+          <span className="text-xs font-medium text-[var(--text-muted)]">
+            {MESSAGES.OTP_OR_DIVIDER}
+          </span>
+          <div className="h-px flex-1 bg-[var(--border-color)]" />
+        </div>
+
+        <button
+          type="button"
+          disabled
+          title={MESSAGES.OTP_GOOGLE_HELPER}
+          className="w-full h-[44px] rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)] text-sm font-medium flex items-center justify-center gap-2.5 opacity-65 cursor-not-allowed"
+        >
+          <GoogleIcon />
+          <span>{MESSAGES.OTP_GOOGLE_BUTTON}</span>
+        </button>
+
+        <p className="mt-5 text-center text-xs text-[var(--text-muted)]">
+          {MESSAGES.OTP_NO_SIGNUP_NOTE}{' '}
+          <a href="/book-demo" className="text-[var(--primary)] font-medium hover:underline">
+            {MESSAGES.OTP_BOOK_DEMO_LINK}
+          </a>
+        </p>
       </div>
 
       <Toast
@@ -208,7 +370,13 @@ export default function Login() {
         title={toastState.title}
         subtitle={toastState.subtitle}
         tone={toastState.tone}
-        onRetry={toastState.canRetry ? attemptLogin : undefined}
+        onRetry={
+          toastState.canRetry
+            ? lastAction === 'verify'
+              ? submitVerifyOtp
+              : requestOtp
+            : undefined
+        }
         onClose={() => setToastState((prev) => ({ ...prev, open: false }))}
       />
     </div>

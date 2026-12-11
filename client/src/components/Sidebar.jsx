@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { logout } from '../services/authService';
 import {
   BarChartIcon,
   BellIcon,
@@ -231,12 +232,8 @@ export default function Sidebar({
         <div className="p-3 border-t border-[var(--border-color)] shrink-0">
           <button
             type="button"
-            onClick={() => {
-              try {
-                window.localStorage.removeItem('token');
-              } catch {
-                // Ignore storage errors
-              }
+            onClick={async () => {
+              await logout();
               window.location.href = '/login';
             }}
             onMouseEnter={(e) => showTooltip(e, MESSAGES.AUTH_LOGOUT_BUTTON)}
