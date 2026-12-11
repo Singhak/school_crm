@@ -92,7 +92,7 @@ test('Test 1: Create Exam Saves with Draft status', async () => {
   assert.ok(listRes.json.data.some((e) => e._id === json.data._id));
 });
 
-test('Test 2: Duplicate Exam Blocked with "Ye Exam pehle se hai"', async () => {
+test('Test 2: Duplicate Exam Blocked with "This exam already exists."', async () => {
   const { status, json } = await apiRequest('POST', '/exams', {
     name: `Unit Test ${TEST_TAG}`,
     className: 'Class 1',
@@ -102,7 +102,7 @@ test('Test 2: Duplicate Exam Blocked with "Ye Exam pehle se hai"', async () => {
 
   assert.equal(status, 409);
   assert.equal(json.success, false);
-  assert.equal(json.error.message, 'Ye Exam pehle se hai');
+  assert.equal(json.error.message, 'This exam already exists.');
 
   const count = await Exam.countDocuments({
     name: `Unit Test ${TEST_TAG}`,
@@ -112,7 +112,7 @@ test('Test 2: Duplicate Exam Blocked with "Ye Exam pehle se hai"', async () => {
   assert.equal(count, 1);
 });
 
-test('Test 3: Total Marks 0 or negative blocked with "Total Marks 0 se zyada hona chahiye"', async () => {
+test('Test 3: Total Marks 0 or negative blocked with "Total marks must be greater than 0."', async () => {
   const zeroRes = await apiRequest('POST', '/exams', {
     name: `Zero Marks ${TEST_TAG}`,
     className: 'Class 2',
@@ -122,7 +122,7 @@ test('Test 3: Total Marks 0 or negative blocked with "Total Marks 0 se zyada hon
 
   assert.equal(zeroRes.status, 400);
   assert.equal(zeroRes.json.success, false);
-  assert.equal(zeroRes.json.error.message, 'Total Marks 0 se zyada hona chahiye');
+  assert.equal(zeroRes.json.error.message, 'Total marks must be greater than 0.');
 
   const negRes = await apiRequest('POST', '/exams', {
     name: `Neg Marks ${TEST_TAG}`,
@@ -133,7 +133,7 @@ test('Test 3: Total Marks 0 or negative blocked with "Total Marks 0 se zyada hon
 
   assert.equal(negRes.status, 400);
   assert.equal(negRes.json.success, false);
-  assert.equal(negRes.json.error.message, 'Total Marks 0 se zyada hona chahiye');
+  assert.equal(negRes.json.error.message, 'Total marks must be greater than 0.');
 });
 
 test('Test 4: Edit Draft Allowed, Published Exam Edit Blocked', async () => {
@@ -168,7 +168,7 @@ test('Test 4: Edit Draft Allowed, Published Exam Edit Blocked', async () => {
 
   assert.equal(editPublishedRes.status, 400);
   assert.equal(editPublishedRes.json.success, false);
-  assert.equal(editPublishedRes.json.error.message, 'Published Exam Edit nahi kar sakte');
+  assert.equal(editPublishedRes.json.error.message, 'Cannot edit a published exam.');
 });
 
 test('Test 5: Filter by class and search by name works', async () => {

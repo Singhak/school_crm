@@ -6,15 +6,15 @@ const examSubjectSchema = new mongoose.Schema(
   {
     subject: {
       type: String,
-      required: [true, 'Subject Naam chahiye'],
+      required: [true, 'Subject name is required.'],
       trim: true,
     },
     totalMarks: {
       type: Number,
-      required: [true, 'Total Marks chahiye'],
+      required: [true, 'Total marks are required.'],
       validate: {
         validator: (val) => Number.isFinite(val) && val > 0,
-        message: 'Total Marks 0 se zyada hona chahiye',
+        message: 'Total marks must be greater than 0.',
       },
     },
   },
@@ -25,17 +25,17 @@ const examSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, 'Exam Naam chahiye'],
+      required: [true, 'Exam name is required.'],
       trim: true,
     },
     className: {
       type: String,
-      required: [true, 'Class chahiye'],
+      required: [true, 'Class is required.'],
       trim: true,
     },
     academicYear: {
       type: String,
-      required: [true, 'Academic Year chahiye'],
+      required: [true, 'Academic year is required.'],
       default: '2026-27',
       trim: true,
     },
@@ -47,7 +47,7 @@ const examSchema = new mongoose.Schema(
       type: [examSubjectSchema],
       validate: {
         validator: (items) => Array.isArray(items) && items.length > 0,
-        message: 'Kam se kam ek Subject chahiye',
+        message: 'At least one subject is required.',
       },
     },
     status: {

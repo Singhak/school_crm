@@ -11,6 +11,7 @@ import {
 } from '../components/Icons';
 import { getExams, getMarks, saveMarks } from '../services/examService';
 import { getStudents } from '../services/studentService';
+import { MESSAGES } from '../constants/messages';
 
 const CLASS_OPTIONS = [
   'Nursery',
@@ -69,7 +70,7 @@ export default function MarksEntry() {
         setSelectedClass(list[0].className || '');
       }
     } catch (err) {
-      setFetchError(err.message || 'Server chal raha hai? Check karo');
+      setFetchError(err.message || MESSAGES.SERVER_UNREACHABLE);
     } finally {
       setLoadingExams(false);
     }
@@ -113,7 +114,7 @@ export default function MarksEntry() {
       setAbsentMap({});
       setRowErrors({});
     } catch (err) {
-      setFetchError(err.message || 'Server chal raha hai? Check karo');
+      setFetchError(err.message || MESSAGES.SERVER_UNREACHABLE);
     } finally {
       setLoadingData(false);
     }
@@ -204,7 +205,7 @@ export default function MarksEntry() {
       if (String(val).trim() !== '') {
         const num = Number(val);
         if (!Number.isFinite(num) || num < 0 || num > total) {
-          errMsg = 'Marks 0 se Total Marks ke beech me hone chahiye';
+          errMsg = 'Marks must be between 0 and total marks.';
         }
       }
       setRowErrors((prev) => ({
@@ -240,7 +241,7 @@ export default function MarksEntry() {
     setSuccessMsg('');
 
     if (selectedExam.status === 'Published') {
-      setFormError('Published Exam me Marks nahi dal sakte');
+      setFormError('Cannot enter marks for a published exam.');
       return;
     }
 
@@ -277,7 +278,7 @@ export default function MarksEntry() {
         if (!Number.isFinite(num) || num < 0 || num > Number(sub.totalMarks)) {
           hasValidationError = true;
           if (!nextRowErrors[sid]) nextRowErrors[sid] = {};
-          nextRowErrors[sid][sub.subject] = 'Marks 0 se Total Marks ke beech me hone chahiye';
+          nextRowErrors[sid][sub.subject] = 'Marks must be between 0 and total marks.';
           return;
         }
 
@@ -292,22 +293,22 @@ export default function MarksEntry() {
 
     if (hasValidationError) {
       setRowErrors(nextRowErrors);
-      setFormError('Marks 0 se Total Marks ke beech me hone chahiye');
+      setFormError('Marks must be between 0 and total marks.');
       return;
     }
 
     if (entries.length === 0) {
-      setFormError('Kam se kam ek student ke marks dalo ya Absent mark karo');
+      setFormError('Enter marks or mark absent for at least one student.');
       return;
     }
 
     setIsSaving(true);
     try {
       await saveMarks(selectedExam._id, { entries });
-      setSuccessMsg('Marks save ho gaye');
+      setSuccessMsg('Marks saved successfully.');
       await loadExamData();
     } catch (err) {
-      setFormError(err.message || 'Marks save karne me error aaya');
+      setFormError(err.message || MESSAGES.SAVE_FAILED);
     } finally {
       setIsSaving(false);
     }
@@ -365,7 +366,7 @@ export default function MarksEntry() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label htmlFor="marks-class-select" className={LABEL_CLASS}>
-              Class Select Karein
+              Select Class
             </label>
             <div className="relative">
               <FilterIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -375,7 +376,7 @@ export default function MarksEntry() {
                 onChange={(e) => handleClassChange(e.target.value)}
                 className={SELECT_CLASS}
               >
-                <option value="">Sab Classes</option>
+                <option value="">All Classes</option>
                 {CLASS_OPTIONS.map((cls) => (
                   <option key={cls} value={cls}>
                     {cls}
@@ -387,7 +388,7 @@ export default function MarksEntry() {
 
           <div>
             <label htmlFor="marks-exam-select" className={LABEL_CLASS}>
-              Exam Select Karein <span className="text-red-600">*</span>
+              Select Exam <span className="text-red-600">*</span>
             </label>
             <div className="relative">
               <ClipboardListIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -445,7 +446,7 @@ export default function MarksEntry() {
             <AlertCircleIcon className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-red-700">{fetchError}</p>
-              <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
             </div>
           </div>
           <button
@@ -466,7 +467,7 @@ export default function MarksEntry() {
       {isPublished ? (
         <div className="bg-amber-50 border border-amber-200 rounded-[16px] p-4 flex items-center gap-3 text-sm font-medium text-amber-800">
           <AlertCircleIcon className="w-5 h-5 text-amber-600 shrink-0" />
-          <span>Published Exam me Marks nahi dal sakte</span>
+          <span>Cannot enter marks for a published exam.</span>
         </div>
       ) : null}
 
@@ -488,16 +489,16 @@ export default function MarksEntry() {
       {/* Main Content: Loading / Empty / Student Marks Rows */}
       {loadingExams || loadingData ? (
         <div className="bg-white rounded-[16px] border border-slate-200 shadow-sm p-10 text-center text-sm text-slate-500">
-          Data load ho raha hai...
+          Loading data...
         </div>
       ) : !selectedExam ? (
         <div className="bg-white rounded-[16px] border border-slate-200 shadow-sm p-10 text-center">
           <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto mb-3">
             <ClipboardListIcon className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-slate-900">Koi Exam select nahi hai</h3>
+          <h3 className="text-base font-bold text-slate-900">No Exam Selected</h3>
           <p className="text-sm text-slate-500 mt-1">
-            Upar se Class aur Exam chunein taaki students ke marks dal sakein
+            Select a class and exam above to enter student marks.
           </p>
           <button
             type="button"
@@ -505,7 +506,7 @@ export default function MarksEntry() {
             className="mt-4 h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
           >
             <RefreshIcon className="w-4 h-4" />
-            Exams Refresh Karein
+            Refresh Exams
           </button>
         </div>
       ) : students.length === 0 ? (
@@ -514,10 +515,10 @@ export default function MarksEntry() {
             <UsersIcon className="w-6 h-6" />
           </div>
           <h3 className="text-base font-bold text-slate-900">
-            {selectedExam.className} me koi Student nahi mila
+            No students found in {selectedExam.className}.
           </h3>
           <p className="text-sm text-slate-500 mt-1">
-            Pehle Student Admission karein ya dusra Exam chunein
+            Admit students first or select another exam.
           </p>
           <button
             type="button"
@@ -525,7 +526,7 @@ export default function MarksEntry() {
             className="mt-4 h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
           >
             <RefreshIcon className="w-4 h-4" />
-            List Refresh Karein
+            Refresh List
           </button>
         </div>
       ) : (
@@ -557,7 +558,7 @@ export default function MarksEntry() {
 
           <div className="bg-white rounded-[16px] border border-slate-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <p className="text-sm text-slate-600">
-              Sabhi students ke entered marks ek saath save honge.
+              Marks entered for all students will be saved together.
             </p>
             <button
               type="submit"

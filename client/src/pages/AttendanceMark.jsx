@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import AttendanceCard from '../components/AttendanceCard';
 import ReportCard from '../components/ReportCard';
+import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
   CalendarIcon,
@@ -52,7 +53,7 @@ export default function AttendanceMark() {
       setSelectedClass((prev) => prev || dbClasses[0] || '');
     } catch (err) {
       setFetchError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
     } finally {
       setLoading(false);
@@ -83,7 +84,7 @@ export default function AttendanceMark() {
       setAlreadyMarked(Boolean(data.alreadyMarked));
     } catch (err) {
       setFetchError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setRecords([]);
     } finally {
@@ -103,7 +104,7 @@ export default function AttendanceMark() {
     setSaveSuccess('');
     setSaveError('');
     if (nextDate && nextDate > getTodayYMD()) {
-      setDateError('Future date par Attendance nahi mark kar sakte');
+      setDateError(MESSAGES.ATTENDANCE_FUTURE_DATE);
     } else {
       setDateError('');
     }
@@ -112,7 +113,7 @@ export default function AttendanceMark() {
   function handleClassChange(e) {
     const nextClass = e.target.value;
     setSelectedClass(nextClass);
-    setClassError(nextClass ? '' : 'Class select karna zaroori hai');
+    setClassError(nextClass ? '' : MESSAGES.ATTENDANCE_CLASS_REQUIRED);
     setSaveSuccess('');
     setSaveError('');
   }
@@ -135,20 +136,20 @@ export default function AttendanceMark() {
     setSaveError('');
 
     if (!selectedClass) {
-      setClassError('Class select karna zaroori hai');
+      setClassError(MESSAGES.ATTENDANCE_CLASS_REQUIRED);
       return;
     }
     if (!selectedDate) {
-      setDateError('Sahi date select karo');
+      setDateError('Please select a valid date.');
       return;
     }
     if (selectedDate > getTodayYMD()) {
-      setDateError('Future date par Attendance nahi mark kar sakte');
-      setSaveError('Future date par Attendance nahi mark kar sakte');
+      setDateError(MESSAGES.ATTENDANCE_FUTURE_DATE);
+      setSaveError(MESSAGES.ATTENDANCE_FUTURE_DATE);
       return;
     }
     if (records.length === 0) {
-      setSaveError('Is Class me koi Student nahi hai');
+      setSaveError('No students found in this class.');
       return;
     }
 
@@ -163,11 +164,11 @@ export default function AttendanceMark() {
         })),
       };
       const res = await markAttendance(payload);
-      setSaveSuccess((res && res.message) || 'Attendance save ho gayi');
+      setSaveSuccess((res && res.message) || 'Attendance saved successfully.');
       await loadAttendanceData(selectedClass, selectedDate);
-      setSaveSuccess((res && res.message) || 'Attendance save ho gayi');
+      setSaveSuccess((res && res.message) || 'Attendance saved successfully.');
     } catch (err) {
-      setSaveError(err.message || 'Attendance save karne me error aaya');
+      setSaveError(err.message || MESSAGES.SAVE_FAILED);
     } finally {
       setSaving(false);
     }
@@ -216,7 +217,7 @@ export default function AttendanceMark() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label htmlFor="attendance-class" className={LABEL_CLASS}>
-              Class / कक्षा <span className="text-red-600">*</span>
+              Class <span className="text-red-600">*</span>
             </label>
             <div className="relative">
               <FilterIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -226,7 +227,7 @@ export default function AttendanceMark() {
                 onChange={handleClassChange}
                 className={INPUT_CLASS}
               >
-                <option value="">Class select karo</option>
+                <option value="">Select Class</option>
                 {classes.map((cls) => (
                   <option key={cls} value={cls}>
                     {cls}
@@ -241,7 +242,7 @@ export default function AttendanceMark() {
 
           <div>
             <label htmlFor="attendance-date" className={LABEL_CLASS}>
-              Date / तारीख <span className="text-red-600">*</span>
+              Date <span className="text-red-600">*</span>
             </label>
             <div className="relative">
               <CalendarIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -270,7 +271,7 @@ export default function AttendanceMark() {
             <AlertCircleIcon className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-red-700">{fetchError}</p>
-              <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
             </div>
           </div>
           <button
@@ -313,7 +314,7 @@ export default function AttendanceMark() {
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center gap-3 text-amber-800">
           <AlertCircleIcon className="w-5 h-5 text-amber-600 shrink-0" />
           <p className="text-sm font-medium">
-            Is Class ki Attendance aaj ho chuki hai. Niche saved status dikh raha hai.
+            Attendance for this class has already been marked today. Saved statuses are shown below.
           </p>
         </div>
       ) : null}
@@ -321,7 +322,7 @@ export default function AttendanceMark() {
       {/* Student List / Loading / Empty State */}
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center text-sm text-slate-500">
-          Students load ho rahe hain...
+          Loading students...
         </div>
       ) : !fetchError && records.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center flex flex-col items-center justify-center gap-3">
@@ -329,12 +330,12 @@ export default function AttendanceMark() {
             <UsersIcon className="w-6 h-6" />
           </div>
           <h3 className="text-base font-bold text-slate-900">
-            Is Class me koi Student nahi hai
+            No Students in This Class
           </h3>
           <p className="text-sm text-slate-500">
             {selectedClass
-              ? `${selectedClass} me abhi koi active student nahi mila.`
-              : 'Attendance mark karne ke liye upar se Class select karein.'}
+              ? `No active students found in ${selectedClass}.`
+              : 'Select a class above to mark attendance.'}
           </p>
         </div>
       ) : !fetchError ? (

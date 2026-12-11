@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import StatsCard from '../components/StatsCard';
 import HomeworkSubmissionCard from '../components/HomeworkSubmissionCard';
+import { MESSAGES } from '../constants/messages';
 import {
   CalendarIcon,
   CheckCircleIcon,
@@ -86,7 +87,7 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
 
         setStudents(Array.isArray(subRes.students) ? subRes.students : []);
       } catch (err) {
-        setLoadError(err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo');
+        setLoadError(err.message || MESSAGES.SERVER_UNREACHABLE);
       } finally {
         setLoading(false);
       }
@@ -118,11 +119,11 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
     setActionSuccess('');
 
     if (!studentId) {
-      setSubmitError('Student select karna zaroori hai');
+      setSubmitError(MESSAGES.SELECT_STUDENT_FIRST);
       return;
     }
     if (!submitText.trim()) {
-      setSubmitError('Submit Text required hai');
+      setSubmitError('Submission text is required.');
       return;
     }
 
@@ -133,12 +134,12 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
         submitText: submitText.trim(),
         submitLink: submitLink.trim(),
       });
-      setSubmitSuccess(res.message || 'Homework submit ho gaya');
+      setSubmitSuccess(res.message || 'Homework submitted successfully.');
       setSubmitText('');
       setSubmitLink('');
       await loadAll(filterStudentId);
     } catch (err) {
-      setSubmitError(err.message || 'Homework submit karne me error aaya');
+      setSubmitError(err.message || MESSAGES.SAVE_FAILED);
     } finally {
       setSubmitting(false);
     }
@@ -150,11 +151,11 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
     setActionSuccess('');
     try {
       const res = await checkSubmission(submissionId, payload);
-      setActionSuccess(res.message || 'Homework check ho gaya');
+      setActionSuccess(res.message || 'Homework checked successfully.');
       await loadAll(filterStudentId);
       return true;
     } catch (err) {
-      setActionError(err.message || 'Homework check karne me error aaya');
+      setActionError(err.message || MESSAGES.UPDATE_FAILED);
       return false;
     } finally {
       setCheckingId('');
@@ -167,7 +168,7 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
     try {
       await updateSubmission(submission._id, { submitText: submission.submitText });
     } catch (err) {
-      setActionError(err.message || 'Submit ke baad Edit nahi kar sakte');
+      setActionError(err.message || MESSAGES.HOMEWORK_EDIT_AFTER_SUBMIT);
     }
   }
 
@@ -175,7 +176,7 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
     return (
       <div className="space-y-5">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center text-sm text-slate-500">
-          Homework detail load ho raha hai...
+          Loading homework details...
         </div>
       </div>
     );
@@ -185,7 +186,7 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
     return (
       <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center space-y-3">
         <p className="text-sm font-semibold text-red-700">{loadError}</p>
-        <p className="text-xs text-red-600">Server chal raha hai? Check karo</p>
+        <p className="text-xs text-red-600">{MESSAGES.SERVER_UNREACHABLE}</p>
         <div className="flex items-center justify-center gap-3">
           <button
             type="button"
@@ -344,7 +345,7 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
                 }}
                 className="w-full h-[44px] pl-10 pr-3 rounded-[10px] border border-slate-200 bg-white text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
               >
-                <option value="">-- Student chuno --</option>
+                <option value="">-- Select Student --</option>
                 {selectableStudents.map((stu) => (
                   <option key={stu._id} value={stu._id}>
                     {stu.student_name} ({stu.class_name} {stu.section})
@@ -366,7 +367,7 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
                 setSubmitText(e.target.value);
                 setSubmitError('');
               }}
-              placeholder="Homework ka jawab ya note likho..."
+              placeholder="Enter homework answer or note..."
               className="w-full p-3.5 rounded-[10px] border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
             />
           </div>
@@ -420,7 +421,7 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
               Submissions ({submissions.length})
             </h3>
             <p className="text-xs text-slate-500">
-              Teacher yahan se homework check karke Remark aur Marks de sakte hain
+              Teachers can review homework and add remarks and marks here.
             </p>
           </div>
 
@@ -458,9 +459,9 @@ export default function HomeworkDetail({ homeworkId, onBack }) {
             <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
               <ClipboardListIcon className="w-6 h-6" />
             </div>
-            <h4 className="text-base font-bold text-slate-900">Koi Submission nahi mili</h4>
+            <h4 className="text-base font-bold text-slate-900">No Submissions Found</h4>
             <p className="text-sm text-slate-500">
-              Upar diye gaye form se pehla homework submit karo.
+              Submit your first homework using the form above.
             </p>
           </div>
         ) : (

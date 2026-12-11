@@ -1,13 +1,14 @@
 import React, { useEffect } from 'react';
 import { AlertCircleIcon, RefreshIcon } from './Icons';
+import { MESSAGES } from '../constants/messages';
 
 export default function Toast({
   open,
-  title = 'Server se connect nahi ho raha',
-  subtitle = 'Thodi der baad dobara try karein',
+  title = MESSAGES.SERVER_UNREACHABLE,
+  subtitle = MESSAGES.SERVER_RETRY_SUBTITLE,
   onRetry,
   onClose,
-  retryLabel = 'Retry',
+  retryLabel = MESSAGES.BTN_RETRY,
   duration = 5000,
   tone = 'error',
 }) {

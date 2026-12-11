@@ -60,7 +60,7 @@ export default function Receipt({ receipt, onClose, isReprint = false }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
         <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-          <p className="text-xs text-slate-500">Student Naam</p>
+          <p className="text-xs text-slate-500">Student Name</p>
           <p className="text-sm font-semibold text-slate-900 mt-0.5">
             {student.student_name || '-'}
           </p>

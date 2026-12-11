@@ -1,10 +1,11 @@
 import React from 'react';
 import { BellIcon, CalendarIcon, CheckCircleIcon } from './Icons';
+import { MESSAGES } from '../constants/messages';
 
 function formatDate(dateVal) {
-  if (!dateVal) return 'Abhi tak nahi bheja';
+  if (!dateVal) return MESSAGES.NOT_SENT_YET;
   const d = new Date(dateVal);
-  if (Number.isNaN(d.getTime())) return 'Abhi tak nahi bheja';
+  if (Number.isNaN(d.getTime())) return MESSAGES.NOT_SENT_YET;
   return d.toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',
@@ -86,10 +87,10 @@ export default function AbsentCard({
           )}
           <span>
             {isSending
-              ? 'Bhej rahe hain...'
+              ? MESSAGES.BTN_SENDING
               : isAlerted
-                ? 'Alert bhej diya'
-                : 'Alert Bhejo'}
+                ? MESSAGES.ATTENDANCE_ALERT_SENT
+                : MESSAGES.ATTENDANCE_SEND_ALERT}
           </span>
         </button>
       </div>

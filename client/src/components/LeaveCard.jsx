@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CalendarIcon, CheckCircleIcon, XCircleIcon } from './Icons';
+import { MESSAGES } from '../constants/messages';
 
 function formatDate(dateVal) {
   if (!dateVal) return '-';
@@ -41,7 +42,7 @@ export default function LeaveCard({
     e.preventDefault();
     const trimmed = rejectReason.trim();
     if (!trimmed) {
-      setRejectValidationError('Reject karne ke liye Reason zaroori hai');
+      setRejectValidationError(MESSAGES.REJECT_REASON_REQUIRED);
       return;
     }
     setRejectValidationError('');
@@ -147,7 +148,7 @@ export default function LeaveCard({
                   setRejectReason(e.target.value);
                   if (rejectValidationError) setRejectValidationError('');
                 }}
-                placeholder="Reject karne ka reason likho"
+                placeholder={MESSAGES.REJECT_REASON_PLACEHOLDER}
                 className="w-full h-[44px] rounded-[10px] border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
               />
               {rejectValidationError ? (

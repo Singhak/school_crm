@@ -27,7 +27,7 @@ test('validateTeacherCreate rejects invalid 10-digit mobile', () => {
     mobile: '12345',
   });
   assert.equal(res.valid, false);
-  assert.equal(res.errors[0], 'Mobile 10 digit ka hona chahiye');
+  assert.equal(res.errors[0], 'Mobile number must be 10 digits.');
 });
 
 test('validateTeacherCreate rejects missing name', () => {
@@ -36,7 +36,7 @@ test('validateTeacherCreate rejects missing name', () => {
     mobile: '9876543210',
   });
   assert.equal(res.valid, false);
-  assert.equal(res.errors[0], 'Teacher Naam chahiye');
+  assert.equal(res.errors[0], 'Teacher name is required.');
 });
 
 test('validateTeacherQuery sanitizes search, subject, and status', () => {

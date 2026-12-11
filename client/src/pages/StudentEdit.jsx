@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { updateStudent } from '../services/studentService';
+import { MESSAGES } from '../constants/messages';
 
 const INPUT_CLASS =
   'w-full h-[44px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
@@ -25,16 +26,16 @@ export default function StudentEdit({ student, onSuccess, onCancel }) {
 
     const nextErrors = {};
     if (!studentName.trim()) {
-      nextErrors.studentName = 'Student Naam chahiye';
+      nextErrors.studentName = MESSAGES.STUDENT_NAME_REQUIRED;
     }
     if (!className.trim()) {
-      nextErrors.className = 'Class chahiye';
+      nextErrors.className = MESSAGES.CLASS_REQUIRED;
     }
     if (!section.trim()) {
-      nextErrors.section = 'Section chahiye';
+      nextErrors.section = 'Section is required.';
     }
     if (!mobile.trim() || !/^\d{10}$/.test(mobile.trim())) {
-      nextErrors.mobile = 'Mobile No 10 digit ka hona chahiye';
+      nextErrors.mobile = MESSAGES.MOBILE_INVALID;
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -61,7 +62,7 @@ export default function StudentEdit({ student, onSuccess, onCancel }) {
         onSuccess(res.data);
       }
     } catch (err) {
-      setFormError(err.message || 'Student update karne me error aaya');
+      setFormError(err.message || MESSAGES.UPDATE_FAILED);
     } finally {
       setIsSaving(false);
     }
@@ -88,7 +89,7 @@ export default function StudentEdit({ student, onSuccess, onCancel }) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label htmlFor="edit-student-name" className={LABEL_CLASS}>
-              Student Naam <span className="text-red-600">*</span>
+              Student Name <span className="text-red-600">*</span>
             </label>
             <input
               id="edit-student-name"
@@ -96,7 +97,7 @@ export default function StudentEdit({ student, onSuccess, onCancel }) {
               className={INPUT_CLASS}
               value={studentName}
               onChange={(e) => setStudentName(e.target.value)}
-              placeholder="Student ka naam likho"
+              placeholder="Enter student name"
             />
             {fieldErrors.studentName ? (
               <p className="text-xs text-red-600 mt-1">{fieldErrors.studentName}</p>
@@ -131,7 +132,7 @@ export default function StudentEdit({ student, onSuccess, onCancel }) {
               className={INPUT_CLASS}
               value={className}
               onChange={(e) => setClassName(e.target.value)}
-              placeholder="Class likho"
+              placeholder="Enter class"
             />
             {fieldErrors.className ? (
               <p className="text-xs text-red-600 mt-1">{fieldErrors.className}</p>
@@ -148,7 +149,7 @@ export default function StudentEdit({ student, onSuccess, onCancel }) {
               className={INPUT_CLASS}
               value={section}
               onChange={(e) => setSection(e.target.value)}
-              placeholder="Section likho (e.g. A)"
+              placeholder="Enter section (e.g. A)"
             />
             {fieldErrors.section ? (
               <p className="text-xs text-red-600 mt-1">{fieldErrors.section}</p>
@@ -165,7 +166,7 @@ export default function StudentEdit({ student, onSuccess, onCancel }) {
               className={INPUT_CLASS}
               value={rollNo}
               onChange={(e) => setRollNo(e.target.value)}
-              placeholder="Roll number likho"
+              placeholder="Enter roll number"
             />
           </div>
 
@@ -194,7 +195,7 @@ export default function StudentEdit({ student, onSuccess, onCancel }) {
               className={INPUT_CLASS}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="Student ka address likho"
+              placeholder="Enter student address"
             />
           </div>
         </div>

@@ -7,7 +7,7 @@ const studentSchema = new mongoose.Schema(
   {
     admission_no: {
       type: String,
-      required: [true, 'Admission No chahiye'],
+      required: [true, 'Admission number is required.'],
       unique: true,
       trim: true,
     },
@@ -19,12 +19,12 @@ const studentSchema = new mongoose.Schema(
     enquiryId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Enquiry',
-      required: [true, 'Enquiry ID chahiye'],
+      required: [true, 'Enquiry ID is required.'],
       unique: true,
     },
     student_name: {
       type: String,
-      required: [true, 'Student Naam chahiye'],
+      required: [true, 'Student name is required.'],
       trim: true,
     },
     dob: {
@@ -38,13 +38,13 @@ const studentSchema = new mongoose.Schema(
     },
     mobile: {
       type: String,
-      required: [true, 'Mobile chahiye'],
-      match: [/^\d{10}$/, 'Mobile 10 digit ka hona chahiye'],
+      required: [true, 'Mobile number is required.'],
+      match: [/^\d{10}$/, 'Mobile number must be 10 digits.'],
       trim: true,
     },
     parent_name: {
       type: String,
-      required: [true, 'Parent Naam chahiye'],
+      required: [true, 'Parent name is required.'],
       trim: true,
     },
     guardian_name: {
@@ -59,12 +59,12 @@ const studentSchema = new mongoose.Schema(
     },
     class_name: {
       type: String,
-      required: [true, 'Class chahiye'],
+      required: [true, 'Class is required.'],
       trim: true,
     },
     section: {
       type: String,
-      required: [true, 'Section chahiye'],
+      required: [true, 'Section is required.'],
       trim: true,
     },
     roll_no: {

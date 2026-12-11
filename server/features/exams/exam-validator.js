@@ -16,33 +16,33 @@ function validateExamInput(body = {}) {
   const rawStatus = cleanString(body.status) || 'Draft';
 
   if (!name) {
-    errors.push('Exam Naam chahiye');
+    errors.push('Exam name is required.');
   }
 
   if (!className) {
-    errors.push('Class chahiye');
+    errors.push('Class is required.');
   }
 
   if (!academicYear) {
-    errors.push('Academic Year chahiye');
+    errors.push('Academic year is required.');
   }
 
   let examDate = null;
   if (rawDate !== undefined && rawDate !== null && String(rawDate).trim() !== '') {
     const parsed = new Date(rawDate);
     if (Number.isNaN(parsed.getTime())) {
-      errors.push('Exam Date sahi nahi hai');
+      errors.push('Invalid exam date.');
     } else {
       examDate = parsed;
     }
   }
 
   if (!EXAM_STATUSES.includes(rawStatus)) {
-    errors.push('Status Draft ya Published hona chahiye');
+    errors.push('Status must be Draft or Published.');
   }
 
   if (rawSubjects.length === 0) {
-    errors.push('Kam se kam ek Subject chahiye');
+    errors.push('At least one subject is required.');
   }
 
   const sanitizedSubjects = [];
@@ -52,7 +52,7 @@ function validateExamInput(body = {}) {
     const totalMarks = Number(rawMarks);
 
     if (!subject) {
-      errors.push(`Subject #${index + 1} ka naam chahiye`);
+      errors.push(`Subject #${index + 1} name is required.`);
     }
 
     if (
@@ -62,7 +62,7 @@ function validateExamInput(body = {}) {
       !Number.isFinite(totalMarks) ||
       totalMarks <= 0
     ) {
-      errors.push('Total Marks 0 se zyada hona chahiye');
+      errors.push('Total marks must be greater than 0.');
     }
 
     sanitizedSubjects.push({
@@ -101,7 +101,7 @@ function validateMarksInput(body, exam) {
     return {
       valid: false,
       code: 'VALIDATION_ERROR',
-      errors: ['Kam se kam ek Marks entry chahiye'],
+      errors: ['At least one marks entry is required.'],
       sanitized: [],
     };
   }
@@ -128,20 +128,20 @@ function validateMarksInput(body, exam) {
     const isAbsent = Boolean(entry.isAbsent);
 
     if (!studentId || !mongoose.Types.ObjectId.isValid(studentId)) {
-      errors.push('Student ID sahi nahi hai');
+      errors.push('Invalid student ID.');
       continue;
     }
 
     const matchedSubject = subjectMap.get(rawSubject.toLowerCase());
     if (!matchedSubject) {
-      errors.push('Subject is Exam me nahi hai');
+      errors.push('Subject is not part of this exam.');
       continue;
     }
 
     const dedupKey = `${studentId}::${matchedSubject.subject.toLowerCase()}`;
     if (seenKeys.has(dedupKey)) {
       errorCode = 'DUPLICATE_MARKS';
-      errors.push('Marks pehle se dale gaye hain');
+      errors.push('Marks have already been entered.');
       continue;
     }
     seenKeys.add(dedupKey);
@@ -160,7 +160,7 @@ function validateMarksInput(body, exam) {
         numericVal < 0 ||
         numericVal > matchedSubject.totalMarks
       ) {
-        errors.push('Marks 0 se Total Marks ke beech me hone chahiye');
+        errors.push('Marks must be between 0 and total marks.');
         continue;
       }
       marksObtained = Math.round(numericVal * 100) / 100;
@@ -192,13 +192,13 @@ function validateMarksCorrectionInput(body = {}) {
   const rawMarks = body.newMarks !== undefined ? body.newMarks : body.marksObtained;
 
   if (!examId || !mongoose.Types.ObjectId.isValid(examId)) {
-    return { valid: false, code: 'VALIDATION_ERROR', message: 'Exam ID sahi nahi hai' };
+    return { valid: false, code: 'VALIDATION_ERROR', message: 'Invalid exam ID.' };
   }
   if (!studentId || !mongoose.Types.ObjectId.isValid(studentId)) {
-    return { valid: false, code: 'VALIDATION_ERROR', message: 'Student ID sahi nahi hai' };
+    return { valid: false, code: 'VALIDATION_ERROR', message: 'Invalid student ID.' };
   }
   if (!subject) {
-    return { valid: false, code: 'VALIDATION_ERROR', message: 'Subject chahiye' };
+    return { valid: false, code: 'VALIDATION_ERROR', message: 'Subject is required.' };
   }
   if (!reason) {
     return { valid: false, code: 'REASON_REQUIRED', message: 'Reason required for correction' };
@@ -215,7 +215,7 @@ function validateMarksCorrectionInput(body = {}) {
     return {
       valid: false,
       code: 'VALIDATION_ERROR',
-      message: 'Marks 0 se Total Marks ke beech me hone chahiye',
+      message: 'Marks must be between 0 and total marks.',
     };
   }
 

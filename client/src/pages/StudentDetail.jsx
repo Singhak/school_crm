@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { MESSAGES } from '../constants/messages';
 import { getAdmissionSlip, getStudentById } from '../services/studentService';
 
 function formatDate(value) {
@@ -46,7 +47,7 @@ export default function StudentDetail({ studentId, onBack, onEdit }) {
       (student && student.admissionId);
 
     if (!admissionId) {
-      setSlipError('Admission record nahi mila');
+      setSlipError('Admission record not found.');
       return;
     }
 
@@ -56,7 +57,7 @@ export default function StudentDetail({ studentId, onBack, onEdit }) {
       const res = await getAdmissionSlip(admissionId);
       setSlip(res && res.data ? res.data : null);
     } catch (err) {
-      setSlipError(err.message || 'Admission slip lane me error aaya');
+      setSlipError(err.message || MESSAGES.LOAD_FAILED);
     } finally {
       setSlipLoading(false);
     }
@@ -74,7 +75,7 @@ export default function StudentDetail({ studentId, onBack, onEdit }) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
         <div className="bg-red-100 text-red-600 px-4 py-3 rounded-lg mb-4 text-sm" role="alert">
-          {error || 'Student nahi mila'}
+          {error || 'Student not found.'}
         </div>
         <button
           type="button"
@@ -148,7 +149,7 @@ export default function StudentDetail({ studentId, onBack, onEdit }) {
 
         <dl className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-            <dt className="text-slate-500 font-medium">Student Naam</dt>
+            <dt className="text-slate-500 font-medium">Student Name</dt>
             <dd className="text-slate-900 font-semibold mt-1">{student.student_name}</dd>
           </div>
 
@@ -178,7 +179,7 @@ export default function StudentDetail({ studentId, onBack, onEdit }) {
           </div>
 
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-            <dt className="text-slate-500 font-medium">Parent Naam</dt>
+            <dt className="text-slate-500 font-medium">Parent Name</dt>
             <dd className="text-slate-900 font-semibold mt-1">{student.parent_name}</dd>
           </div>
 
@@ -218,7 +219,7 @@ export default function StudentDetail({ studentId, onBack, onEdit }) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mb-8">
             <div>
-              <span className="text-slate-500 block">Student Naam</span>
+              <span className="text-slate-500 block">Student Name</span>
               <span className="font-semibold text-slate-900">{slip.student_name}</span>
             </div>
             <div>
@@ -232,7 +233,7 @@ export default function StudentDetail({ studentId, onBack, onEdit }) {
               </span>
             </div>
             <div>
-              <span className="text-slate-500 block">Parent Naam</span>
+              <span className="text-slate-500 block">Parent Name</span>
               <span className="font-semibold text-slate-900">{slip.parent_name || '-'}</span>
             </div>
             <div>

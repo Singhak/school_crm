@@ -132,7 +132,7 @@ test('STORY-401 Teacher API Golden Tests (1-6)', async () => {
     const dupJson = await dupRes.json();
     assert.equal(dupRes.status, 409);
     assert.equal(dupJson.success, false);
-    assert.equal(dupJson.message, 'Is Mobile par Teacher pehle se hai');
+    assert.equal(dupJson.message, 'A teacher with this mobile number already exists.');
     assert.equal(store.length, 1);
 
     // Test 3: Mobile 10 Digit Validation
@@ -147,7 +147,7 @@ test('STORY-401 Teacher API Golden Tests (1-6)', async () => {
     const badMobileJson = await badMobileRes.json();
     assert.equal(badMobileRes.status, 400);
     assert.equal(badMobileJson.success, false);
-    assert.equal(badMobileJson.message, 'Mobile 10 digit ka hona chahiye');
+    assert.equal(badMobileJson.message, 'Mobile number must be 10 digits.');
 
     // Test 4: Search + Filter Works
     const searchRes = await fetch(`${baseUrl}/api/teachers?search=Ram&subject=Maths`, {

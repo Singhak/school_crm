@@ -1,5 +1,6 @@
 import React from 'react';
 import { BellIcon, CheckCircleIcon } from './Icons';
+import { MESSAGES } from '../constants/messages';
 
 function formatCurrency(amount) {
   const num = Number(amount);
@@ -8,9 +9,9 @@ function formatCurrency(amount) {
 }
 
 function formatDate(dateVal) {
-  if (!dateVal) return 'Abhi tak nahi bheja';
+  if (!dateVal) return MESSAGES.NOT_SENT_YET;
   const d = new Date(dateVal);
-  if (Number.isNaN(d.getTime())) return 'Abhi tak nahi bheja';
+  if (Number.isNaN(d.getTime())) return MESSAGES.NOT_SENT_YET;
   return d.toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',
@@ -84,10 +85,10 @@ export default function DueCard({
           )}
           <span>
             {isSending
-              ? 'Bhej rahe hain...'
+              ? MESSAGES.BTN_SENDING
               : isReminded
-                ? 'Reminder bhej diya'
-                : 'Reminder Bhejo'}
+                ? MESSAGES.FEE_REMINDER_SENT
+                : MESSAGES.FEE_SEND_REMINDER}
           </span>
         </button>
       </div>

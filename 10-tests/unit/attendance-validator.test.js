@@ -38,7 +38,7 @@ test('validateMarkAttendance rejects future date with required error message', (
   });
 
   assert.equal(res.valid, false);
-  assert.ok(res.errors.includes('Future date par Attendance nahi mark kar sakte'));
+  assert.ok(res.errors.includes('Attendance cannot be marked for a future date.'));
 });
 
 test('validateMarkAttendance rejects duplicate studentId in same payload', () => {
@@ -53,7 +53,7 @@ test('validateMarkAttendance rejects duplicate studentId in same payload', () =>
   });
 
   assert.equal(res.valid, false);
-  assert.ok(res.errors.some((e) => e.includes('ek hi Attendance')));
+  assert.ok(res.errors.some((e) => e.includes('one attendance entry per day')));
 });
 
 test('normalizeDateOnly parses YYYY-MM-DD to UTC midnight', () => {

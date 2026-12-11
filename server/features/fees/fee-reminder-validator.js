@@ -15,7 +15,7 @@ function validateDueQuery(query = {}) {
   if (query.minDue !== undefined && query.minDue !== null && String(query.minDue).trim() !== '') {
     const parsed = Number(query.minDue);
     if (!Number.isFinite(parsed) || parsed < 0) {
-      errors.push('minDue 0 ya usse zyada number hona chahiye');
+      errors.push('minDue must be 0 or greater.');
     } else {
       minDue = Math.round(parsed * 100) / 100;
     }
@@ -39,11 +39,11 @@ function validateSingleReminderInput(studentId, body = {}) {
   const channel = cleanString(body.channel || 'WhatsApp') || 'WhatsApp';
 
   if (!cleanStudentId) {
-    errors.push('Student ID chahiye');
+    errors.push('Student ID is required.');
   }
 
   if (!REMINDER_CHANNELS.includes(channel)) {
-    errors.push('Channel sirf WhatsApp ho sakta hai');
+    errors.push('Channel must be WhatsApp.');
   }
 
   return {
@@ -66,13 +66,13 @@ function validateBulkReminderInput(body = {}) {
   let studentIds = null;
   if (body.studentIds !== undefined && body.studentIds !== null) {
     if (!Array.isArray(body.studentIds)) {
-      errors.push('studentIds ek array hona chahiye');
+      errors.push('studentIds must be an array.');
     } else {
       studentIds = body.studentIds
         .map((id) => cleanString(id ? String(id) : ''))
         .filter(Boolean);
       if (studentIds.length > MAX_BULK_REMINDERS) {
-        errors.push(`Ek baar me max ${MAX_BULK_REMINDERS} students ko hi reminder bhej sakte hain`);
+        errors.push(`Cannot send reminders to more than ${MAX_BULK_REMINDERS} students at once.`);
       }
     }
   }
@@ -81,14 +81,14 @@ function validateBulkReminderInput(body = {}) {
   if (body.minDue !== undefined && body.minDue !== null && String(body.minDue).trim() !== '') {
     const parsed = Number(body.minDue);
     if (!Number.isFinite(parsed) || parsed < 0) {
-      errors.push('minDue 0 ya usse zyada number hona chahiye');
+      errors.push('minDue must be 0 or greater.');
     } else {
       minDue = Math.round(parsed * 100) / 100;
     }
   }
 
   if (!REMINDER_CHANNELS.includes(channel)) {
-    errors.push('Channel sirf WhatsApp ho sakta hai');
+    errors.push('Channel must be WhatsApp.');
   }
 
   return {

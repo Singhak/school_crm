@@ -53,14 +53,14 @@ function validateMarkAttendance(payload = {}) {
   const errors = [];
   const className = String(payload.className || payload.class || '').trim();
   if (!className) {
-    errors.push('Class select karna zaroori hai');
+    errors.push('Please select a class.');
   }
 
   const normalizedDate = normalizeDateOnly(payload.date);
   if (!normalizedDate) {
-    errors.push('Sahi date select karo');
+    errors.push('Please select a valid date.');
   } else if (isFutureDate(normalizedDate)) {
-    errors.push('Future date par Attendance nahi mark kar sakte');
+    errors.push('Attendance cannot be marked for a future date.');
   }
 
   const rawRecords = Array.isArray(payload.records)
@@ -70,7 +70,7 @@ function validateMarkAttendance(payload = {}) {
       : [];
 
   if (rawRecords.length === 0) {
-    errors.push('Kam se kam ek Student ki Attendance honi chahiye');
+    errors.push('Attendance for at least one student is required.');
   }
 
   const seenStudentIds = new Set();
@@ -82,18 +82,18 @@ function validateMarkAttendance(payload = {}) {
     const status = String(item.status || 'Present').trim();
 
     if (!studentId) {
-      errors.push(`Row ${i + 1}: Student ID zaroori hai`);
+      errors.push(`Row ${i + 1}: Student ID is required.`);
       continue;
     }
 
     if (seenStudentIds.has(studentId)) {
-      errors.push('Ek Student ki ek din me ek hi Attendance ho sakti hai');
+      errors.push('A student can only have one attendance entry per day.');
       continue;
     }
     seenStudentIds.add(studentId);
 
     if (!MARKABLE_STATUSES.includes(status)) {
-      errors.push(`Row ${i + 1}: Status Present, Absent ya Late hona chahiye`);
+      errors.push(`Row ${i + 1}: Status must be Present, Absent, or Late.`);
       continue;
     }
 

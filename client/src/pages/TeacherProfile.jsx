@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CalendarIcon, RefreshIcon, UsersIcon } from '../components/Icons';
 import { getTeacher, updateTeacher } from '../services/teacherService';
+import { MESSAGES } from '../constants/messages';
 
 const DEFAULT_SUBJECTS = [
   'Maths',
@@ -105,10 +106,10 @@ export default function TeacherProfile({ teacherId, onBack }) {
     setSuccessMsg('');
     const errs = {};
     if (!form.name.trim()) {
-      errs.name = 'Teacher Naam chahiye';
+      errs.name = MESSAGES.TEACHER_NAME_REQUIRED;
     }
     if (form.salary !== '' && (!Number.isFinite(Number(form.salary)) || Number(form.salary) < 0)) {
-      errs.salary = 'Salary valid number honi chahiye';
+      errs.salary = 'Salary must be a valid number.';
     }
     setFieldErrors(errs);
     if (Object.keys(errs).length > 0) return;
@@ -124,9 +125,9 @@ export default function TeacherProfile({ teacherId, onBack }) {
       });
       setTeacher(res.data);
       setEditing(false);
-      setSuccessMsg('Teacher Profile update ho gaya');
+      setSuccessMsg('Teacher profile updated successfully.');
     } catch (err) {
-      setActionError(err.message || 'Teacher update karne me error aaya');
+      setActionError(err.message || MESSAGES.UPDATE_FAILED);
     } finally {
       setSaving(false);
     }
@@ -142,9 +143,9 @@ export default function TeacherProfile({ teacherId, onBack }) {
     try {
       const res = await updateTeacher(teacherId, { status: nextStatus });
       setTeacher(res.data);
-      setSuccessMsg(`Teacher ${nextStatus} ho gaya`);
+      setSuccessMsg(`Teacher status updated to ${nextStatus}.`);
     } catch (err) {
-      setActionError(err.message || 'Status update karne me error aaya');
+      setActionError(err.message || MESSAGES.UPDATE_FAILED);
     } finally {
       setSaving(false);
     }
@@ -166,9 +167,9 @@ export default function TeacherProfile({ teacherId, onBack }) {
       >
         <div>
           <p className="text-sm font-semibold text-red-700">
-            {error || 'Teacher nahi mila'}
+            {error || 'Teacher not found.'}
           </p>
-          <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+          <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -279,7 +280,7 @@ export default function TeacherProfile({ teacherId, onBack }) {
         {!editing ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
             <div>
-              <p className="text-slate-500 font-medium">Naam</p>
+              <p className="text-slate-500 font-medium">Name</p>
               <p className="text-slate-900 font-semibold mt-0.5">{teacher.name}</p>
             </div>
             <div>
@@ -325,7 +326,7 @@ export default function TeacherProfile({ teacherId, onBack }) {
                     </span>
                   ))
                 ) : (
-                  <span className="text-slate-400">Koi subject assigned nahi hai</span>
+                  <span className="text-slate-400">{MESSAGES.TEACHER_NO_SUBJECT}</span>
                 )}
               </div>
             </div>
@@ -335,7 +336,7 @@ export default function TeacherProfile({ teacherId, onBack }) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="edit-teacher-name" className={LABEL_CLASS}>
-                  Naam <span className="text-red-600">*</span>
+                  Name <span className="text-red-600">*</span>
                 </label>
                 <input
                   id="edit-teacher-name"
@@ -364,7 +365,7 @@ export default function TeacherProfile({ teacherId, onBack }) {
                   readOnly
                   className="w-full h-[44px] rounded-[10px] border border-slate-200 bg-slate-100 px-3 text-sm text-slate-500 cursor-not-allowed"
                 />
-                <p className="text-xs text-slate-500 mt-1">Mobile number change nahi ho sakta</p>
+                <p className="text-xs text-slate-500 mt-1">Mobile number cannot be changed.</p>
               </div>
 
               <div>
@@ -449,7 +450,7 @@ export default function TeacherProfile({ teacherId, onBack }) {
                   className={INPUT_CLASS}
                   value={customSubject}
                   onChange={(e) => setCustomSubject(e.target.value)}
-                  placeholder="Naya subject add karo"
+                  placeholder="Add new subject"
                 />
                 <button
                   type="button"

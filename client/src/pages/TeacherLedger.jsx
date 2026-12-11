@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import LedgerRow from '../components/LedgerRow';
+import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
   BarChartIcon,
@@ -52,7 +53,7 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
       setTeachers(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       setSearchError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setTeachers([]);
     } finally {
@@ -73,7 +74,7 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
       setLedger(res.data || null);
     } catch (err) {
       setLedgerError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setLedger(null);
     } finally {
@@ -141,11 +142,11 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
       });
 
       closeCorrectionModal();
-      setSuccessMsg('Teacher attendance correction save ho gayi. Original record safe hai.');
+      setSuccessMsg('Teacher attendance correction saved. Original record preserved.');
       await loadLedger(selectedTeacherId);
     } catch (err) {
       setCorrectionFormError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
     } finally {
       setSubmittingCorrection(false);
@@ -232,7 +233,7 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
       {/* Search Teacher Card */}
       <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
         <h2 className="text-lg font-semibold text-slate-900">
-          Teacher Search Karo / शिक्षक खोजें
+          Search Teacher
         </h2>
 
         <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-3">
@@ -242,7 +243,7 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Teacher Naam ya Subject likho..."
+              placeholder="Enter teacher name or subject..."
               aria-label="Search Teacher"
               className={`${INPUT_CLASS} pl-9`}
             />
@@ -330,9 +331,9 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
             <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-2">
               <UsersIcon className="w-6 h-6" />
             </div>
-            <p className="text-sm font-semibold text-slate-900">Koi Teacher nahi mila</p>
+            <p className="text-sm font-semibold text-slate-900">{MESSAGES.TEACHER_EMPTY_TITLE}</p>
             <p className="text-xs text-slate-500 mt-0.5">
-              Doosra naam ya Subject try karo
+              Try a different name or subject.
             </p>
           </div>
         ) : null}
@@ -351,7 +352,7 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
         <section className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           {loadingLedger ? (
             <div className="p-10 text-center text-sm text-slate-500">
-              Teacher Ledger load ho raha hai...
+              Loading teacher ledger...
             </div>
           ) : ledgerError ? (
             <div className="p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-red-50">
@@ -396,10 +397,10 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
                     <ClipboardListIcon className="w-6 h-6" />
                   </div>
                   <p className="text-base font-semibold text-slate-900">
-                    Koi Attendance record nahi mila
+                    No Attendance Records Found
                   </p>
                   <p className="text-sm text-slate-500 mt-1">
-                    Is Teacher ki abhi tak koi attendance mark nahi hui hai
+                    No attendance has been marked for this teacher yet.
                   </p>
                 </div>
               ) : (
@@ -439,10 +440,10 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
             <ClipboardListIcon className="w-6 h-6" />
           </div>
           <p className="text-base font-semibold text-slate-900">
-            Teacher Select Karo
+            Select a Teacher
           </p>
           <p className="text-sm text-slate-500 mt-1">
-            Upar list me se kisi Teacher par click karo unka Attendance Ledger aur Correction history dekhne ke liye
+            Click on a teacher from the list above to view their Attendance Ledger and Correction History.
           </p>
         </section>
       )}
@@ -465,7 +466,7 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
                   Teacher Attendance Correction
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Original entry delete ya edit nahi hogi — nayi audit entry banegi.
+                  Original entry will not be deleted or edited — a new audit entry will be created.
                 </p>
               </div>
               <button
@@ -530,7 +531,7 @@ export default function TeacherLedger({ initialTeacherId = '' }) {
                     setReason(e.target.value);
                     if (reasonError) setReasonError('');
                   }}
-                  placeholder="Correction ka reason likho (e.g. Galat mark ho gaya)..."
+                  placeholder="Enter reason for correction (e.g. Incorrectly marked)..."
                   className="w-full rounded-[10px] border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
                 />
                 {reasonError ? (

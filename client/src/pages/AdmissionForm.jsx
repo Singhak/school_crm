@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { convertEnquiryToAdmission } from '../services/admissionService';
+import { MESSAGES } from '../constants/messages';
 
 const INPUT_CLASS =
   'w-full h-[44px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
@@ -45,7 +46,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
 
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState(
-    isLostEnquiry ? 'Lost enquiry se Admission nahi hoga' : ''
+    isLostEnquiry ? MESSAGES.ADMISSION_LOST_ENQUIRY : ''
   );
   const [isSaving, setIsSaving] = useState(false);
 
@@ -54,25 +55,25 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
     if (isSaving || !enquiry) return;
 
     if (isLostEnquiry) {
-      setFormError('Lost enquiry se Admission nahi hoga');
+      setFormError(MESSAGES.ADMISSION_LOST_ENQUIRY);
       return;
     }
 
     const nextErrors = {};
     if (!studentName.trim()) {
-      nextErrors.studentName = 'Student Naam chahiye';
+      nextErrors.studentName = MESSAGES.STUDENT_NAME_REQUIRED;
     }
     if (!mobile.trim() || !/^\d{10}$/.test(mobile.trim())) {
-      nextErrors.mobile = 'Mobile No 10 digit ka hona chahiye';
+      nextErrors.mobile = MESSAGES.MOBILE_INVALID;
     }
     if (!className.trim()) {
-      nextErrors.className = 'Class chahiye';
+      nextErrors.className = MESSAGES.CLASS_REQUIRED;
     }
     if (!section.trim()) {
-      nextErrors.section = 'Section chahiye';
+      nextErrors.section = 'Section is required.';
     }
     if (!admissionDate) {
-      nextErrors.admissionDate = 'Admission Date chahiye';
+      nextErrors.admissionDate = 'Admission date is required.';
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -106,7 +107,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
         onSuccess(res.data);
       }
     } catch (err) {
-      setFormError(err.message || 'Admission save karne me error aaya');
+      setFormError(err.message || MESSAGES.SAVE_FAILED);
     } finally {
       setIsSaving(false);
     }
@@ -118,7 +119,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
         <div>
           <h2 className="text-lg font-semibold text-slate-900">Convert To Admission</h2>
           <p className="text-sm text-slate-500 mt-0.5">
-            Enquiry se auto-fill details check karein aur Admission save karein
+            Verify auto-filled enquiry details and save the admission.
           </p>
         </div>
         {onCancel ? (
@@ -179,7 +180,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
 
           <div>
             <label htmlFor="student-name" className={LABEL_CLASS}>
-              Student Naam <span className="text-red-600">*</span>
+              Student Name <span className="text-red-600">*</span>
             </label>
             <input
               id="student-name"
@@ -187,7 +188,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
               className={INPUT_CLASS}
               value={studentName}
               onChange={(e) => setStudentName(e.target.value)}
-              placeholder="Student ka naam likho"
+              placeholder="Enter student name"
             />
             {fieldErrors.studentName ? (
               <p className="text-xs text-red-600 mt-1" role="alert">
@@ -247,7 +248,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
 
           <div>
             <label htmlFor="parent-name" className={LABEL_CLASS}>
-              Parent Naam <span className="text-red-600">*</span>
+              Parent Name <span className="text-red-600">*</span>
             </label>
             <input
               id="parent-name"
@@ -255,13 +256,13 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
               className={INPUT_CLASS}
               value={parentName}
               onChange={(e) => setParentName(e.target.value)}
-              placeholder="Parent ka naam likho"
+              placeholder="Enter parent name"
             />
           </div>
 
           <div>
             <label htmlFor="guardian-name" className={LABEL_CLASS}>
-              Guardian Naam
+              Guardian Name
             </label>
             <input
               id="guardian-name"
@@ -269,7 +270,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
               className={INPUT_CLASS}
               value={guardianName}
               onChange={(e) => setGuardianName(e.target.value)}
-              placeholder="Guardian ka naam (agar alag ho)"
+              placeholder="Enter guardian name (if different)"
             />
           </div>
 
@@ -283,7 +284,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
               className={INPUT_CLASS}
               value={className}
               onChange={(e) => setClassName(e.target.value)}
-              placeholder="Class likho (e.g. Class 1)"
+              placeholder="Enter class (e.g. Class 1)"
             />
             {fieldErrors.className ? (
               <p className="text-xs text-red-600 mt-1" role="alert">
@@ -302,7 +303,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
               className={INPUT_CLASS}
               value={section}
               onChange={(e) => setSection(e.target.value)}
-              placeholder="Section likho (e.g. A, B)"
+              placeholder="Enter section (e.g. A, B)"
             />
             {fieldErrors.section ? (
               <p className="text-xs text-red-600 mt-1" role="alert">
@@ -321,7 +322,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
               className={INPUT_CLASS}
               value={rollNo}
               onChange={(e) => setRollNo(e.target.value)}
-              placeholder="Roll No likho"
+              placeholder="Enter roll number"
             />
           </div>
 
@@ -335,7 +336,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
               value={feePlan}
               onChange={(e) => setFeePlan(e.target.value)}
             >
-              <option value="">Fee Plan chunein</option>
+              <option value="">Select Fee Plan</option>
               {FEE_PLANS.map((plan) => (
                 <option key={plan} value={plan}>
                   {plan}
@@ -354,7 +355,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
               value={category}
               onChange={(e) => setCategory(e.target.value)}
             >
-              <option value="">Category chunein</option>
+              <option value="">Select Category</option>
               {CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
@@ -373,7 +374,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
               value={bloodGroup}
               onChange={(e) => setBloodGroup(e.target.value)}
             >
-              <option value="">Blood Group chunein</option>
+              <option value="">Select Blood Group</option>
               {BLOOD_GROUPS.map((bg) => (
                 <option key={bg} value={bg}>
                   {bg}
@@ -392,7 +393,7 @@ export default function AdmissionForm({ enquiry, onSuccess, onCancel }) {
               className={INPUT_CLASS}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="Pura pata likho"
+              placeholder="Enter full address"
             />
           </div>
         </div>

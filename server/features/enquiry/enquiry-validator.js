@@ -22,35 +22,35 @@ function validateEnquiryInput(payload = {}) {
   const dobRaw = cleanString(payload.dob);
   const followupDateRaw = cleanString(payload.followup_date);
 
-  if (!student_name) errors.push('Student Naam chahiye');
-  if (!class_seeking) errors.push('Class Seeking chahiye');
-  if (!parent_name) errors.push('Parent Naam chahiye');
+  if (!student_name) errors.push('Student name is required.');
+  if (!class_seeking) errors.push('Class seeking is required.');
+  if (!parent_name) errors.push('Parent name is required.');
 
   if (!mobile) {
-    errors.push('Mobile chahiye');
+    errors.push('Mobile number is required.');
   } else if (!TEN_DIGIT_REGEX.test(mobile)) {
-    errors.push('Mobile 10 digit ka hona chahiye');
+    errors.push('Mobile number must be 10 digits.');
   }
 
   if (whatsapp_no && !TEN_DIGIT_REGEX.test(whatsapp_no)) {
-    errors.push('WhatsApp No 10 digit ka hona chahiye');
+    errors.push('WhatsApp number must be 10 digits.');
   }
 
   if (!source) {
-    errors.push('Source chahiye');
+    errors.push('Source is required.');
   } else if (!ENQUIRY_SOURCES.includes(source)) {
-    errors.push('Source sahi nahi hai');
+    errors.push('Invalid source.');
   }
 
   if (gender && !ENQUIRY_GENDERS.includes(gender)) {
-    errors.push('Gender sahi nahi hai');
+    errors.push('Invalid gender.');
   }
 
   let dob = null;
   if (dobRaw) {
     const parsedDob = new Date(dobRaw);
     if (Number.isNaN(parsedDob.getTime())) {
-      errors.push('DOB sahi format me nahi hai');
+      errors.push('Invalid date of birth format.');
     } else {
       dob = parsedDob;
     }
@@ -62,7 +62,7 @@ function validateEnquiryInput(payload = {}) {
   if (followupDateRaw) {
     const parsedFollowup = new Date(followupDateRaw);
     if (Number.isNaN(parsedFollowup.getTime())) {
-      errors.push('Follow-up Date sahi format me nahi hai');
+      errors.push('Invalid follow-up date format.');
     } else {
       followup_date = parsedFollowup;
     }
@@ -113,19 +113,19 @@ function validateFollowupInput(payload = {}, { now = new Date() } = {}) {
   const followup_remark = cleanString(rawRemark);
 
   if (!followup_remark) {
-    errors.push('Follow-up Remark chahiye');
+    errors.push('Follow-up remark is required.');
   }
 
   const rawStatus = payload.status !== undefined ? cleanString(payload.status) : '';
   if (rawStatus && !ENQUIRY_STATUSES.includes(rawStatus)) {
-    errors.push('Status sahi nahi hai');
+    errors.push('Invalid status.');
   }
 
   const rawLostReason =
     payload.lost_reason !== undefined ? payload.lost_reason : payload.lostReason;
   const lost_reason = cleanString(rawLostReason);
   if ((rawStatus === 'lost' || rawStatus === 'rejected') && !lost_reason) {
-    errors.push('Lost Reason chahiye');
+    errors.push('Lost reason is required.');
   }
 
   const rawNextDate =
@@ -142,12 +142,12 @@ function validateFollowupInput(payload = {}, { now = new Date() } = {}) {
   if (nextDateStr) {
     const parsed = new Date(nextDateStr);
     if (Number.isNaN(parsed.getTime())) {
-      errors.push('Next Follow-up Date sahi format me nahi hai');
+      errors.push('Invalid next follow-up date format.');
     } else {
       const todayStr = getLocalDateString(now);
       const { start: startOfToday } = getUtcDayBounds(todayStr);
       if (parsed < startOfToday) {
-        errors.push('Follow-up Date aaj se pehle ki nahi ho sakti');
+        errors.push('Follow-up date cannot be in the past.');
       } else {
         next_followup_date = parsed;
       }

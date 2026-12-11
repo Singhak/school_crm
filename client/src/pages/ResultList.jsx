@@ -11,6 +11,7 @@ import {
   XCircleIcon,
 } from '../components/Icons';
 import { getExams, getResult, publishResult } from '../services/examService';
+import { MESSAGES } from '../constants/messages';
 
 const CLASS_OPTIONS = [
   'Nursery',
@@ -77,7 +78,7 @@ export default function ResultList({
         setSelectedClass(list[0].className || '');
       }
     } catch (err) {
-      setFetchError(err.message || 'Server chal raha hai? Check karo');
+      setFetchError(err.message || MESSAGES.SERVER_UNREACHABLE);
     } finally {
       setLoadingExams(false);
     }
@@ -113,10 +114,10 @@ export default function ResultList({
             : ex
         )
       );
-      setPublishMessage('Result Publish ho gaya');
+      setPublishMessage('Result published successfully.');
       setShowPublishConfirm(false);
     } catch (err) {
-      setPublishError(err.message || 'Result Publish karne me error aaya');
+      setPublishError(err.message || MESSAGES.UPDATE_FAILED);
       setShowPublishConfirm(false);
     } finally {
       setPublishing(false);
@@ -145,7 +146,7 @@ export default function ResultList({
         }
       );
     } catch (err) {
-      setFetchError(err.message || 'Server chal raha hai? Check karo');
+      setFetchError(err.message || MESSAGES.SERVER_UNREACHABLE);
       setResults([]);
       setStats({ totalStudents: 0, passCount: 0, failCount: 0, avgPercentage: 0 });
     } finally {
@@ -273,7 +274,7 @@ export default function ResultList({
                 disabled={loadingExams || filteredExams.length === 0}
               >
                 {filteredExams.length === 0 ? (
-                  <option value="">Koi Exam nahi mila</option>
+                  <option value="">No exams found</option>
                 ) : (
                   filteredExams.map((ex) => (
                     <option key={ex._id} value={ex._id}>
@@ -296,7 +297,7 @@ export default function ResultList({
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Student naam ya Roll No..."
+                placeholder="Search by student name or roll no..."
                 className={INPUT_CLASS}
               />
             </div>
@@ -334,7 +335,7 @@ export default function ResultList({
                   onClick={() => onGoToResultNotify(selectedExamId)}
                   className="h-[44px] px-4 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer"
                 >
-                  Parent Notify Karein
+                  Notify Parents
                 </button>
               ) : null}
               <button
@@ -371,7 +372,7 @@ export default function ResultList({
               Result Publish Confirm
             </h3>
             <p className="text-sm text-slate-700">
-              Kya aap Result Publish karna chahte hain? Publish ke baad Marks Entry block ho jayegi.
+              Are you sure you want to publish the result? Marks entry will be locked after publishing.
             </p>
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
@@ -388,7 +389,7 @@ export default function ResultList({
                 disabled={publishing}
                 className="h-[44px] px-5 rounded-[10px] bg-green-600 hover:bg-green-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
               >
-                {publishing ? 'Publishing...' : 'Haan, Publish Karein'}
+                {publishing ? 'Publishing...' : 'Yes, Publish'}
               </button>
             </div>
           </div>
@@ -403,7 +404,7 @@ export default function ResultList({
               <AlertCircleIcon className="w-5 h-5 text-red-600" />
               <span>{fetchError}</span>
             </div>
-            <p className="text-xs text-red-600 mt-1">Server chal raha hai? Check karo</p>
+            <p className="text-xs text-red-600 mt-1">{MESSAGES.SERVER_UNREACHABLE}</p>
           </div>
           <button
             type="button"
@@ -419,7 +420,7 @@ export default function ResultList({
       {/* Result List / Table */}
       {!fetchError && (loadingExams || loadingResults) ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center">
-          <p className="text-sm font-medium text-slate-600">Result calculate ho raha hai...</p>
+          <p className="text-sm font-medium text-slate-600">Calculating results...</p>
         </div>
       ) : !fetchError && visibleResults.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center space-y-4">
@@ -427,11 +428,11 @@ export default function ResultList({
             <ClipboardListIcon className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900">Marks abhi nahi dale gaye</h3>
+            <h3 className="text-base font-bold text-slate-900">No Marks Entered Yet</h3>
             <p className="text-sm text-slate-500 mt-1">
               {searchTerm.trim()
-                ? 'Search ke hisab se koi student result nahi mila.'
-                : 'Is exam ke marks entry hone ke baad result aur rank yahan dikhenge.'}
+                ? 'No student results match your search.'
+                : 'Results and ranks will appear here once marks are entered for this exam.'}
             </p>
           </div>
           {typeof onGoToMarksEntry === 'function' ? (
@@ -454,7 +455,7 @@ export default function ResultList({
                     Rank
                   </th>
                   <th className="py-3.5 px-4 text-xs font-semibold text-slate-700 uppercase">
-                    Student Naam
+                    Student Name
                   </th>
                   <th className="py-3.5 px-4 text-xs font-semibold text-slate-700 uppercase text-right">
                     Total

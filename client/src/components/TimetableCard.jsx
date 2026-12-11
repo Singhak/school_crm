@@ -1,12 +1,13 @@
 import React from 'react';
 import { CalendarIcon, ClockIcon, UsersIcon } from './Icons';
+import { MESSAGES } from '../constants/messages';
 
 export default function TimetableCard({ assign, onDelete, deleting = false }) {
   const teacherName = assign.teacherName || 'Teacher';
   const timeRange =
     assign.startTime && assign.endTime
       ? `${assign.startTime} - ${assign.endTime}`
-      : assign.startTime || assign.endTime || 'Time set nahi';
+      : assign.startTime || assign.endTime || MESSAGES.NOT_SET;
 
   return (
     <article
@@ -51,7 +52,7 @@ export default function TimetableCard({ assign, onDelete, deleting = false }) {
           disabled={deleting}
           className="w-full h-[44px] rounded-[10px] border border-red-200 bg-white hover:bg-red-50 text-sm font-semibold text-red-600 cursor-pointer disabled:opacity-50 transition-colors"
         >
-          {deleting ? 'Delete ho raha hai...' : 'Assign Delete Karo'}
+          {deleting ? MESSAGES.TEACHER_ASSIGN_DELETING : MESSAGES.TEACHER_ASSIGN_DELETE}
         </button>
       ) : null}
     </article>

@@ -15,7 +15,7 @@ function validateAbsentListQuery(query = {}) {
   const rawDate = query.date;
   const targetDate = rawDate ? normalizeDateOnly(rawDate) : getTodayDateOnly();
   if (!targetDate) {
-    errors.push('Sahi date select karo');
+    errors.push('Please select a valid date.');
   }
 
   return {
@@ -36,17 +36,17 @@ function validateSingleAlertInput(studentId, body = {}) {
   const channel = cleanString(body.channel || 'WhatsApp') || 'WhatsApp';
 
   if (!cleanStudentId) {
-    errors.push('Student ID chahiye');
+    errors.push('Student ID is required.');
   }
 
   const rawDate = body.date;
   const targetDate = rawDate ? normalizeDateOnly(rawDate) : getTodayDateOnly();
   if (!targetDate) {
-    errors.push('Sahi date select karo');
+    errors.push('Please select a valid date.');
   }
 
   if (!REMINDER_CHANNELS.includes(channel)) {
-    errors.push('Channel sirf WhatsApp ho sakta hai');
+    errors.push('Channel must be WhatsApp.');
   }
 
   return {
@@ -70,25 +70,25 @@ function validateBulkAlertInput(body = {}) {
   const rawDate = body.date;
   const targetDate = rawDate ? normalizeDateOnly(rawDate) : getTodayDateOnly();
   if (!targetDate) {
-    errors.push('Sahi date select karo');
+    errors.push('Please select a valid date.');
   }
 
   let studentIds = null;
   if (body.studentIds !== undefined && body.studentIds !== null) {
     if (!Array.isArray(body.studentIds)) {
-      errors.push('studentIds ek array hona chahiye');
+      errors.push('studentIds must be an array.');
     } else {
       studentIds = body.studentIds
         .map((id) => cleanString(id ? String(id) : ''))
         .filter(Boolean);
       if (studentIds.length > MAX_BULK_ALERTS) {
-        errors.push(`Ek baar me max ${MAX_BULK_ALERTS} students ko hi alert bhej sakte hain`);
+        errors.push(`Cannot send alerts to more than ${MAX_BULK_ALERTS} students at once.`);
       }
     }
   }
 
   if (!REMINDER_CHANNELS.includes(channel)) {
-    errors.push('Channel sirf WhatsApp ho sakta hai');
+    errors.push('Channel must be WhatsApp.');
   }
 
   return {

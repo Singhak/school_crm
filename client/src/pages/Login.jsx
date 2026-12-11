@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Toast from '../components/Toast';
 import { MoonIcon, SunIcon } from '../components/Icons';
 import { useTheme } from '../context/ThemeContext';
+import { MESSAGES } from '../constants/messages';
 import api, {
   SERVER_ERROR_MSG,
   SESSION_EXPIRED_KEY,
@@ -35,7 +36,7 @@ export default function Login() {
         setToastState({
           open: true,
           title: expiredMsg || SESSION_EXPIRED_MSG,
-          subtitle: 'Aage badhne ke liye apna account login karein',
+          subtitle: MESSAGES.AUTH_LOGIN_SUBTITLE,
           tone: 'warning',
           canRetry: false,
         });
@@ -64,7 +65,7 @@ export default function Login() {
         const msg =
           (json && json.error && json.error.message) ||
           (json && json.message) ||
-          'Login details galat hain ya auth service ready nahi hai';
+          MESSAGES.AUTH_INVALID_CREDENTIALS;
         setFormError(msg);
         return;
       }
@@ -75,12 +76,12 @@ export default function Login() {
         window.location.href = '/';
         return;
       }
-      setFormError('Login response me token nahi mila');
+      setFormError(MESSAGES.AUTH_TOKEN_MISSING);
     } catch {
       setToastState({
         open: true,
         title: SERVER_ERROR_MSG,
-        subtitle: 'Thodi der baad dobara try karein',
+        subtitle: MESSAGES.SERVER_RETRY_SUBTITLE,
         tone: 'error',
         canRetry: true,
       });
@@ -95,10 +96,10 @@ export default function Login() {
 
     const nextErrors = {};
     if (!identifier.trim()) {
-      nextErrors.identifier = 'Mobile number ya Email likho';
+      nextErrors.identifier = MESSAGES.AUTH_IDENTIFIER_REQUIRED;
     }
     if (!password) {
-      nextErrors.password = 'Password likho';
+      nextErrors.password = MESSAGES.AUTH_PASSWORD_REQUIRED;
     }
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
@@ -153,7 +154,7 @@ export default function Login() {
               className={INPUT_CLASS}
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="admin@school.com ya 10-digit mobile"
+              placeholder={MESSAGES.AUTH_IDENTIFIER_PLACEHOLDER}
               autoComplete="username"
             />
             {fieldErrors.identifier ? (
@@ -176,7 +177,7 @@ export default function Login() {
               className={INPUT_CLASS}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password likho"
+              placeholder={MESSAGES.AUTH_PASSWORD_PLACEHOLDER}
               autoComplete="current-password"
             />
             {fieldErrors.password ? (
@@ -197,7 +198,7 @@ export default function Login() {
             disabled={submitting}
             className="w-full h-[44px] rounded-[10px] bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
           >
-            {submitting ? 'Logging in...' : 'Login karein'}
+            {submitting ? MESSAGES.AUTH_LOGGING_IN : MESSAGES.AUTH_LOGIN_BUTTON}
           </button>
         </form>
       </div>

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import ReportCardView from '../components/ReportCardView';
 import { AlertCircleIcon, ClipboardListIcon, RefreshIcon } from '../components/Icons';
 import { getReportCard } from '../services/examService';
+import { MESSAGES } from '../constants/messages';
 
 export default function ReportCard({ examId, studentId, onBack }) {
   const [reportCard, setReportCard] = useState(null);
@@ -21,7 +22,7 @@ export default function ReportCard({ examId, studentId, onBack }) {
       const res = await getReportCard(examId, studentId);
       setReportCard(res.data || null);
     } catch (err) {
-      setError(err.message || 'Server chal raha hai? Check karo');
+      setError(err.message || MESSAGES.SERVER_UNREACHABLE);
     } finally {
       setLoading(false);
     }
@@ -34,7 +35,7 @@ export default function ReportCard({ examId, studentId, onBack }) {
   if (loading) {
     return (
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center">
-        <p className="text-sm font-medium text-slate-600">Report Card load ho raha hai...</p>
+        <p className="text-sm font-medium text-slate-600">Loading report card...</p>
       </div>
     );
   }
@@ -46,7 +47,7 @@ export default function ReportCard({ examId, studentId, onBack }) {
           <AlertCircleIcon className="w-5 h-5 text-red-600" />
           <span>{error}</span>
         </div>
-        <p className="text-xs text-red-600">Server chal raha hai? Check karo</p>
+        <p className="text-xs text-red-600">{MESSAGES.SERVER_UNREACHABLE}</p>
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
@@ -77,9 +78,9 @@ export default function ReportCard({ examId, studentId, onBack }) {
           <ClipboardListIcon className="w-6 h-6" />
         </div>
         <div>
-          <h3 className="text-base font-bold text-slate-900">Marks abhi nahi dale gaye</h3>
+          <h3 className="text-base font-bold text-slate-900">No Marks Entered Yet</h3>
           <p className="text-sm text-slate-500 mt-1">
-            Is student ka report card abhi available nahi hai.
+            Report card is not available for this student yet.
           </p>
         </div>
         {typeof onBack === 'function' ? (

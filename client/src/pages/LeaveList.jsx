@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import LeaveCard from '../components/LeaveCard';
 import ReportCard from '../components/ReportCard';
+import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
   CalendarIcon,
@@ -86,7 +87,7 @@ export default function LeaveList() {
       }
     } catch (err) {
       setListError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setLeaves([]);
     } finally {
@@ -109,16 +110,16 @@ export default function LeaveList() {
 
     const nextErrors = {};
     if (!formStudentId) {
-      nextErrors.studentId = 'Student select karna zaroori hai';
+      nextErrors.studentId = MESSAGES.SELECT_STUDENT_FIRST;
     }
     if (!fromDate) {
-      nextErrors.fromDate = 'From Date select karo';
+      nextErrors.fromDate = 'Please select a From date.';
     }
     if (!toDate) {
-      nextErrors.toDate = 'To Date select karo';
+      nextErrors.toDate = 'Please select a To date.';
     }
     if (fromDate && toDate && fromDate > toDate) {
-      nextErrors.toDate = 'From Date To Date se bada nahi ho sakta';
+      nextErrors.toDate = MESSAGES.DATE_RANGE_INVALID;
     }
     if (!reason.trim()) {
       nextErrors.reason = 'Reason required for leave';
@@ -140,13 +141,13 @@ export default function LeaveList() {
         reason: reason.trim(),
         appliedBy: 'Admin',
       });
-      setFormSuccess('Leave apply ho gayi (Pending)');
+      setFormSuccess('Leave application submitted (Pending).');
       setFromDate('');
       setToDate('');
       setReason('');
       await loadLeaves({ studentId: filterStudentId, status: filterStatus });
     } catch (err) {
-      setFormError(err.message || 'Leave apply karne me error aaya');
+      setFormError(err.message || MESSAGES.SAVE_FAILED);
     } finally {
       setSubmitting(false);
     }
@@ -161,7 +162,7 @@ export default function LeaveList() {
     } catch (err) {
       setActionErrorMap((prev) => ({
         ...prev,
-        [leaveId]: err.message || 'Approve karne me error aaya',
+        [leaveId]: err.message || MESSAGES.UPDATE_FAILED,
       }));
     } finally {
       setActionLoadingMap((prev) => ({ ...prev, [leaveId]: false }));
@@ -177,7 +178,7 @@ export default function LeaveList() {
     } catch (err) {
       setActionErrorMap((prev) => ({
         ...prev,
-        [leaveId]: err.message || 'Reject karne me error aaya',
+        [leaveId]: err.message || MESSAGES.UPDATE_FAILED,
       }));
     } finally {
       setActionLoadingMap((prev) => ({ ...prev, [leaveId]: false }));
@@ -237,7 +238,7 @@ export default function LeaveList() {
                 }}
                 className={INPUT_CLASS}
               >
-                <option value="">Student Select Karo</option>
+                <option value="">Select Student</option>
                 {students.map((st) => (
                   <option key={st._id} value={st._id}>
                     {st.student_name} ({st.class_name}
@@ -267,7 +268,7 @@ export default function LeaveList() {
                   setFieldErrors((prev) => ({ ...prev, reason: '' }));
                 }
               }}
-              placeholder="Leave ka reason likho (jaise Bimar)"
+              placeholder="Enter reason for leave (e.g. Medical)"
               className={INPUT_PLAIN_CLASS}
             />
             {fieldErrors.reason ? (
@@ -424,7 +425,7 @@ export default function LeaveList() {
             <AlertCircleIcon className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-red-700">{listError}</p>
-              <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
             </div>
           </div>
           <button
@@ -441,23 +442,23 @@ export default function LeaveList() {
       {/* Leave Cards List */}
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center text-sm text-slate-500">
-          Leave list load ho rahi hai...
+          Loading leave requests...
         </div>
       ) : !listError && leaves.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center flex flex-col items-center gap-3">
           <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center">
             <CalendarIcon className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-slate-900">Koi Leave application nahi mili</h3>
+          <h3 className="text-base font-bold text-slate-900">No Leave Applications Found</h3>
           <p className="text-sm text-slate-500">
-            Nayi leave apply karne ke liye upar form bharein.
+            Fill out the form above to apply for leave.
           </p>
           <button
             type="button"
             onClick={() => formStudentRef.current && formStudentRef.current.focus()}
             className="h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer"
           >
-            Leave Apply Karo
+            Apply Leave
           </button>
         </div>
       ) : (

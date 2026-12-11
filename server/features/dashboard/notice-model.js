@@ -8,12 +8,12 @@ const noticeSchema = new mongoose.Schema(
   {
     title: {
       type: String,
-      required: [true, 'Title / Message required hai'],
+      required: [true, 'Title and message are required.'],
       trim: true,
     },
     message: {
       type: String,
-      required: [true, 'Title / Message required hai'],
+      required: [true, 'Title and message are required.'],
       trim: true,
     },
     className: {

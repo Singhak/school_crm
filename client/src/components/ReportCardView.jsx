@@ -85,7 +85,7 @@ export default function ReportCardView({ reportCard, onBack, onPrint }) {
         {/* Student Info Grid */}
         <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 bg-slate-50 rounded-xl border border-slate-200 p-4 mb-6">
           <div>
-            <p className="text-xs font-medium text-slate-500">Student Naam</p>
+            <p className="text-xs font-medium text-slate-500">Student Name</p>
             <p className="text-sm font-bold text-slate-900 mt-0.5">
               {student.student_name || 'Student'}
             </p>
@@ -105,7 +105,7 @@ export default function ReportCardView({ reportCard, onBack, onPrint }) {
             </p>
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Parent Naam</p>
+            <p className="text-xs font-medium text-slate-500">Parent Name</p>
             <p className="text-sm font-semibold text-slate-900 mt-0.5">
               {student.parent_name || '—'}
             </p>

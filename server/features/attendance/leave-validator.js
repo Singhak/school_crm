@@ -7,7 +7,7 @@ function validateApplyLeave(payload = {}) {
   const appliedBy = String(payload.appliedBy || '').trim() || 'Parent';
 
   if (!studentId) {
-    errors.push('Student select karna zaroori hai');
+    errors.push('Please select a student.');
   }
 
   if (!reason) {
@@ -18,14 +18,14 @@ function validateApplyLeave(payload = {}) {
   const toDate = normalizeDateOnly(payload.toDate);
 
   if (!fromDate) {
-    errors.push('Sahi From Date select karo');
+    errors.push('Please select a valid From date.');
   }
   if (!toDate) {
-    errors.push('Sahi To Date select karo');
+    errors.push('Please select a valid To date.');
   }
 
   if (fromDate && toDate && fromDate.getTime() > toDate.getTime()) {
-    errors.push('From Date To Date se bada nahi ho sakta');
+    errors.push('From date cannot be later than To date.');
   }
 
   return {
@@ -48,7 +48,7 @@ function validateRejectLeave(payload = {}) {
   const reason = String(payload.reason || payload.rejectReason || '').trim();
 
   if (!reason) {
-    errors.push('Reject karne ke liye Reason zaroori hai');
+    errors.push('A reason is required for rejection.');
   }
 
   return {

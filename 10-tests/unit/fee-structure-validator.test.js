@@ -31,9 +31,9 @@ test('validateFeeStructureInput - rejects missing className, academicYear, or em
   });
 
   assert.equal(result.valid, false);
-  assert.ok(result.errors.includes('Class chahiye'));
-  assert.ok(result.errors.includes('Academic Year chahiye'));
-  assert.ok(result.errors.includes('Kam se kam ek Fee Item chahiye'));
+  assert.ok(result.errors.includes('Class is required.'));
+  assert.ok(result.errors.includes('Academic year is required.'));
+  assert.ok(result.errors.includes('At least one fee item is required.'));
 });
 
 test('validateFeeStructureInput - rejects negative amount or invalid item type', () => {

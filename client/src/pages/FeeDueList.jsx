@@ -13,6 +13,7 @@ import {
 } from '../components/Icons';
 import { getDueFees } from '../services/feeService';
 import { sendBulkFeeReminder, sendFeeReminder } from '../services/notificationService';
+import { MESSAGES } from '../constants/messages';
 
 const CLASS_OPTIONS = [
   'Nursery',
@@ -84,7 +85,7 @@ export default function FeeDueList() {
         });
       }
     } catch (err) {
-      setListError(err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo');
+      setListError(err.message || MESSAGES.SERVER_UNREACHABLE);
       setDueList([]);
     } finally {
       setLoading(false);
@@ -125,7 +126,7 @@ export default function FeeDueList() {
       const res = await sendFeeReminder(studentId, { channel: 'WhatsApp' });
       const sentAt = (res && res.data && res.data.sentAt) || new Date().toISOString();
 
-      setSuccessMap((prev) => ({ ...prev, [studentId]: 'Reminder bhej diya' }));
+      setSuccessMap((prev) => ({ ...prev, [studentId]: MESSAGES.FEE_REMINDER_SENT }));
       setDueList((prev) =>
         prev.map((item) =>
           String(item.studentId || item._id) === String(studentId)
@@ -140,7 +141,7 @@ export default function FeeDueList() {
     } catch (err) {
       setErrorMap((prev) => ({
         ...prev,
-        [studentId]: err.message || 'Reminder bhejne me error aaya',
+        [studentId]: err.message || MESSAGES.NOTIFICATION_SEND_FAILED,
       }));
     } finally {
       setSendingMap((prev) => ({ ...prev, [studentId]: false }));
@@ -161,7 +162,7 @@ export default function FeeDueList() {
         .map((item) => item.studentId || item._id);
 
       if (targetIds.length === 0) {
-        setBulkError('Aaj sabhi due students ko reminder pehle hi bheja ja chuka hai');
+        setBulkError('Reminders have already been sent to all due students today.');
         setIsBulkSending(false);
         return;
       }
@@ -178,8 +179,8 @@ export default function FeeDueList() {
 
       setBulkSuccess(
         sentCount > 0
-          ? `${sentCount} students ko Reminder bhej diya`
-          : 'Koi naya reminder nahi bheja gaya'
+          ? `Reminder sent to ${sentCount} student(s).`
+          : 'No new reminders were sent.'
       );
 
       if (sentIdSet.size > 0) {
@@ -187,7 +188,7 @@ export default function FeeDueList() {
         setSuccessMap((prev) => {
           const next = { ...prev };
           sentIdSet.forEach((id) => {
-            next[id] = 'Reminder bhej diya';
+            next[id] = MESSAGES.FEE_REMINDER_SENT;
           });
           return next;
         });
@@ -205,7 +206,7 @@ export default function FeeDueList() {
         }));
       }
     } catch (err) {
-      setBulkError(err.message || 'Bulk reminder bhejne me error aaya');
+      setBulkError(err.message || MESSAGES.NOTIFICATION_SEND_FAILED);
     } finally {
       setIsBulkSending(false);
     }
@@ -217,7 +218,7 @@ export default function FeeDueList() {
         <div>
           <h2 className="text-xl font-bold text-slate-900">Fee Due List &amp; Reminders</h2>
           <p className="text-sm text-slate-500 mt-1">
-            Sirf due wale students ki list aur WhatsApp fee reminder
+            List of students with pending dues and WhatsApp fee reminders
           </p>
         </div>
 
@@ -228,7 +229,7 @@ export default function FeeDueList() {
           className="w-full md:w-auto h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           <BellIcon className="w-[18px] h-[18px]" />
-          <span>{isBulkSending ? 'Bulk Reminder bhej rahe hain...' : 'Bulk Reminder Bhejo (Max 50)'}</span>
+          <span>{isBulkSending ? 'Sending Bulk Reminders...' : 'Send Bulk Reminder (Max 50)'}</span>
         </button>
       </div>
 
@@ -237,7 +238,7 @@ export default function FeeDueList() {
         <ReportCard
           title="Total Due"
           value={formatCurrency(stats.totalDue)}
-          subtitle="Kul baki school fee"
+          subtitle="Total pending school fees"
           badge="Due"
           tone="amber"
           Icon={WalletIcon}
@@ -245,7 +246,7 @@ export default function FeeDueList() {
         <ReportCard
           title="Due Students"
           value={String(stats.dueStudents || 0)}
-          subtitle="Fee jama karna baki hai"
+          subtitle="Fee payment pending"
           badge="Pending"
           tone="red"
           Icon={UsersIcon}
@@ -253,7 +254,7 @@ export default function FeeDueList() {
         <ReportCard
           title="Paid Students"
           value={String(stats.paidStudents || 0)}
-          subtitle="Full fee jama ho chuki hai"
+          subtitle="Full fees paid"
           badge="Paid"
           tone="green"
           Icon={CheckCircleIcon}
@@ -261,7 +262,7 @@ export default function FeeDueList() {
         <ReportCard
           title="Reminder Sent Today"
           value={String(stats.reminderSentToday || 0)}
-          subtitle="Aaj WhatsApp reminders"
+          subtitle="WhatsApp reminders today"
           badge="Today"
           tone="primary"
           Icon={BellIcon}
@@ -294,7 +295,7 @@ export default function FeeDueList() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label htmlFor="due-search" className={LABEL_CLASS}>
-              Student Search (Naam / Admission No)
+              Search Student (Name / Admission No.)
             </label>
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
@@ -305,7 +306,7 @@ export default function FeeDueList() {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Student ka naam ya Admission No likho"
+                placeholder="Search by student name or admission no..."
                 className={INPUT_CLASS}
               />
             </div>
@@ -325,7 +326,7 @@ export default function FeeDueList() {
                 onChange={handleClassChange}
                 className={INPUT_CLASS}
               >
-                <option value="">Sabhi Classes</option>
+                <option value="">All Classes</option>
                 {CLASS_OPTIONS.map((cls) => (
                   <option key={cls} value={cls}>
                     {cls}
@@ -365,7 +366,7 @@ export default function FeeDueList() {
             </div>
             <div>
               <p className="text-sm font-semibold text-red-600">{listError}</p>
-              <p className="text-xs text-slate-500 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-xs text-slate-500 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
             </div>
           </div>
           <button
@@ -379,7 +380,7 @@ export default function FeeDueList() {
         </div>
       ) : loading ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 text-sm text-slate-500">
-          Due list load ho rahi hai...
+          Loading due list...
         </div>
       ) : dueList.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center flex flex-col items-center gap-3">
@@ -387,9 +388,9 @@ export default function FeeDueList() {
             <BellIcon className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900">Koi due wala student nahi mila</h3>
+            <h3 className="text-base font-bold text-slate-900">No Due Students Found</h3>
             <p className="text-sm text-slate-500 mt-1">
-              Filter badalkar dekhein ya list refresh karein
+              Try changing the filters or refreshing the list.
             </p>
           </div>
           <button

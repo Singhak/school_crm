@@ -8,16 +8,16 @@ const resultNotificationSchema = new mongoose.Schema(
     examId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Exam',
-      required: [true, 'Exam ID chahiye'],
+      required: [true, 'Exam ID is required.'],
     },
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Student',
-      required: [true, 'Student ID chahiye'],
+      required: [true, 'Student ID is required.'],
     },
     message: {
       type: String,
-      required: [true, 'Notification message chahiye'],
+      required: [true, 'Notification message is required.'],
       trim: true,
     },
     channel: {

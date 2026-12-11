@@ -78,7 +78,7 @@ test('Test 1, 2 & 3: Assign Homework saves, Past Due Date blocked, Empty Title/D
   });
   assert.equal(pastRes.status, 400);
   assert.equal(pastRes.json.success, false);
-  assert.equal(pastRes.json.message, 'Due Date aaj se aage honi chahiye');
+  assert.equal(pastRes.json.message, 'Due date must be in the future.');
 
   // Test 3: Empty Title / Description blocked
   const emptyTitleRes = await apiRequest('POST', '/api/homework', {
@@ -90,7 +90,7 @@ test('Test 1, 2 & 3: Assign Homework saves, Past Due Date blocked, Empty Title/D
   });
   assert.equal(emptyTitleRes.status, 400);
   assert.equal(emptyTitleRes.json.success, false);
-  assert.equal(emptyTitleRes.json.message, 'Title / Description required hai');
+  assert.equal(emptyTitleRes.json.message, 'Title and description are required.');
 
   const emptyDescRes = await apiRequest('POST', '/api/homework', {
     className: 'Class 1',
@@ -101,7 +101,7 @@ test('Test 1, 2 & 3: Assign Homework saves, Past Due Date blocked, Empty Title/D
   });
   assert.equal(emptyDescRes.status, 400);
   assert.equal(emptyDescRes.json.success, false);
-  assert.equal(emptyDescRes.json.message, 'Title / Description required hai');
+  assert.equal(emptyDescRes.json.message, 'Title and description are required.');
 
   const afterInvalidCount = await Homework.countDocuments({ title: new RegExp(TEST_TAG) });
   assert.equal(afterInvalidCount, beforeCount);

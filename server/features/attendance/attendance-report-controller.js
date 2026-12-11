@@ -29,13 +29,13 @@ function resolveDateRange({ month, from, to } = {}) {
     const endDate = rawTo ? normalizeDateOnly(rawTo) : null;
 
     if (rawFrom && !startDate) {
-      return { error: 'Sahi From date select karo' };
+      return { error: 'Please select a valid From date.' };
     }
     if (rawTo && !endDate) {
-      return { error: 'Sahi To date select karo' };
+      return { error: 'Please select a valid To date.' };
     }
     if (startDate && endDate && startDate.getTime() > endDate.getTime()) {
-      return { error: 'From date, To date se badi nahi ho sakti' };
+      return { error: 'From date cannot be later than To date.' };
     }
 
     const effectiveStart =
@@ -56,13 +56,13 @@ function resolveDateRange({ month, from, to } = {}) {
   const targetMonth = rawMonth || getCurrentMonthStr();
   const match = /^(\d{4})-(\d{2})$/.exec(targetMonth);
   if (!match) {
-    return { error: 'Sahi month select karo (YYYY-MM)' };
+    return { error: 'Please select a valid month (YYYY-MM).' };
   }
 
   const year = Number(match[1]);
   const monthIdx = Number(match[2]) - 1;
   if (monthIdx < 0 || monthIdx > 11) {
-    return { error: 'Sahi month select karo (YYYY-MM)' };
+    return { error: 'Please select a valid month (YYYY-MM).' };
   }
 
   const startDate = new Date(Date.UTC(year, monthIdx, 1));
@@ -251,7 +251,7 @@ function createAttendanceReportController({
             totalRecords: 0,
             records: [],
           },
-          message: 'Koi Attendance record nahi mila',
+          message: 'No attendance records found.',
         });
       }
 
@@ -431,8 +431,8 @@ function createAttendanceReportController({
       if (!targetDate) {
         return res.status(400).json({
           success: false,
-          message: 'Sahi date select karo',
-          error: { code: 'INVALID_DATE', message: 'Sahi date select karo' },
+          message: 'Please select a valid date.',
+          error: { code: 'INVALID_DATE', message: 'Please select a valid date.' },
         });
       }
 

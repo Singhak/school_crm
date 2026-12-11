@@ -172,7 +172,7 @@ test('STORY-301 Attendance API - Golden Tests 1 to 5', async (t) => {
     });
     assert.equal(res.status, 400);
     assert.equal(res.data.success, false);
-    assert.equal(res.data.message, 'Future date par Attendance nahi mark kar sakte');
+    assert.equal(res.data.message, 'Attendance cannot be marked for a future date.');
   });
 
   await t.test('Golden Test 1: Mark Attendance saves all 3 entries', async () => {
@@ -191,7 +191,7 @@ test('STORY-301 Attendance API - Golden Tests 1 to 5', async (t) => {
     });
     assert.equal(res.status, 201);
     assert.equal(res.data.success, true);
-    assert.equal(res.data.message, 'Attendance save ho gayi');
+    assert.equal(res.data.message, 'Attendance saved successfully.');
     assert.equal(res.data.data.count, 3);
     assert.equal(attendanceStore.length, 3);
   });
@@ -212,7 +212,7 @@ test('STORY-301 Attendance API - Golden Tests 1 to 5', async (t) => {
     });
     assert.equal(res.status, 409);
     assert.equal(res.data.success, false);
-    assert.equal(res.data.message, 'Is Class ki Attendance aaj ho chuki hai');
+    assert.equal(res.data.message, 'Attendance for this class has already been marked today.');
     assert.equal(attendanceStore.length, 3);
   });
 });

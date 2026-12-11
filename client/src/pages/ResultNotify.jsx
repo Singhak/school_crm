@@ -16,6 +16,7 @@ import {
   sendBulkResultNotify,
   sendResultNotify,
 } from '../services/notificationService';
+import { MESSAGES } from '../constants/messages';
 
 const SELECT_CLASS =
   'w-full h-[44px] rounded-[10px] border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
@@ -67,7 +68,7 @@ export default function ResultNotify({ initialExamId = '', onGoToResults }) {
       }
     } catch (err) {
       setFetchError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
     } finally {
       setLoadingExams(false);
@@ -100,7 +101,7 @@ export default function ResultNotify({ initialExamId = '', onGoToResults }) {
       setHistoryList(Array.isArray(historyRes.data) ? historyRes.data : []);
     } catch (err) {
       setFetchError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setStudents([]);
       setHistoryList([]);
@@ -170,7 +171,7 @@ export default function ResultNotify({ initialExamId = '', onGoToResults }) {
     } catch (err) {
       setErrorMap((prev) => ({
         ...prev,
-        [sid]: err.message || 'Notification bhejne me error aaya',
+        [sid]: err.message || MESSAGES.NOTIFICATION_SEND_FAILED,
       }));
     } finally {
       setSendingMap((prev) => ({ ...prev, [sid]: false }));
@@ -185,7 +186,7 @@ export default function ResultNotify({ initialExamId = '', onGoToResults }) {
       .slice(0, 50);
 
     if (pendingIds.length === 0) {
-      setBulkError('Sabhi students ko pehle hi notify kiya ja chuka hai');
+      setBulkError('All students have already been notified.');
       setBulkSuccess('');
       return;
     }
@@ -201,9 +202,9 @@ export default function ResultNotify({ initialExamId = '', onGoToResults }) {
       if (newNotifications.length > 0) {
         setHistoryList((prev) => [...newNotifications, ...prev]);
       }
-      setBulkSuccess(res.message || `${data.sentCount || 0} parents ko notification bhej diya gaya`);
+      setBulkSuccess(res.message || `Notification sent to ${data.sentCount || 0} parent(s).`);
     } catch (err) {
-      setBulkError(err.message || 'Bulk Notification bhejne me error aaya');
+      setBulkError(err.message || MESSAGES.NOTIFICATION_SEND_FAILED);
     } finally {
       setIsBulkSending(false);
     }
@@ -279,7 +280,7 @@ export default function ResultNotify({ initialExamId = '', onGoToResults }) {
                 disabled={loadingExams || publishedExams.length === 0}
               >
                 {publishedExams.length === 0 ? (
-                  <option value="">Koi Published Exam nahi hai</option>
+                  <option value="">No published exams found</option>
                 ) : (
                   publishedExams.map((ex) => (
                     <option key={ex._id} value={ex._id}>
@@ -302,7 +303,7 @@ export default function ResultNotify({ initialExamId = '', onGoToResults }) {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Naam, Mobile ya Roll No..."
+                placeholder="Search by name, mobile, or roll no..."
                 className={INPUT_CLASS}
               />
             </div>
@@ -318,7 +319,7 @@ export default function ResultNotify({ initialExamId = '', onGoToResults }) {
               <BellIcon className="w-4 h-4" />
               <span>
                 {isBulkSending
-                  ? 'Bulk Notify chal raha hai...'
+                  ? 'Sending Bulk Notifications...'
                   : `Bulk Notify (${Math.min(stats.pendingNotify, 50)} / Max 50)`}
               </span>
             </button>
@@ -345,7 +346,7 @@ export default function ResultNotify({ initialExamId = '', onGoToResults }) {
               <AlertCircleIcon className="w-5 h-5 text-red-600" />
               <span>{fetchError}</span>
             </div>
-            <p className="text-xs text-red-600 mt-1">Server chal raha hai? Check karo</p>
+            <p className="text-xs text-red-600 mt-1">{MESSAGES.SERVER_UNREACHABLE}</p>
           </div>
           <button
             type="button"
@@ -361,7 +362,7 @@ export default function ResultNotify({ initialExamId = '', onGoToResults }) {
       {/* Loading / Empty / List */}
       {!fetchError && (loadingExams || loadingStudents) ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center">
-          <p className="text-sm font-medium text-slate-600">Notification list load ho rahi hai...</p>
+          <p className="text-sm font-medium text-slate-600">Loading notification list...</p>
         </div>
       ) : !fetchError && publishedExams.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center space-y-4">
@@ -369,9 +370,9 @@ export default function ResultNotify({ initialExamId = '', onGoToResults }) {
             <BellIcon className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900">Koi Exam Published nahi hai</h3>
+            <h3 className="text-base font-bold text-slate-900">No Published Exams Found</h3>
             <p className="text-sm text-slate-500 mt-1">
-              Parents ko WhatsApp bhejne ke liye pehle Results page par Exam Publish karein.
+              Publish an exam on the Results page first to send WhatsApp notifications to parents.
             </p>
           </div>
           {typeof onGoToResults === 'function' ? (
@@ -389,11 +390,11 @@ export default function ResultNotify({ initialExamId = '', onGoToResults }) {
           <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
             <UsersIcon className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-slate-900">Koi Student nahi mila</h3>
+          <h3 className="text-base font-bold text-slate-900">{MESSAGES.STUDENT_EMPTY_TITLE}</h3>
           <p className="text-sm text-slate-500">
             {searchTerm.trim()
-              ? 'Search ke hisab se koi student nahi mila.'
-              : 'Is Published Exam me abhi kisi student ke marks nahi hain.'}
+              ? 'No students match your search.'
+              : 'No student marks found in this published exam yet.'}
           </p>
         </div>
       ) : !fetchError ? (

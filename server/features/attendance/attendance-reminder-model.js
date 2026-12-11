@@ -8,20 +8,20 @@ const attendanceReminderSchema = new mongoose.Schema(
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Student',
-      required: [true, 'Student ID chahiye'],
+      required: [true, 'Student ID is required.'],
     },
     attendanceId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Attendance',
-      required: [true, 'Attendance ID chahiye'],
+      required: [true, 'Attendance ID is required.'],
     },
     date: {
       type: Date,
-      required: [true, 'Date chahiye'],
+      required: [true, 'Date is required.'],
     },
     message: {
       type: String,
-      required: [true, 'Alert message chahiye'],
+      required: [true, 'Alert message is required.'],
       trim: true,
     },
     channel: {

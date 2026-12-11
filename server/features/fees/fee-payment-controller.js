@@ -133,10 +133,10 @@ function createFeePaymentController({
       if (!summary) {
         return res.status(404).json({
           success: false,
-          message: 'Student nahi mila',
+          message: 'Student not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Student nahi mila',
+            message: 'Student not found.',
           },
         });
       }
@@ -166,7 +166,7 @@ function createFeePaymentController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Student nahi mila',
+            message: 'Student not found.',
           },
         });
       }
@@ -199,10 +199,10 @@ function createFeePaymentController({
       if (!summary) {
         return res.status(404).json({
           success: false,
-          message: 'Student nahi mila',
+          message: 'Student not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Student nahi mila',
+            message: 'Student not found.',
           },
         });
       }
@@ -262,7 +262,7 @@ function createFeePaymentController({
 
       return res.status(201).json({
         success: true,
-        message: 'Fee collect ho gayi',
+        message: 'Fee payment recorded successfully.',
         data: {
           payment: created,
           receipt,
@@ -277,7 +277,7 @@ function createFeePaymentController({
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Student nahi mila',
+            message: 'Student not found.',
           },
         });
       }
@@ -285,7 +285,7 @@ function createFeePaymentController({
         success: false,
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Fee collect karne me error aaya',
+          message: err.message || 'Unable to collect fee.',
         },
       });
     }
@@ -311,10 +311,10 @@ function createFeePaymentController({
       if (!payment) {
         return res.status(404).json({
           success: false,
-          message: 'Receipt nahi mili',
+          message: 'Receipt not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Receipt nahi mili',
+            message: 'Receipt not found.',
           },
         });
       }
@@ -386,10 +386,10 @@ function createFeePaymentController({
       if (!summary) {
         return res.status(404).json({
           success: false,
-          message: 'Student nahi mila',
+          message: 'Student not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Student nahi mila',
+            message: 'Student not found.',
           },
         });
       }
@@ -458,10 +458,10 @@ function createFeePaymentController({
       if (err && err.name === 'CastError') {
         return res.status(404).json({
           success: false,
-          message: 'Student nahi mila',
+          message: 'Student not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Student nahi mila',
+            message: 'Student not found.',
           },
         });
       }
@@ -497,10 +497,10 @@ function createFeePaymentController({
       if (!originalPayment) {
         return res.status(404).json({
           success: false,
-          message: 'Original receipt nahi mili',
+          message: 'Original receipt not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Original receipt nahi mili',
+            message: 'Original receipt not found.',
           },
         });
       }
@@ -508,10 +508,10 @@ function createFeePaymentController({
       if (originalPayment.type === 'correction') {
         return res.status(400).json({
           success: false,
-          message: 'Correction entry par dobara correction nahi ho sakti',
+          message: 'Cannot apply a correction to an existing correction entry.',
           error: {
             code: 'INVALID_OPERATION',
-            message: 'Correction entry par dobara correction nahi ho sakti',
+            message: 'Cannot apply a correction to an existing correction entry.',
           },
         });
       }
@@ -527,10 +527,10 @@ function createFeePaymentController({
       if (alreadyReversed + Math.abs(correctionAmount) > Number(originalPayment.amountPaid)) {
         return res.status(400).json({
           success: false,
-          message: 'Correction amount original payment se zyada nahi ho sakti',
+          message: 'Correction amount cannot exceed the original payment.',
           error: {
             code: 'AMOUNT_EXCEEDS_ORIGINAL',
-            message: 'Correction amount original payment se zyada nahi ho sakti',
+            message: 'Correction amount cannot exceed the original payment.',
           },
         });
       }
@@ -572,7 +572,7 @@ function createFeePaymentController({
 
       return res.status(201).json({
         success: true,
-        message: 'Correction entry save ho gayi',
+        message: 'Correction entry saved successfully.',
         data: {
           correction: created,
           totalFee: summary ? summary.totalFee : 0,
@@ -630,10 +630,10 @@ function createFeePaymentController({
   function blockDeletePayment(req, res) {
     return res.status(405).json({
       success: false,
-      message: 'Payment delete karna mana hai. Correction entry banayein.',
+      message: 'Deletion is not allowed. Please create a correction entry instead.',
       error: {
         code: 'METHOD_NOT_ALLOWED',
-        message: 'Payment delete karna mana hai. Correction entry banayein.',
+        message: 'Deletion is not allowed. Please create a correction entry instead.',
       },
     });
   }

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import LedgerRow from '../components/LedgerRow';
+import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
   BarChartIcon,
@@ -49,7 +50,7 @@ export default function AttendanceLedger() {
       setStudents(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       setSearchError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setStudents([]);
     } finally {
@@ -70,7 +71,7 @@ export default function AttendanceLedger() {
       setLedger(res.data || null);
     } catch (err) {
       setLedgerError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setLedger(null);
     } finally {
@@ -131,11 +132,11 @@ export default function AttendanceLedger() {
       });
 
       closeCorrectionModal();
-      setSuccessMsg('Attendance correction save ho gayi. Original record safe hai.');
+      setSuccessMsg(MESSAGES.ATTENDANCE_CORRECTION_SAVED);
       await loadLedger(selectedStudentId);
     } catch (err) {
       setCorrectionFormError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
     } finally {
       setSubmittingCorrection(false);
@@ -207,7 +208,7 @@ export default function AttendanceLedger() {
       {/* Search Student Card */}
       <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
         <h2 className="text-lg font-semibold text-slate-900">
-          Student Search Karo / छात्र खोजें
+          Search Student
         </h2>
 
         <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-3">
@@ -217,7 +218,7 @@ export default function AttendanceLedger() {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Student Naam ya Admission No likho..."
+              placeholder="Enter student name or admission no..."
               aria-label="Search Student"
               className={`${INPUT_CLASS} pl-9`}
             />
@@ -296,9 +297,9 @@ export default function AttendanceLedger() {
             <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-2">
               <UsersIcon className="w-6 h-6" />
             </div>
-            <p className="text-sm font-semibold text-slate-900">Koi Student nahi mila</p>
+            <p className="text-sm font-semibold text-slate-900">{MESSAGES.STUDENT_EMPTY_TITLE}</p>
             <p className="text-xs text-slate-500 mt-0.5">
-              Doosra naam ya Admission No try karo
+              Try a different name or admission number.
             </p>
           </div>
         ) : null}
@@ -317,7 +318,7 @@ export default function AttendanceLedger() {
         <section className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           {loadingLedger ? (
             <div className="p-10 text-center text-sm text-slate-500">
-              Attendance Ledger load ho raha hai...
+              Loading attendance ledger...
             </div>
           ) : ledgerError ? (
             <div className="p-6">
@@ -361,10 +362,10 @@ export default function AttendanceLedger() {
                     <ClipboardListIcon className="w-7 h-7" />
                   </div>
                   <h3 className="text-base font-semibold text-slate-900">
-                    Koi Attendance record nahi mila
+                    No Attendance Records Found
                   </h3>
                   <p className="text-sm text-slate-500 mt-1">
-                    Is student ki daily attendance mark hone ke baad yahan Ledger dikhega.
+                    The ledger will appear here once daily attendance is marked for this student.
                   </p>
                   <button
                     type="button"
@@ -411,10 +412,10 @@ export default function AttendanceLedger() {
             <ClipboardListIcon className="w-7 h-7" />
           </div>
           <h3 className="text-base font-semibold text-slate-900">
-            Student Select Karo
+            Select a Student
           </h3>
           <p className="text-sm text-slate-500 mt-1">
-            Upar list se kisi student ko chuno taaki uska Attendance Ledger aur Correction History dikhe.
+            Choose a student from the list above to view their Attendance Ledger and Correction History.
           </p>
         </section>
       )}
@@ -493,7 +494,7 @@ export default function AttendanceLedger() {
                     setReason(e.target.value);
                     if (reasonError) setReasonError('');
                   }}
-                  placeholder="Jaise: Galat mark ho gaya"
+                  placeholder={MESSAGES.INCORRECT_TIME_PLACEHOLDER}
                   className={INPUT_CLASS}
                 />
                 {reasonError ? (

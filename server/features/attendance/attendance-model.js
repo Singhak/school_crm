@@ -8,21 +8,21 @@ const attendanceSchema = new mongoose.Schema(
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Student',
-      required: [true, 'Student ID chahiye'],
+      required: [true, 'Student ID is required.'],
     },
     className: {
       type: String,
-      required: [true, 'Class chahiye'],
+      required: [true, 'Class is required.'],
       trim: true,
     },
     date: {
       type: Date,
-      required: [true, 'Date chahiye'],
+      required: [true, 'Date is required.'],
     },
     status: {
       type: String,
       enum: ATTENDANCE_STATUSES,
-      required: [true, 'Attendance status chahiye'],
+      required: [true, 'Attendance status is required.'],
       default: 'Present',
     },
     type: {
@@ -47,7 +47,7 @@ const attendanceSchema = new mongoose.Schema(
     },
     markedBy: {
       type: String,
-      required: [true, 'Marked by chahiye'],
+      required: [true, 'Marked by is required.'],
       trim: true,
       default: 'Teacher',
     },

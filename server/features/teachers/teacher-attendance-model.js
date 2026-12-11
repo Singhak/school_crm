@@ -7,21 +7,21 @@ const teacherAttendanceSchema = new mongoose.Schema(
     teacherId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Teacher',
-      required: [true, 'Teacher ID chahiye'],
+      required: [true, 'Teacher ID is required.'],
     },
     date: {
       type: Date,
-      required: [true, 'Date chahiye'],
+      required: [true, 'Date is required.'],
     },
     status: {
       type: String,
       enum: TEACHER_ATTENDANCE_STATUSES,
-      required: [true, 'Attendance status chahiye'],
+      required: [true, 'Attendance status is required.'],
       default: 'Present',
     },
     markedBy: {
       type: String,
-      required: [true, 'Marked by chahiye'],
+      required: [true, 'Marked by is required.'],
       trim: true,
       default: 'Admin',
     },

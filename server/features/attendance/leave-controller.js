@@ -53,8 +53,8 @@ function createLeaveController({
       if (!student) {
         return res.status(404).json({
           success: false,
-          message: 'Student nahi mila',
-          error: { code: 'STUDENT_NOT_FOUND', message: 'Student nahi mila' },
+          message: 'Student not found.',
+          error: { code: 'STUDENT_NOT_FOUND', message: 'Student not found.' },
         });
       }
 
@@ -68,10 +68,10 @@ function createLeaveController({
       if (overlapping) {
         return res.status(400).json({
           success: false,
-          message: 'Is date par Leave pehle se hai',
+          message: 'A leave request already exists for this date.',
           error: {
             code: 'OVERLAPPING_LEAVE',
-            message: 'Is date par Leave pehle se hai',
+            message: 'A leave request already exists for this date.',
           },
         });
       }
@@ -93,15 +93,15 @@ function createLeaveController({
       return res.status(201).json({
         success: true,
         data: created,
-        message: 'Leave apply ho gayi',
+        message: 'Leave application submitted.',
       });
     } catch (err) {
       return res.status(500).json({
         success: false,
-        message: err.message || 'Leave apply karne me error aaya',
+        message: err.message || 'Unable to apply for leave.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Leave apply karne me error aaya',
+          message: err.message || 'Unable to apply for leave.',
         },
       });
     }
@@ -153,18 +153,18 @@ function createLeaveController({
       if (!leave) {
         return res.status(404).json({
           success: false,
-          message: 'Leave record nahi mila',
-          error: { code: 'LEAVE_NOT_FOUND', message: 'Leave record nahi mila' },
+          message: 'Leave record not found.',
+          error: { code: 'LEAVE_NOT_FOUND', message: 'Leave record not found.' },
         });
       }
 
       if (leave.status === 'Rejected') {
         return res.status(400).json({
           success: false,
-          message: 'Rejected leave approve nahi ho sakti',
+          message: 'Cannot approve a rejected leave.',
           error: {
             code: 'INVALID_STATUS_TRANSITION',
-            message: 'Rejected leave approve nahi ho sakti',
+            message: 'Cannot approve a rejected leave.',
           },
         });
       }
@@ -172,10 +172,10 @@ function createLeaveController({
       if (leave.status === 'Approved') {
         return res.status(400).json({
           success: false,
-          message: 'Leave pehle se Approved hai',
+          message: 'Leave is already approved.',
           error: {
             code: 'ALREADY_APPROVED',
-            message: 'Leave pehle se Approved hai',
+            message: 'Leave is already approved.',
           },
         });
       }
@@ -220,15 +220,15 @@ function createLeaveController({
       return res.status(200).json({
         success: true,
         data: leave,
-        message: 'Leave approve ho gayi aur Attendance Leave mark ho gayi',
+        message: 'Leave approved and attendance marked as Leave.',
       });
     } catch (err) {
       return res.status(500).json({
         success: false,
-        message: err.message || 'Leave approve karne me error aaya',
+        message: err.message || 'Unable to approve leave.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Leave approve karne me error aaya',
+          message: err.message || 'Unable to approve leave.',
         },
       });
     }
@@ -254,18 +254,18 @@ function createLeaveController({
       if (!leave) {
         return res.status(404).json({
           success: false,
-          message: 'Leave record nahi mila',
-          error: { code: 'LEAVE_NOT_FOUND', message: 'Leave record nahi mila' },
+          message: 'Leave record not found.',
+          error: { code: 'LEAVE_NOT_FOUND', message: 'Leave record not found.' },
         });
       }
 
       if (leave.status === 'Approved') {
         return res.status(400).json({
           success: false,
-          message: 'Approved leave reject nahi ho sakti',
+          message: 'Cannot reject an approved leave.',
           error: {
             code: 'INVALID_STATUS_TRANSITION',
-            message: 'Approved leave reject nahi ho sakti',
+            message: 'Cannot reject an approved leave.',
           },
         });
       }
@@ -273,10 +273,10 @@ function createLeaveController({
       if (leave.status === 'Rejected') {
         return res.status(400).json({
           success: false,
-          message: 'Leave pehle se Rejected hai',
+          message: 'Leave is already rejected.',
           error: {
             code: 'ALREADY_REJECTED',
-            message: 'Leave pehle se Rejected hai',
+            message: 'Leave is already rejected.',
           },
         });
       }
@@ -295,15 +295,15 @@ function createLeaveController({
       return res.status(200).json({
         success: true,
         data: leave,
-        message: 'Leave reject ho gayi',
+        message: 'Leave rejected.',
       });
     } catch (err) {
       return res.status(500).json({
         success: false,
-        message: err.message || 'Leave reject karne me error aaya',
+        message: err.message || 'Unable to reject leave.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Leave reject karne me error aaya',
+          message: err.message || 'Unable to reject leave.',
         },
       });
     }

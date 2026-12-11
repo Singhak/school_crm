@@ -1,5 +1,6 @@
 import React from 'react';
 import { CalendarIcon, SearchIcon } from './Icons';
+import { MESSAGES } from '../constants/messages';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All Status' },
@@ -48,7 +49,7 @@ export default function SearchBar({
             className={`${INPUT_CLASS} pl-10`}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Student naam, mobile, class likho"
+            placeholder={MESSAGES.ENQUIRY_SEARCH_PLACEHOLDER}
           />
         </div>
       </div>

@@ -67,7 +67,7 @@ test('Test 1 & 2: Create Notice saves & empty Title/Message returns error withou
   });
   assert.equal(emptyTitleRes.status, 400);
   assert.equal(emptyTitleRes.json.success, false);
-  assert.equal(emptyTitleRes.json.message, 'Title / Message required hai');
+  assert.equal(emptyTitleRes.json.message, 'Title and message are required.');
 
   const emptyMsgRes = await apiRequest('POST', '/api/notices', {
     title: `${TEST_TAG} Holiday`,
@@ -77,7 +77,7 @@ test('Test 1 & 2: Create Notice saves & empty Title/Message returns error withou
   });
   assert.equal(emptyMsgRes.status, 400);
   assert.equal(emptyMsgRes.json.success, false);
-  assert.equal(emptyMsgRes.json.message, 'Title / Message required hai');
+  assert.equal(emptyMsgRes.json.message, 'Title and message are required.');
 
   const afterInvalidCount = await Notice.countDocuments({ title: new RegExp(TEST_TAG) });
   assert.equal(afterInvalidCount, beforeCount);

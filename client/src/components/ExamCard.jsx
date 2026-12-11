@@ -1,10 +1,11 @@
 import React from 'react';
 import { CalendarIcon, ClipboardListIcon } from './Icons';
+import { MESSAGES } from '../constants/messages';
 
 function formatDate(dateStr) {
-  if (!dateStr) return 'Date set nahi hai';
+  if (!dateStr) return MESSAGES.EXAM_DATE_NOT_SET;
   const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return 'Date set nahi hai';
+  if (Number.isNaN(d.getTime())) return MESSAGES.EXAM_DATE_NOT_SET;
   return d.toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',

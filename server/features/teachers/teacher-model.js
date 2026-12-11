@@ -6,14 +6,14 @@ const teacherSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, 'Teacher Naam chahiye'],
+      required: [true, 'Teacher name is required.'],
       trim: true,
     },
     mobile: {
       type: String,
-      required: [true, 'Mobile chahiye'],
+      required: [true, 'Mobile number is required.'],
       unique: true,
-      match: [/^\d{10}$/, 'Mobile 10 digit ka hona chahiye'],
+      match: [/^\d{10}$/, 'Mobile number must be 10 digits.'],
       trim: true,
     },
     subjects: {
@@ -37,7 +37,7 @@ const teacherSchema = new mongoose.Schema(
     salary: {
       type: Number,
       default: null,
-      min: [0, 'Salary negative nahi ho sakti'],
+      min: [0, 'Salary cannot be negative.'],
     },
   },
   {

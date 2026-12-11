@@ -106,7 +106,7 @@ test('Test 1: Marks Entry Saves (2 Entries for Student A, Success message)', asy
 
   assert.equal(status, 201);
   assert.equal(json.success, true);
-  assert.equal(json.message, 'Marks save ho gaye');
+  assert.equal(json.message, 'Marks saved successfully.');
   assert.equal(json.data.length, 2);
 
   const getRes = await apiRequest('GET', `/exams/${draftExamId}/marks?studentId=${studentAId}`);
@@ -122,7 +122,7 @@ test('Test 2: Out Of Range Blocked (> Total Marks -> Error, no DB entry)', async
 
   assert.equal(status, 400);
   assert.equal(json.success, false);
-  assert.equal(json.error.message, 'Marks 0 se Total Marks ke beech me hone chahiye');
+  assert.equal(json.error.message, 'Marks must be between 0 and total marks.');
 
   const count = await Marks.countDocuments({ examId: draftExamId, studentId: studentBId });
   assert.equal(count, 0);
@@ -135,30 +135,30 @@ test('Test 3: Negative Blocked (-10 -> Error, no DB entry)', async () => {
 
   assert.equal(status, 400);
   assert.equal(json.success, false);
-  assert.equal(json.error.message, 'Marks 0 se Total Marks ke beech me hone chahiye');
+  assert.equal(json.error.message, 'Marks must be between 0 and total marks.');
 
   const count = await Marks.countDocuments({ examId: draftExamId, studentId: studentBId });
   assert.equal(count, 0);
 });
 
-test('Test 4: Duplicate Blocked ("Marks pehle se dale gaye hain")', async () => {
+test('Test 4: Duplicate Blocked ("Marks have already been entered.")', async () => {
   const { status, json } = await apiRequest('POST', `/exams/${draftExamId}/marks`, {
     entries: [{ studentId: studentAId, subject: 'Maths', marksObtained: 85 }],
   });
 
   assert.equal(status, 409);
   assert.equal(json.success, false);
-  assert.equal(json.error.message, 'Marks pehle se dale gaye hain');
+  assert.equal(json.error.message, 'Marks have already been entered.');
 });
 
-test('Test 5: Published Exam Entry Blocked ("Published Exam me Marks nahi dal sakte")', async () => {
+test('Test 5: Published Exam Entry Blocked ("Cannot enter marks for a published exam.")', async () => {
   const { status, json } = await apiRequest('POST', `/exams/${publishedExamId}/marks`, {
     entries: [{ studentId: studentAId, subject: 'Maths', marksObtained: 90 }],
   });
 
   assert.equal(status, 400);
   assert.equal(json.success, false);
-  assert.equal(json.error.message, 'Published Exam me Marks nahi dal sakte');
+  assert.equal(json.error.message, 'Cannot enter marks for a published exam.');
 });
 
 test('Absent Student Marks saved with isAbsent=true and marksObtained=-1', async () => {

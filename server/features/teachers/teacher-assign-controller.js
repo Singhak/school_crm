@@ -80,10 +80,10 @@ function createTeacherAssignController({
       if (!teacher) {
         return res.status(404).json({
           success: false,
-          message: 'Teacher nahi mila',
+          message: 'Teacher not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Teacher nahi mila',
+            message: 'Teacher not found.',
           },
         });
       }
@@ -91,10 +91,10 @@ function createTeacherAssignController({
       if (String(teacher.status || 'Active').toLowerCase() !== 'active') {
         return res.status(400).json({
           success: false,
-          message: 'Inactive Teacher ko Assign nahi kar sakte',
+          message: 'Cannot assign an inactive teacher.',
           error: {
             code: 'INACTIVE_TEACHER',
-            message: 'Inactive Teacher ko Assign nahi kar sakte',
+            message: 'Cannot assign an inactive teacher.',
           },
         });
       }
@@ -108,10 +108,10 @@ function createTeacherAssignController({
       if (teacherOverlap) {
         return res.status(409).json({
           success: false,
-          message: 'Is Time par Teacher pehle se assign hai',
+          message: 'Teacher is already assigned at this time.',
           error: {
             code: 'TEACHER_OVERLAP',
-            message: 'Is Time par Teacher pehle se assign hai',
+            message: 'Teacher is already assigned at this time.',
           },
         });
       }
@@ -125,10 +125,10 @@ function createTeacherAssignController({
       if (classOverlap) {
         return res.status(409).json({
           success: false,
-          message: 'Is Class ke is Period me Teacher pehle se hai',
+          message: 'A teacher is already assigned to this class and period.',
           error: {
             code: 'CLASS_PERIOD_OVERLAP',
-            message: 'Is Class ke is Period me Teacher pehle se hai',
+            message: 'A teacher is already assigned to this class and period.',
           },
         });
       }
@@ -139,24 +139,24 @@ function createTeacherAssignController({
       return res.status(201).json({
         success: true,
         data: formatted,
-        message: 'Teacher assign ho gaya',
+        message: 'Teacher assigned successfully.',
       });
     } catch (err) {
       if (err && err.name === 'CastError') {
         return res.status(400).json({
           success: false,
-          message: 'Teacher ID sahi nahi hai',
+          message: 'Invalid teacher ID.',
           error: {
             code: 'INVALID_ID',
-            message: 'Teacher ID sahi nahi hai',
+            message: 'Invalid teacher ID.',
           },
         });
       }
       if (err && err.code === 11000) {
         const keyPattern = err.keyPattern || {};
         const message = keyPattern.className
-          ? 'Is Class ke is Period me Teacher pehle se hai'
-          : 'Is Time par Teacher pehle se assign hai';
+          ? 'A teacher is already assigned to this class and period.'
+          : 'Teacher is already assigned at this time.';
         return res.status(409).json({
           success: false,
           message,
@@ -168,10 +168,10 @@ function createTeacherAssignController({
       }
       return res.status(500).json({
         success: false,
-        message: err.message || 'Teacher assign karne me error aaya',
+        message: err.message || 'Unable to assign teacher.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Teacher assign karne me error aaya',
+          message: err.message || 'Unable to assign teacher.',
         },
       });
     }
@@ -213,10 +213,10 @@ function createTeacherAssignController({
       if (err && err.name === 'CastError') {
         return res.status(400).json({
           success: false,
-          message: 'Teacher ID sahi nahi hai',
+          message: 'Invalid teacher ID.',
           error: {
             code: 'INVALID_ID',
-            message: 'Teacher ID sahi nahi hai',
+            message: 'Invalid teacher ID.',
           },
         });
       }
@@ -282,10 +282,10 @@ function createTeacherAssignController({
       if (!deleted) {
         return res.status(404).json({
           success: false,
-          message: 'Assign nahi mila',
+          message: 'Assignment not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Assign nahi mila',
+            message: 'Assignment not found.',
           },
         });
       }
@@ -293,25 +293,25 @@ function createTeacherAssignController({
       return res.status(200).json({
         success: true,
         data: deleted,
-        message: 'Assign delete ho gaya',
+        message: 'Assignment deleted successfully.',
       });
     } catch (err) {
       if (err && err.name === 'CastError') {
         return res.status(400).json({
           success: false,
-          message: 'Assign ID sahi nahi hai',
+          message: 'Invalid assignment ID.',
           error: {
             code: 'INVALID_ID',
-            message: 'Assign ID sahi nahi hai',
+            message: 'Invalid assignment ID.',
           },
         });
       }
       return res.status(500).json({
         success: false,
-        message: err.message || 'Assign delete karne me error aaya',
+        message: err.message || 'Unable to delete assignment.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Assign delete karne me error aaya',
+          message: err.message || 'Unable to delete assignment.',
         },
       });
     }

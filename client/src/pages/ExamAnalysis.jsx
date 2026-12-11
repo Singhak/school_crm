@@ -10,6 +10,7 @@ import {
   XCircleIcon,
 } from '../components/Icons';
 import { getAnalysis, getExams } from '../services/examService';
+import { MESSAGES } from '../constants/messages';
 
 const SELECT_CLASS =
   'w-full h-[44px] rounded-[10px] border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
@@ -50,7 +51,7 @@ export default function ExamAnalysis() {
       }
     } catch (err) {
       setExamsError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setExams([]);
     } finally {
@@ -99,7 +100,7 @@ export default function ExamAnalysis() {
       setAnalysis(res.data || null);
     } catch (err) {
       setAnalysisError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
       setAnalysis(null);
     } finally {
@@ -228,7 +229,7 @@ export default function ExamAnalysis() {
                 disabled={loadingExams || filteredExams.length === 0}
               >
                 {filteredExams.length === 0 ? (
-                  <option value="">Koi Exam nahi mila</option>
+                  <option value="">No exams found</option>
                 ) : (
                   filteredExams.map((ex) => {
                     const id = ex._id || ex.id;
@@ -266,7 +267,7 @@ export default function ExamAnalysis() {
               <p className="text-sm font-semibold text-red-800">
                 {examsError || analysisError}
               </p>
-              <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
             </div>
           </div>
           <button
@@ -289,9 +290,9 @@ export default function ExamAnalysis() {
           <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mx-auto mb-3">
             <BarChartIcon className="w-6 h-6 text-blue-700" />
           </div>
-          <h3 className="text-base font-semibold text-slate-900">Koi Exam select nahi hai</h3>
+          <h3 className="text-base font-semibold text-slate-900">No Exam Selected</h3>
           <p className="text-sm text-slate-500 mt-1">
-            Analysis dekhne ke liye upar se Exam aur Class select karo
+            Select an exam and class above to view analysis.
           </p>
           <button
             type="button"
@@ -299,7 +300,7 @@ export default function ExamAnalysis() {
             className="mt-4 h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
           >
             <RefreshIcon className="w-4 h-4" />
-            Exams Load Karo
+            Load Exams
           </button>
         </div>
       )}
@@ -313,7 +314,7 @@ export default function ExamAnalysis() {
               <div>
                 <h2 className="text-lg font-semibold text-slate-900">Subject-wise Analysis</h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Har subject ka Average Marks, Pass % aur Fail Count
+                  Average marks, pass %, and fail count per subject
                 </p>
               </div>
               <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
@@ -324,7 +325,7 @@ export default function ExamAnalysis() {
             {subjectAnalysis.length === 0 ? (
               <div className="p-8 text-center">
                 <ClipboardListIcon className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-                <p className="text-sm font-medium text-slate-700">Is Exam me Marks nahi hain</p>
+                <p className="text-sm font-medium text-slate-700">No marks recorded for this exam.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -393,7 +394,7 @@ export default function ExamAnalysis() {
             {topStudents.length === 0 ? (
               <div className="p-8 text-center">
                 <UsersIcon className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-                <p className="text-sm font-medium text-slate-700">Koi Student Result nahi mila</p>
+                <p className="text-sm font-medium text-slate-700">No student results found.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -401,7 +402,7 @@ export default function ExamAnalysis() {
                   <thead className="bg-slate-50 border-b border-slate-200">
                     <tr>
                       <th className="px-4 py-3 text-sm font-semibold text-slate-700">Rank</th>
-                      <th className="px-4 py-3 text-sm font-semibold text-slate-700">Naam</th>
+                      <th className="px-4 py-3 text-sm font-semibold text-slate-700">Name</th>
                       <th className="px-4 py-3 text-sm font-semibold text-slate-700">Total</th>
                       <th className="px-4 py-3 text-sm font-semibold text-slate-700">%</th>
                       <th className="px-4 py-3 text-sm font-semibold text-slate-700">Grade</th>
@@ -451,7 +452,7 @@ export default function ExamAnalysis() {
 
       {loadingAnalysis && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center text-sm text-slate-500">
-          Analysis load ho raha hai...
+          Loading analysis...
         </div>
       )}
     </div>

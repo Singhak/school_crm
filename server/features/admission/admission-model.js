@@ -7,29 +7,29 @@ const admissionSchema = new mongoose.Schema(
   {
     admission_no: {
       type: String,
-      required: [true, 'Admission No chahiye'],
+      required: [true, 'Admission number is required.'],
       unique: true,
       trim: true,
     },
     enquiryId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Enquiry',
-      required: [true, 'Enquiry ID chahiye'],
+      required: [true, 'Enquiry ID is required.'],
       unique: true,
     },
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Student',
-      required: [true, 'Student ID chahiye'],
+      required: [true, 'Student ID is required.'],
     },
     class_name: {
       type: String,
-      required: [true, 'Class chahiye'],
+      required: [true, 'Class is required.'],
       trim: true,
     },
     section: {
       type: String,
-      required: [true, 'Section chahiye'],
+      required: [true, 'Section is required.'],
       trim: true,
     },
     roll_no: {
@@ -39,7 +39,7 @@ const admissionSchema = new mongoose.Schema(
     },
     admission_date: {
       type: Date,
-      required: [true, 'Admission Date chahiye'],
+      required: [true, 'Admission date is required.'],
       default: Date.now,
     },
     fee_plan: {

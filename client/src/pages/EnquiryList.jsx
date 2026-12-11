@@ -18,15 +18,16 @@ import {
   UsersIcon,
 } from '../components/Icons';
 import AdmissionForm from './AdmissionForm';
+import { MESSAGES } from '../constants/messages';
 import { SERVER_ERROR_MSG } from '../services/api';
 import { getEnquiries, updateEnquiryFollowup } from '../services/enquiryService';
 
 const LOST_REASONS = [
-  'Fees Zyada',
+  'Fees Too High',
   'Distance',
-  'Seat Nahi',
-  'Dusre School Me Gaya',
-  'Phone Nahi Utha',
+  'No Seats Available',
+  'Joined Another School',
+  'No Response',
 ];
 
 const STATUS_FILTER_PILLS = [
@@ -55,7 +56,7 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
   const [loading, setLoading] = useState(true);
   const [toastOpen, setToastOpen] = useState(false);
   const [toastTitle, setToastTitle] = useState(SERVER_ERROR_MSG);
-  const [toastSubtitle, setToastSubtitle] = useState('Thodi der baad dobara try karein');
+  const [toastSubtitle, setToastSubtitle] = useState(MESSAGES.SERVER_RETRY_SUBTITLE);
   const [successMessage, setSuccessMessage] = useState('');
 
   const [search, setSearch] = useState('');
@@ -92,7 +93,7 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
       }
       setEnquiries([]);
       setToastTitle(SERVER_ERROR_MSG);
-      setToastSubtitle('Thodi der baad dobara try karein');
+      setToastSubtitle(MESSAGES.SERVER_RETRY_SUBTITLE);
       setToastOpen(true);
     } finally {
       setLoading(false);
@@ -130,16 +131,16 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
     const nextFieldErrors = {};
     const trimmedRemark = followupRemark.trim();
     if (!trimmedRemark) {
-      nextFieldErrors.remark = 'Follow-up Remark chahiye';
+      nextFieldErrors.remark = 'Follow-up remark is required.';
     }
 
     const isLostOrRejected = modalStatus === 'lost' || modalStatus === 'rejected';
     if (isLostOrRejected && !lostReason.trim()) {
-      nextFieldErrors.lostReason = 'Lost Reason chahiye';
+      nextFieldErrors.lostReason = 'Lost reason is required.';
     }
 
     if (nextFollowupDate && nextFollowupDate < todayStr) {
-      nextFieldErrors.nextFollowupDate = 'Follow-up Date aaj se pehle ki nahi ho sakti';
+      nextFieldErrors.nextFollowupDate = 'Follow-up date cannot be in the past.';
     }
 
     if (Object.keys(nextFieldErrors).length > 0) {
@@ -161,7 +162,7 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
       setActiveEnquiry(null);
       await loadEnquiries();
     } catch (err) {
-      setModalError(err.message || 'Follow-up save karne me error aaya');
+      setModalError(err.message || MESSAGES.SAVE_FAILED);
     } finally {
       setIsSaving(false);
     }
@@ -177,8 +178,8 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
     setAdmissionEnquiry(null);
     setSuccessMessage(
       admissionNo
-        ? `Admission save ho gaya (${admissionNo})`
-        : 'Admission save ho gaya'
+        ? `Admission saved successfully (${admissionNo}).`
+        : MESSAGES.ADMISSION_SAVED
     );
     await loadEnquiries();
   }
@@ -363,12 +364,12 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
               <ClipboardListIcon className="w-6 h-6" />
             </div>
             <h3 className="text-base font-bold text-[var(--text-primary)]">
-              Abhi koi Enquiry nahi hai
+              {MESSAGES.ENQUIRY_EMPTY_TITLE}
             </h3>
             <p className="text-sm text-[var(--text-muted)] mt-1 max-w-md mx-auto">
               {effectiveSearch || status || followup || customDate
-                ? 'Filter badlo ya reset karke dobara check karo.'
-                : 'Nayi enquiry aane par yahan list dikhai degi.'}
+                ? 'Try changing or resetting your filters.'
+                : 'New enquiries will appear here once added.'}
             </p>
             <button
               type="button"
@@ -627,7 +628,7 @@ export default function EnquiryList({ hideHeader = false, externalSearch = '' } 
                   className="w-full rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:bg-[var(--bg-card)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]"
                   value={followupRemark}
                   onChange={(e) => setFollowupRemark(e.target.value)}
-                  placeholder="Call ya visit ka remark likho"
+                  placeholder="Enter call or visit remark..."
                 />
                 {fieldErrors.remark ? (
                   <p className="text-xs text-red-500 mt-1" role="alert">

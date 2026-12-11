@@ -7,27 +7,27 @@ const homeworkSchema = new mongoose.Schema(
   {
     className: {
       type: String,
-      required: [true, 'Class required hai'],
+      required: [true, 'Class is required.'],
       trim: true,
     },
     subject: {
       type: String,
-      required: [true, 'Subject required hai'],
+      required: [true, 'Subject is required.'],
       trim: true,
     },
     title: {
       type: String,
-      required: [true, 'Title / Description required hai'],
+      required: [true, 'Title and description are required.'],
       trim: true,
     },
     description: {
       type: String,
-      required: [true, 'Title / Description required hai'],
+      required: [true, 'Title and description are required.'],
       trim: true,
     },
     dueDate: {
       type: Date,
-      required: [true, 'Due Date aaj se aage honi chahiye'],
+      required: [true, 'Due date must be in the future.'],
     },
     attachmentLink: {
       type: String,

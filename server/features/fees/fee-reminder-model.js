@@ -8,7 +8,7 @@ const feeReminderSchema = new mongoose.Schema(
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Student',
-      required: [true, 'Student ID chahiye'],
+      required: [true, 'Student ID is required.'],
     },
     feeStructureId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -17,12 +17,12 @@ const feeReminderSchema = new mongoose.Schema(
     },
     dueAmount: {
       type: Number,
-      required: [true, 'Due Amount chahiye'],
-      min: [0.01, 'Due Amount 0 se zyada hona chahiye'],
+      required: [true, 'Due amount is required.'],
+      min: [0.01, 'Due amount must be greater than 0.'],
     },
     message: {
       type: String,
-      required: [true, 'Reminder message chahiye'],
+      required: [true, 'Reminder message is required.'],
       trim: true,
     },
     channel: {

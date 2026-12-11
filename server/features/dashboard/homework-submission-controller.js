@@ -65,20 +65,20 @@ function createHomeworkSubmissionController({
 
       const homework = await HomeworkModel.findById(homeworkId);
       if (!homework) {
-        return sendError(res, 404, 'NOT_FOUND', 'Homework nahi mila');
+        return sendError(res, 404, 'NOT_FOUND', 'Homework not found.');
       }
 
       const body = req.body || {};
       const studentId = typeof body.studentId === 'string' ? body.studentId.trim() : '';
       if (!studentId || !mongoose.Types.ObjectId.isValid(studentId)) {
-        return sendError(res, 400, 'VALIDATION_ERROR', 'Student select karna zaroori hai');
+        return sendError(res, 400, 'VALIDATION_ERROR', 'Please select a student.');
       }
 
       const student = await StudentModel.findById(studentId).select(
         'student_name admission_no class_name section'
       );
       if (!student) {
-        return sendError(res, 404, 'NOT_FOUND', 'Student nahi mila');
+        return sendError(res, 404, 'NOT_FOUND', 'Student not found.');
       }
 
       const existing = await HomeworkSubmissionModel.findOne({ homeworkId, studentId });
@@ -88,20 +88,20 @@ function createHomeworkSubmissionController({
             res,
             400,
             'ALREADY_CHECKED',
-            'Checked Homework par Submit nahi kar sakte'
+            'You cannot submit a checked homework.'
           );
         }
         return sendError(
           res,
           400,
           'DUPLICATE_SUBMISSION',
-          'Homework pehle se Submit ho chuka hai'
+          'This homework has already been submitted.'
         );
       }
 
       const submitText = typeof body.submitText === 'string' ? body.submitText.trim() : '';
       if (!submitText) {
-        return sendError(res, 400, 'VALIDATION_ERROR', 'Submit Text required hai');
+        return sendError(res, 400, 'VALIDATION_ERROR', 'Submission text is required.');
       }
 
       const submitLink = typeof body.submitLink === 'string' ? body.submitLink.trim() : '';
@@ -117,7 +117,7 @@ function createHomeworkSubmissionController({
 
       return res.status(201).json({
         success: true,
-        message: 'Homework submit ho gaya',
+        message: 'Homework submitted successfully.',
         data: serializeSubmission(created, student),
       });
     } catch (err) {
@@ -126,10 +126,10 @@ function createHomeworkSubmissionController({
           res,
           400,
           'DUPLICATE_SUBMISSION',
-          'Homework pehle se Submit ho chuka hai'
+          'This homework has already been submitted.'
         );
       }
-      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Homework submit karne me error aaya');
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Unable to submit homework.');
     }
   }
 
@@ -142,7 +142,7 @@ function createHomeworkSubmissionController({
 
       const homework = await HomeworkModel.findById(homeworkId).lean();
       if (!homework) {
-        return sendError(res, 404, 'NOT_FOUND', 'Homework nahi mila');
+        return sendError(res, 404, 'NOT_FOUND', 'Homework not found.');
       }
 
       const filter = { homeworkId };
@@ -205,7 +205,7 @@ function createHomeworkSubmissionController({
         res,
         500,
         'SERVER_ERROR',
-        err.message || 'Submissions fetch karne me error aaya'
+        err.message || 'Unable to fetch submissions.'
       );
     }
   }
@@ -219,7 +219,7 @@ function createHomeworkSubmissionController({
 
       const submission = await HomeworkSubmissionModel.findById(submissionId);
       if (!submission) {
-        return sendError(res, 404, 'NOT_FOUND', 'Submission nahi mila');
+        return sendError(res, 404, 'NOT_FOUND', 'Submission not found.');
       }
 
       const body = req.body || {};
@@ -233,7 +233,7 @@ function createHomeworkSubmissionController({
         } else {
           const parsedMarks = Number(body.marks);
           if (Number.isNaN(parsedMarks) || parsedMarks < 0) {
-            return sendError(res, 400, 'VALIDATION_ERROR', 'Marks valid number hona chahiye');
+            return sendError(res, 400, 'VALIDATION_ERROR', 'Marks must be a valid number.');
           }
           submission.marks = parsedMarks;
         }
@@ -245,7 +245,7 @@ function createHomeworkSubmissionController({
 
       return res.status(200).json({
         success: true,
-        message: 'Homework check ho gaya',
+        message: 'Homework checked successfully.',
         data: serializeSubmission(submission),
       });
     } catch (err) {
@@ -253,7 +253,7 @@ function createHomeworkSubmissionController({
         res,
         500,
         'SERVER_ERROR',
-        err.message || 'Submission check karne me error aaya'
+        err.message || 'Unable to check submission.'
       );
     }
   }
@@ -263,7 +263,7 @@ function createHomeworkSubmissionController({
       res,
       400,
       'EDIT_NOT_ALLOWED',
-      'Submit ke baad Edit nahi kar sakte'
+      'You cannot edit after submitting.'
     );
   }
 

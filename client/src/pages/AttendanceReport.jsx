@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ReportCard from '../components/ReportCard';
+import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
   BarChartIcon,
@@ -125,7 +126,7 @@ export default function AttendanceReport() {
         );
       } catch (err) {
         setLoadError(
-          err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+          err.message || MESSAGES.SERVER_UNREACHABLE
         );
       } finally {
         setLoading(false);
@@ -148,7 +149,7 @@ export default function AttendanceReport() {
   function handleApplyFilter(e) {
     e.preventDefault();
     if (fromDate && toDate && fromDate > toDate) {
-      setFilterError('From date, To date se badi nahi ho sakti');
+      setFilterError(MESSAGES.DATE_RANGE_INVALID);
       return;
     }
     setFilterError('');
@@ -225,21 +226,21 @@ export default function AttendanceReport() {
         <ReportCard
           title="Total Students"
           value={summary.totalStudents ?? 0}
-          subtitle={selectedClass ? `Class ${selectedClass}` : 'Sabhi Active Classes'}
+          subtitle={selectedClass ? `Class ${selectedClass}` : 'All Active Classes'}
           tone="primary"
           Icon={UsersIcon}
         />
         <ReportCard
           title="Present Today"
           value={summary.presentToday ?? 0}
-          subtitle="Aaj Present Students"
+          subtitle="Present Students Today"
           tone="green"
           Icon={CheckCircleIcon}
         />
         <ReportCard
           title="Absent Today"
           value={summary.absentToday ?? 0}
-          subtitle="Aaj Absent Students"
+          subtitle="Absent Students Today"
           tone="red"
           Icon={AlertCircleIcon}
         />
@@ -268,7 +269,7 @@ export default function AttendanceReport() {
             <AlertCircleIcon className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-red-700">{loadError}</p>
-              <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+              <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
             </div>
           </div>
           <button
@@ -418,18 +419,17 @@ export default function AttendanceReport() {
               <CalendarIcon className="w-6 h-6" />
             </div>
             <h4 className="text-base font-semibold text-slate-900">
-              Koi Attendance Record nahi mila
+              No Attendance Records Found
             </h4>
             <p className="text-sm text-slate-500 max-w-md">
-              Is month ya filter ke liye koi attendance data nahi hai. Dusra month select karein ya
-              filter reset karein.
+              No attendance data found for this month or filter. Select another month or reset filters.
             </p>
             <button
               type="button"
               onClick={handleResetFilter}
               className="h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer"
             >
-              Current Month Dekho
+              View Current Month
             </button>
           </div>
         ) : (
@@ -437,7 +437,7 @@ export default function AttendanceReport() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 text-sm font-semibold">
-                  <th className="py-3 px-4">Naam</th>
+                  <th className="py-3 px-4">Name</th>
                   <th className="py-3 px-4">Class</th>
                   <th className="py-3 px-4 text-center">Total Days</th>
                   <th className="py-3 px-4 text-center">Present</th>
@@ -508,7 +508,7 @@ export default function AttendanceReport() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200">
             <h3 className="text-lg font-semibold text-slate-900">Class-wise Summary</h3>
-            <p className="text-xs text-slate-500">Har Class ke Total Students aur Avg %</p>
+            <p className="text-xs text-slate-500">Total students and average % per class</p>
           </div>
 
           {classWise.length === 0 ? (
@@ -516,7 +516,7 @@ export default function AttendanceReport() {
               <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center">
                 <LayersIcon className="w-5 h-5" />
               </div>
-              <p className="text-sm font-semibold text-slate-900">Koi Class data nahi mila</p>
+              <p className="text-sm font-semibold text-slate-900">No class data found.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -565,7 +565,7 @@ export default function AttendanceReport() {
           <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-lg font-semibold text-slate-900">Daily List</h3>
-              <p className="text-xs text-slate-500">Date, Student aur Status</p>
+              <p className="text-xs text-slate-500">Date, student, and status</p>
             </div>
             <div className="relative w-full sm:w-44">
               <CalendarIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -585,7 +585,7 @@ export default function AttendanceReport() {
                 <CalendarIcon className="w-5 h-5" />
               </div>
               <p className="text-sm font-semibold text-slate-900">
-                Is date par koi Attendance nahi mili
+                No attendance records found for this date.
               </p>
             </div>
           ) : (

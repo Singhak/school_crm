@@ -44,7 +44,7 @@ test('validateAdmissionInput fails when section is missing', () => {
 
   const result = validateAdmissionInput({ roll_no: '12' }, enquiry);
   assert.equal(result.valid, false);
-  assert.ok(result.errors.includes('Section chahiye'));
+  assert.ok(result.errors.includes('Section is required.'));
 });
 
 test('validateAdmissionInput fails when mobile override is not 10 digits', () => {
@@ -57,7 +57,7 @@ test('validateAdmissionInput fails when mobile override is not 10 digits', () =>
 
   const result = validateAdmissionInput({ section: 'A', mobile: '12345' }, enquiry);
   assert.equal(result.valid, false);
-  assert.ok(result.errors.includes('Mobile 10 digit ka hona chahiye'));
+  assert.ok(result.errors.includes('Mobile number must be 10 digits.'));
 });
 
 test('generateAdmissionNo generates sequential ADM-YYYY-NNN numbers', async () => {

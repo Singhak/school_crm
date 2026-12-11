@@ -27,7 +27,7 @@ function parseDateRange(fromRaw, toRaw) {
   if (fromRaw !== undefined && fromRaw !== null && String(fromRaw).trim() !== '') {
     const d = new Date(String(fromRaw).trim());
     if (Number.isNaN(d.getTime())) {
-      return { error: 'From date sahi nahi hai' };
+      return { error: 'Invalid From date.' };
     }
     d.setHours(0, 0, 0, 0);
     fromDate = d;
@@ -36,14 +36,14 @@ function parseDateRange(fromRaw, toRaw) {
   if (toRaw !== undefined && toRaw !== null && String(toRaw).trim() !== '') {
     const d = new Date(String(toRaw).trim());
     if (Number.isNaN(d.getTime())) {
-      return { error: 'To date sahi nahi hai' };
+      return { error: 'Invalid To date.' };
     }
     d.setHours(23, 59, 59, 999);
     toDate = d;
   }
 
   if (fromDate && toDate && fromDate.getTime() > toDate.getTime()) {
-    return { error: 'From date, To date se badi nahi ho sakti' };
+    return { error: 'From date cannot be later than To date.' };
   }
 
   return { fromDate, toDate, error: null };
@@ -153,8 +153,8 @@ function createFeeReportController({
       if (Number.isNaN(targetDate.getTime())) {
         return res.status(400).json({
           success: false,
-          message: 'Date sahi nahi hai',
-          error: { code: 'VALIDATION_ERROR', message: 'Date sahi nahi hai' },
+          message: 'Invalid date.',
+          error: { code: 'VALIDATION_ERROR', message: 'Invalid date.' },
         });
       }
 

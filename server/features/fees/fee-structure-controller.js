@@ -25,7 +25,7 @@ function createFeeStructureController({ FeeStructureModel = FeeStructure } = {})
           success: false,
           error: {
             code: 'DUPLICATE_FEE_STRUCTURE',
-            message: `${sanitized.className} (${sanitized.academicYear}) ka Fee Structure pehle se maujood hai`,
+            message: `Fee structure for ${sanitized.className} (${sanitized.academicYear}) already exists.`,
           },
         });
       }
@@ -34,7 +34,7 @@ function createFeeStructureController({ FeeStructureModel = FeeStructure } = {})
 
       return res.status(201).json({
         success: true,
-        message: 'Fee Structure save ho gaya',
+        message: 'Fee structure saved successfully.',
         data: created,
       });
     } catch (err) {
@@ -43,7 +43,7 @@ function createFeeStructureController({ FeeStructureModel = FeeStructure } = {})
           success: false,
           error: {
             code: 'DUPLICATE_FEE_STRUCTURE',
-            message: 'Is Class aur Academic Year ka Fee Structure pehle se maujood hai',
+            message: 'Fee structure for this class and academic year already exists.',
           },
         });
       }
@@ -97,7 +97,7 @@ function createFeeStructureController({ FeeStructureModel = FeeStructure } = {})
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Fee Structure nahi mila',
+            message: 'Fee structure not found.',
           },
         });
       }
@@ -112,7 +112,7 @@ function createFeeStructureController({ FeeStructureModel = FeeStructure } = {})
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Fee Structure nahi mila',
+            message: 'Fee structure not found.',
           },
         });
       }
@@ -135,7 +135,7 @@ function createFeeStructureController({ FeeStructureModel = FeeStructure } = {})
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Fee Structure nahi mila',
+            message: 'Fee structure not found.',
           },
         });
       }
@@ -161,7 +161,7 @@ function createFeeStructureController({ FeeStructureModel = FeeStructure } = {})
           success: false,
           error: {
             code: 'DUPLICATE_FEE_STRUCTURE',
-            message: `${sanitized.className} (${sanitized.academicYear}) ka Fee Structure pehle se maujood hai`,
+            message: `Fee structure for ${sanitized.className} (${sanitized.academicYear}) already exists.`,
           },
         });
       }
@@ -174,7 +174,7 @@ function createFeeStructureController({ FeeStructureModel = FeeStructure } = {})
 
       return res.status(200).json({
         success: true,
-        message: 'Fee Structure update ho gaya',
+        message: 'Fee structure updated successfully.',
         data: updated,
       });
     } catch (err) {
@@ -183,7 +183,7 @@ function createFeeStructureController({ FeeStructureModel = FeeStructure } = {})
           success: false,
           error: {
             code: 'NOT_FOUND',
-            message: 'Fee Structure nahi mila',
+            message: 'Fee structure not found.',
           },
         });
       }
@@ -192,7 +192,7 @@ function createFeeStructureController({ FeeStructureModel = FeeStructure } = {})
           success: false,
           error: {
             code: 'DUPLICATE_FEE_STRUCTURE',
-            message: 'Is Class aur Academic Year ka Fee Structure pehle se maujood hai',
+            message: 'Fee structure for this class and academic year already exists.',
           },
         });
       }
@@ -200,7 +200,7 @@ function createFeeStructureController({ FeeStructureModel = FeeStructure } = {})
         success: false,
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Fee Structure update karne me error aaya',
+          message: err.message || 'Unable to update fee structure.',
         },
       });
     }

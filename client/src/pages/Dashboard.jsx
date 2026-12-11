@@ -16,6 +16,7 @@ import {
   getDashboardSummary,
   getRecent,
 } from '../services/dashboardService';
+import { MESSAGES } from '../constants/messages';
 
 function formatCurrency(amount) {
   const num = Number(amount);
@@ -48,7 +49,7 @@ const FILTER_OPTIONS = [
   { id: '30d', label: 'Last 30 Days', days: 30 },
 ];
 
-function EmptyBlock({ title = 'Abhi koi data nahi hai', subtitle = '' }) {
+function EmptyBlock({ title = MESSAGES.NO_DATA, subtitle = '' }) {
   return (
     <div className="py-8 px-4 text-center flex flex-col items-center justify-center">
       <div className="w-11 h-11 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mb-3">
@@ -84,8 +85,8 @@ function FeesBarChart({ data = [], loading = false }) {
         </div>
       ) : !hasAnyFees ? (
         <EmptyBlock
-          title="Abhi koi data nahi hai"
-          subtitle="Pichle 7 din me koi fee collection record nahi mila"
+          title={MESSAGES.NO_DATA}
+          subtitle="No fee collection records found in the last 7 days."
         />
       ) : (
         <div className="h-52 flex items-end justify-between gap-2 pt-6 pb-1 px-1">
@@ -162,8 +163,8 @@ function AttendanceLineChart({ data = [], loading = false }) {
         </div>
       ) : !hasAnyAtt ? (
         <EmptyBlock
-          title="Abhi koi data nahi hai"
-          subtitle="Pichle 7 din me koi attendance mark nahi hui"
+          title={MESSAGES.NO_DATA}
+          subtitle="No attendance records found in the last 7 days."
         />
       ) : (
         <div>
@@ -296,7 +297,7 @@ export default function Dashboard({ onNavigate }) {
       setCharts((chartsRes && chartsRes.data) || {});
     } catch (err) {
       setError(
-        err.message || 'Server se connect nahi ho pa raha. Server chal raha hai? Check karo'
+        err.message || MESSAGES.SERVER_UNREACHABLE
       );
     } finally {
       setLoading(false);
@@ -325,7 +326,7 @@ export default function Dashboard({ onNavigate }) {
         >
           <div>
             <p className="text-sm font-semibold text-red-700">{error}</p>
-            <p className="text-xs text-red-600 mt-0.5">Server chal raha hai? Check karo</p>
+            <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
           </div>
           <button
             type="button"
@@ -449,8 +450,8 @@ export default function Dashboard({ onNavigate }) {
       {!loading && !error && summary.hasActivityData === false ? (
         <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
           <EmptyBlock
-            title="Abhi koi data nahi hai"
-            subtitle={`${formatDateDisplay(selectedDate)} (${rangeLabel}) ke liye koi attendance ya fee activity nahi mili`}
+            title={MESSAGES.NO_DATA}
+            subtitle={`No attendance or fee activity found for ${formatDateDisplay(selectedDate)} (${rangeLabel}).`}
           />
         </section>
       ) : null}
@@ -478,7 +479,7 @@ export default function Dashboard({ onNavigate }) {
           {loading ? (
             <p className="text-sm text-slate-500 py-4">Loading...</p>
           ) : !recent.recentAdmissions || recent.recentAdmissions.length === 0 ? (
-            <EmptyBlock title="Abhi koi data nahi hai" subtitle="Koi naya admission nahi mila" />
+            <EmptyBlock title={MESSAGES.NO_DATA} subtitle="No recent admissions found." />
           ) : (
             <ul className="divide-y divide-slate-100">
               {recent.recentAdmissions.slice(0, 5).map((item) => (
@@ -518,7 +519,7 @@ export default function Dashboard({ onNavigate }) {
           {loading ? (
             <p className="text-sm text-slate-500 py-4">Loading...</p>
           ) : !recent.recentFeePayments || recent.recentFeePayments.length === 0 ? (
-            <EmptyBlock title="Abhi koi data nahi hai" subtitle="Koi fee payment nahi mila" />
+            <EmptyBlock title={MESSAGES.NO_DATA} subtitle="No recent fee payments found." />
           ) : (
             <ul className="divide-y divide-slate-100">
               {recent.recentFeePayments.slice(0, 5).map((item) => (
@@ -558,7 +559,7 @@ export default function Dashboard({ onNavigate }) {
           {loading ? (
             <p className="text-sm text-slate-500 py-4">Loading...</p>
           ) : !recent.recentAbsent || recent.recentAbsent.length === 0 ? (
-            <EmptyBlock title="Abhi koi data nahi hai" subtitle="Koi absent student nahi mila" />
+            <EmptyBlock title={MESSAGES.NO_DATA} subtitle="No absent students today." />
           ) : (
             <ul className="divide-y divide-slate-100">
               {recent.recentAbsent.slice(0, 5).map((item) => (
@@ -599,7 +600,7 @@ export default function Dashboard({ onNavigate }) {
           {loading ? (
             <p className="text-sm text-slate-500 py-4">Loading...</p>
           ) : !recent.upcomingExams || recent.upcomingExams.length === 0 ? (
-            <EmptyBlock title="Abhi koi data nahi hai" subtitle="Koi upcoming exam nahi hai" />
+            <EmptyBlock title={MESSAGES.NO_DATA} subtitle="No upcoming exams scheduled." />
           ) : (
             <ul className="divide-y divide-slate-100">
               {recent.upcomingExams.slice(0, 5).map((item) => (

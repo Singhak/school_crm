@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CalendarIcon, ClipboardListIcon, UsersIcon } from './Icons';
+import { MESSAGES } from '../constants/messages';
 
 function formatDate(dateValue) {
   if (!dateValue) return '-';
@@ -46,7 +47,7 @@ export default function HomeworkSubmissionCard({
     e.preventDefault();
     setCheckError('');
     if (marks !== '' && (Number.isNaN(Number(marks)) || Number(marks) < 0)) {
-      setCheckError('Marks valid number hona chahiye');
+      setCheckError(MESSAGES.MARKS_INVALID);
       return;
     }
 

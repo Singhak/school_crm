@@ -29,10 +29,10 @@ function createTeacherController({ TeacherModel = Teacher } = {}) {
       if (existing) {
         return res.status(409).json({
           success: false,
-          message: 'Is Mobile par Teacher pehle se hai',
+          message: 'A teacher with this mobile number already exists.',
           error: {
             code: 'DUPLICATE_MOBILE',
-            message: 'Is Mobile par Teacher pehle se hai',
+            message: 'A teacher with this mobile number already exists.',
           },
         });
       }
@@ -42,25 +42,25 @@ function createTeacherController({ TeacherModel = Teacher } = {}) {
       return res.status(201).json({
         success: true,
         data: teacher,
-        message: 'Teacher save ho gaya',
+        message: 'Teacher saved successfully.',
       });
     } catch (err) {
       if (err && err.code === 11000) {
         return res.status(409).json({
           success: false,
-          message: 'Is Mobile par Teacher pehle se hai',
+          message: 'A teacher with this mobile number already exists.',
           error: {
             code: 'DUPLICATE_MOBILE',
-            message: 'Is Mobile par Teacher pehle se hai',
+            message: 'A teacher with this mobile number already exists.',
           },
         });
       }
       return res.status(500).json({
         success: false,
-        message: err.message || 'Teacher save karne me error aaya',
+        message: err.message || 'Unable to save teacher.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Teacher save karne me error aaya',
+          message: err.message || 'Unable to save teacher.',
         },
       });
     }
@@ -129,10 +129,10 @@ function createTeacherController({ TeacherModel = Teacher } = {}) {
       if (!teacher) {
         return res.status(404).json({
           success: false,
-          message: 'Teacher nahi mila',
+          message: 'Teacher not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Teacher nahi mila',
+            message: 'Teacher not found.',
           },
         });
       }
@@ -146,10 +146,10 @@ function createTeacherController({ TeacherModel = Teacher } = {}) {
       if (err && err.name === 'CastError') {
         return res.status(400).json({
           success: false,
-          message: 'Teacher ID sahi nahi hai',
+          message: 'Invalid teacher ID.',
           error: {
             code: 'INVALID_ID',
-            message: 'Teacher ID sahi nahi hai',
+            message: 'Invalid teacher ID.',
           },
         });
       }
@@ -172,10 +172,10 @@ function createTeacherController({ TeacherModel = Teacher } = {}) {
       if (!existing) {
         return res.status(404).json({
           success: false,
-          message: 'Teacher nahi mila',
+          message: 'Teacher not found.',
           error: {
             code: 'NOT_FOUND',
-            message: 'Teacher nahi mila',
+            message: 'Teacher not found.',
           },
         });
       }
@@ -188,10 +188,10 @@ function createTeacherController({ TeacherModel = Teacher } = {}) {
       ) {
         return res.status(400).json({
           success: false,
-          message: 'Mobile number change nahi ho sakta',
+          message: 'Mobile number cannot be changed.',
           error: {
             code: 'MOBILE_IMMUTABLE',
-            message: 'Mobile number change nahi ho sakta',
+            message: 'Mobile number cannot be changed.',
           },
         });
       }
@@ -218,25 +218,25 @@ function createTeacherController({ TeacherModel = Teacher } = {}) {
       return res.status(200).json({
         success: true,
         data: updated,
-        message: 'Teacher update ho gaya',
+        message: 'Teacher updated successfully.',
       });
     } catch (err) {
       if (err && err.name === 'CastError') {
         return res.status(400).json({
           success: false,
-          message: 'Teacher ID sahi nahi hai',
+          message: 'Invalid teacher ID.',
           error: {
             code: 'INVALID_ID',
-            message: 'Teacher ID sahi nahi hai',
+            message: 'Invalid teacher ID.',
           },
         });
       }
       return res.status(500).json({
         success: false,
-        message: err.message || 'Teacher update karne me error aaya',
+        message: err.message || 'Unable to update teacher.',
         error: {
           code: 'SERVER_ERROR',
-          message: err.message || 'Teacher update karne me error aaya',
+          message: err.message || 'Unable to update teacher.',
         },
       });
     }
@@ -245,10 +245,10 @@ function createTeacherController({ TeacherModel = Teacher } = {}) {
   function blockDeleteTeacher(req, res) {
     return res.status(405).json({
       success: false,
-      message: 'Teacher delete karna allowed nahi hai, sirf Inactive kar sakte hain',
+      message: 'Deletion is not allowed. You can only mark teachers as Inactive.',
       error: {
         code: 'METHOD_NOT_ALLOWED',
-        message: 'Teacher delete karna allowed nahi hai, sirf Inactive kar sakte hain',
+        message: 'Deletion is not allowed. You can only mark teachers as Inactive.',
       },
     });
   }

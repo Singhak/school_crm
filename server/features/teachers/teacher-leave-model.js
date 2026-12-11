@@ -7,15 +7,15 @@ const teacherLeaveSchema = new mongoose.Schema(
     teacherId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Teacher',
-      required: [true, 'Teacher select karna zaroori hai'],
+      required: [true, 'Please select a teacher.'],
     },
     fromDate: {
       type: Date,
-      required: [true, 'From Date chahiye'],
+      required: [true, 'From date is required.'],
     },
     toDate: {
       type: Date,
-      required: [true, 'To Date chahiye'],
+      required: [true, 'To date is required.'],
     },
     reason: {
       type: String,

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ReportCard from '../components/ReportCard';
 import TimetableCard from '../components/TimetableCard';
+import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
   CalendarIcon,
@@ -184,12 +185,12 @@ export default function TeacherAssign({ onOpenTimetable }) {
 
   function validateForm() {
     const errs = {};
-    if (!form.teacherId) errs.teacherId = 'Teacher select karna zaroori hai';
-    if (!form.className) errs.className = 'Class select karna zaroori hai';
-    if (!form.subject) errs.subject = 'Subject select karna zaroori hai';
-    if (!form.day) errs.day = 'Day select karna zaroori hai';
+    if (!form.teacherId) errs.teacherId = 'Please select a teacher.';
+    if (!form.className) errs.className = MESSAGES.ATTENDANCE_CLASS_REQUIRED;
+    if (!form.subject) errs.subject = 'Please select a subject.';
+    if (!form.day) errs.day = 'Please select a day.';
     if (!form.period || form.period < 1 || form.period > 8) {
-      errs.period = 'Period 1 se 8 ke beech hona chahiye';
+      errs.period = 'Period must be between 1 and 8.';
     }
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
@@ -213,10 +214,10 @@ export default function TeacherAssign({ onOpenTimetable }) {
         startTime: form.startTime,
         endTime: form.endTime,
       });
-      setSuccessMsg(res.message || 'Teacher assign ho gaya');
+      setSuccessMsg(res.message || 'Teacher assigned successfully.');
       await loadData();
     } catch (err) {
-      setFormError(err.message || 'Teacher assign karne me error aaya');
+      setFormError(err.message || MESSAGES.SAVE_FAILED);
     } finally {
       setSaving(false);
     }
@@ -230,10 +231,10 @@ export default function TeacherAssign({ onOpenTimetable }) {
     setSuccessMsg('');
     try {
       const res = await deleteAssign(id);
-      setSuccessMsg(res.message || 'Assign delete ho gaya');
+      setSuccessMsg(res.message || 'Assignment removed successfully.');
       await loadData();
     } catch (err) {
-      setFormError(err.message || 'Assign delete karne me error aaya');
+      setFormError(err.message || MESSAGES.DELETE_FAILED);
     } finally {
       setDeletingId('');
     }
@@ -275,10 +276,10 @@ export default function TeacherAssign({ onOpenTimetable }) {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              Class-Subject Assign Karo
+              Assign Class & Subject
             </h2>
             <p className="text-sm text-slate-500">
-              Teacher ko Class, Subject, Day aur Period assign karo
+              Assign class, subject, day, and period to a teacher.
             </p>
           </div>
           {onOpenTimetable ? (
@@ -288,7 +289,7 @@ export default function TeacherAssign({ onOpenTimetable }) {
               className="h-[44px] px-4 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-blue-700 inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <CalendarIcon className="w-[18px] h-[18px]" />
-              <span>Timetable Dekho</span>
+              <span>View Timetable</span>
             </button>
           ) : null}
         </div>
@@ -331,7 +332,7 @@ export default function TeacherAssign({ onOpenTimetable }) {
                   }}
                   className={INPUT_WITH_ICON_CLASS}
                 >
-                  <option value="">Teacher chuno</option>
+                  <option value="">Select Teacher</option>
                   {teachers.map((t) => (
                     <option key={t._id || t.id} value={t._id || t.id}>
                       {t.name} ({t.status || 'Active'})
@@ -360,7 +361,7 @@ export default function TeacherAssign({ onOpenTimetable }) {
                   }}
                   className={INPUT_WITH_ICON_CLASS}
                 >
-                  <option value="">Class chuno</option>
+                  <option value="">Select Class</option>
                   {CLASS_OPTIONS.map((cls) => (
                     <option key={cls} value={cls}>
                       {cls}
@@ -389,7 +390,7 @@ export default function TeacherAssign({ onOpenTimetable }) {
                   }}
                   className={INPUT_WITH_ICON_CLASS}
                 >
-                  <option value="">Subject chuno</option>
+                  <option value="">Select Subject</option>
                   {availableSubjects.map((subj) => (
                     <option key={subj} value={subj}>
                       {subj}
@@ -495,7 +496,7 @@ export default function TeacherAssign({ onOpenTimetable }) {
               className="w-full md:w-auto h-[44px] px-6 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
             >
               <PlusIcon className="w-[18px] h-[18px]" />
-              <span>{saving ? 'Assign ho raha hai...' : 'Assign Save Karo'}</span>
+              <span>{saving ? 'Assigning...' : 'Save Assignment'}</span>
             </button>
           </div>
         </form>
@@ -517,7 +518,7 @@ export default function TeacherAssign({ onOpenTimetable }) {
                   onChange={(e) => setFilterTeacherId(e.target.value)}
                   className={INPUT_WITH_ICON_CLASS}
                 >
-                  <option value="">Sabhi Teachers</option>
+                  <option value="">All Teachers</option>
                   {teachers.map((t) => (
                     <option key={t._id || t.id} value={t._id || t.id}>
                       {t.name}
@@ -539,7 +540,7 @@ export default function TeacherAssign({ onOpenTimetable }) {
                   onChange={(e) => setFilterClass(e.target.value)}
                   className={INPUT_WITH_ICON_CLASS}
                 >
-                  <option value="">Sabhi Classes</option>
+                  <option value="">All Classes</option>
                   {CLASS_OPTIONS.map((cls) => (
                     <option key={cls} value={cls}>
                       {cls}
@@ -587,7 +588,7 @@ export default function TeacherAssign({ onOpenTimetable }) {
       {/* Assign List */}
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center text-sm text-slate-500">
-          Assign list load ho rahi hai...
+          Loading assignments...
         </div>
       ) : error ? (
         <div className="bg-red-50 rounded-2xl border border-red-200 p-6 text-center space-y-3">
@@ -595,7 +596,7 @@ export default function TeacherAssign({ onOpenTimetable }) {
             <AlertCircleIcon className="w-6 h-6" />
           </div>
           <p className="text-base font-semibold text-red-700">{error}</p>
-          <p className="text-sm text-red-600">Server chal raha hai? Check karo</p>
+          <p className="text-sm text-red-600">{MESSAGES.SERVER_UNREACHABLE}</p>
           <button
             type="button"
             onClick={loadData}
@@ -610,9 +611,9 @@ export default function TeacherAssign({ onOpenTimetable }) {
           <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
             <LayersIcon className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-slate-900">Koi Assign nahi mila</h3>
+          <h3 className="text-base font-bold text-slate-900">No Assignments Found</h3>
           <p className="text-sm text-slate-500">
-            Upar form se naya Class-Subject Assign add karo
+            Add a new Class-Subject assignment using the form above.
           </p>
           <button
             type="button"
@@ -620,7 +621,7 @@ export default function TeacherAssign({ onOpenTimetable }) {
             className="h-[44px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
           >
             <RefreshIcon className="w-[18px] h-[18px]" />
-            <span>Filter Reset Karo</span>
+            <span>Reset Filters</span>
           </button>
         </div>
       ) : (
