@@ -82,6 +82,8 @@ function doesClassMatch(assignedClassName, targetClassName, targetSection = '') 
     const combinedDash = `${tKey}-${sec}`;
     const combinedSpace = `${tKey} ${sec}`;
     if (aKey === combinedDash || aKey === combinedSpace) return true;
+  } else if (aKey.startsWith(`${tKey}-`) || aKey.startsWith(`${tKey} `)) {
+    return true;
   }
 
   return false;

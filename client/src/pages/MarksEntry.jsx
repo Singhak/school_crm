@@ -11,7 +11,12 @@ import {
 } from '../components/Icons';
 import { getExams, getMarks, saveMarks } from '../services/examService';
 import { getStudents } from '../services/studentService';
+import { getAssigns } from '../services/teacherService';
 import { MESSAGES } from '../constants/messages';
+
+function normalizeClassBase(name) {
+  return String(name || '').replace(/-[A-Za-z0-9]+$/, '').trim();
+}
 
 const CLASS_OPTIONS = [
   'Nursery',
@@ -38,6 +43,7 @@ const LABEL_CLASS = 'block text-sm font-medium text-slate-700 mb-1';
 
 export default function MarksEntry() {
   const [exams, setExams] = useState([]);
+  const [allowedClasses, setAllowedClasses] = useState(null);
   const [selectedClass, setSelectedClass] = useState('');
   const [selectedExamId, setSelectedExamId] = useState('');
 
@@ -62,19 +68,54 @@ export default function MarksEntry() {
     setLoadingExams(true);
     setFetchError('');
     try {
-      const res = await getExams();
-      const list = Array.isArray(res.data) ? res.data : [];
+      let isTeacher = false;
+      try {
+        const rawUser = window.localStorage.getItem('user');
+        const parsedUser = rawUser ? JSON.parse(rawUser) : null;
+        const role = String((parsedUser && parsedUser.role) || '').toLowerCase();
+        const extras = Array.isArray(parsedUser && parsedUser.extraRoles)
+          ? parsedUser.extraRoles.map((r) => String(r || '').toLowerCase())
+          : [];
+        isTeacher = role === 'teacher' && extras.length === 0;
+      } catch {
+        isTeacher = false;
+      }
+
+      const [res, assignRes] = await Promise.all([
+        getExams(),
+        isTeacher ? getAssigns().catch(() => ({ data: [] })) : Promise.resolve(null),
+      ]);
+
+      let assignedSet = null;
+      if (isTeacher && assignRes) {
+        const assigns = Array.isArray(assignRes.data) ? assignRes.data : [];
+        const baseClasses = Array.from(
+          new Set(assigns.map((a) => normalizeClassBase(a.className)).filter(Boolean))
+        );
+        assignedSet = new Set(baseClasses);
+        setAllowedClasses(baseClasses);
+      } else {
+        setAllowedClasses(null);
+      }
+
+      const rawList = Array.isArray(res.data) ? res.data : [];
+      const list = assignedSet
+        ? rawList.filter((ex) => assignedSet.has(normalizeClassBase(ex.className)))
+        : rawList;
       setExams(list);
       if (list.length > 0 && !selectedExamId) {
         setSelectedExamId(list[0]._id);
         setSelectedClass(list[0].className || '');
+      } else if (assignedSet && list.length === 0 && !selectedClass) {
+        const firstAssigned = Array.from(assignedSet)[0] || '';
+        setSelectedClass(firstAssigned);
       }
     } catch (err) {
       setFetchError(err.message || MESSAGES.SERVER_UNREACHABLE);
     } finally {
       setLoadingExams(false);
     }
-  }, [selectedExamId]);
+  }, [selectedExamId, selectedClass]);
 
   useEffect(() => {
     loadExams();
@@ -376,8 +417,8 @@ export default function MarksEntry() {
                 onChange={(e) => handleClassChange(e.target.value)}
                 className={SELECT_CLASS}
               >
-                <option value="">All Classes</option>
-                {CLASS_OPTIONS.map((cls) => (
+                {!allowedClasses ? <option value="">All Classes</option> : null}
+                {(allowedClasses && allowedClasses.length > 0 ? allowedClasses : CLASS_OPTIONS).map((cls) => (
                   <option key={cls} value={cls}>
                     {cls}
                   </option>
@@ -399,7 +440,7 @@ export default function MarksEntry() {
                 disabled={loadingExams}
                 className={SELECT_CLASS}
               >
-                <option value="">-- Exam chunein --</option>
+                <option value="">-- Select Exam --</option>
                 {filteredExams.map((ex) => (
                   <option key={ex._id} value={ex._id}>
                     {ex.name} ({ex.className} - {ex.academicYear}) [{ex.status}]
@@ -446,7 +487,9 @@ export default function MarksEntry() {
             <AlertCircleIcon className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-red-700">{fetchError}</p>
-              <p className="text-xs text-red-600 mt-0.5">{MESSAGES.SERVER_UNREACHABLE}</p>
+              {fetchError === MESSAGES.SERVER_UNREACHABLE ? (
+                <p className="text-xs text-red-600 mt-0.5">Please check your connection and try again.</p>
+              ) : null}
             </div>
           </div>
           <button
