@@ -12,6 +12,8 @@ export function getDashboardPathForRole(role) {
   if (normalized === 'owner') return '/owner-dashboard';
   if (normalized === 'principal') return '/principal-dashboard';
   if (normalized === 'teacher') return '/teacher-dashboard';
+  if (normalized === 'accountant') return '/accountant-dashboard';
+  if (normalized === 'receptionist') return '/receptionist-dashboard';
   if (normalized === 'parent') return '/parent-dashboard';
   return '/dashboard';
 }

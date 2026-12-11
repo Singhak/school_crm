@@ -14,6 +14,18 @@ function createRoleDashboardRouter(deps) {
     roleCheck(['principal', 'admin']),
     controller.getPrincipalSummary
   );
+  router.get(
+    '/accountant/summary',
+    authCheck,
+    roleCheck(['accountant', 'admin']),
+    controller.getAccountantSummary
+  );
+  router.get(
+    '/receptionist/summary',
+    authCheck,
+    roleCheck(['receptionist', 'admin']),
+    controller.getReceptionistSummary
+  );
   router.post('/admin/migrate-role', authCheck, migrateRole);
 
   return router;

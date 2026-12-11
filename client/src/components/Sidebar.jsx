@@ -143,6 +143,22 @@ const ROLE_ALLOWED_TABS = {
     'notices',
     'teacher-profile',
   ]),
+  accountant: new Set([
+    'dashboard',
+    'students',
+    'fees',
+    'fee-collect',
+    'fee-ledger',
+    'fee-due',
+    'fee-report',
+  ]),
+  receptionist: new Set([
+    'dashboard',
+    'enquiries',
+    'students',
+    'notices',
+    'fee-due',
+  ]),
   parent: new Set([
     'dashboard',
     'notices',

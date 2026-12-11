@@ -13,6 +13,8 @@ import { MESSAGES } from './constants/messages';
 import Dashboard from './pages/Dashboard';
 import OwnerDashboard from './pages/OwnerDashboard';
 import PrincipalDashboard from './pages/PrincipalDashboard';
+import AccountantDashboard from './pages/AccountantDashboard';
+import ReceptionistDashboard from './pages/ReceptionistDashboard';
 import RoleMigrationModal from './components/RoleMigrationModal';
 import TeacherDashboard from './pages/TeacherDashboard';
 import TeacherMyClasses from './pages/TeacherMyClasses';
@@ -72,6 +74,8 @@ export default function App() {
     pathname === '/dashboard' ||
     pathname === '/owner-dashboard' ||
     pathname === '/principal-dashboard' ||
+    pathname === '/accountant-dashboard' ||
+    pathname === '/receptionist-dashboard' ||
     pathname === '/teacher-dashboard' ||
     pathname === '/parent-dashboard' ||
     isTeacherRoute;
@@ -235,6 +239,8 @@ export default function App() {
           const isTeacher = normalizedRole === 'teacher';
           const isOwner = normalizedRole === 'owner';
           const isPrincipal = normalizedRole === 'principal';
+          const isAccountant = normalizedRole === 'accountant';
+          const isReceptionist = normalizedRole === 'receptionist';
           const needsRoleMigration =
             normalizedRole === 'schooladmin' ||
             Boolean(sessionData && sessionData.user && sessionData.user.needsRoleMigration);
@@ -273,6 +279,44 @@ export default function App() {
             return null;
           }
 
+          if (
+            isAccountant &&
+            (pathname.startsWith('/exams') ||
+              pathname.startsWith('/marks') ||
+              pathname.startsWith('/notices') ||
+              pathname.startsWith('/attendance') ||
+              pathname.startsWith('/homework') ||
+              pathname.startsWith('/teachers/assign')) &&
+            typeof window !== 'undefined'
+          ) {
+            try {
+              window.sessionStorage.setItem(ACCESS_DENIED_KEY, MESSAGES.AUTH_ACCESS_DENIED);
+            } catch {
+              // Ignore storage errors
+            }
+            window.location.replace('/accountant-dashboard');
+            return null;
+          }
+
+          if (
+            isReceptionist &&
+            (pathname === '/fees/collect' ||
+              pathname.startsWith('/fees/structure') ||
+              pathname.startsWith('/exams') ||
+              pathname.startsWith('/marks') ||
+              pathname.startsWith('/teachers/assign') ||
+              pathname.startsWith('/settings')) &&
+            typeof window !== 'undefined'
+          ) {
+            try {
+              window.sessionStorage.setItem(ACCESS_DENIED_KEY, MESSAGES.AUTH_ACCESS_DENIED);
+            } catch {
+              // Ignore storage errors
+            }
+            window.location.replace('/receptionist-dashboard');
+            return null;
+          }
+
           return (
             <>
               {needsRoleMigration ? (
@@ -295,6 +339,10 @@ export default function App() {
                 <OwnerDashboard sessionData={sessionData} onNavigate={handleSelectTab} />
               ) : isPrincipal ? (
                 <PrincipalDashboard sessionData={sessionData} onNavigate={handleSelectTab} />
+              ) : isAccountant ? (
+                <AccountantDashboard sessionData={sessionData} onNavigate={handleSelectTab} />
+              ) : isReceptionist ? (
+                <ReceptionistDashboard sessionData={sessionData} onNavigate={handleSelectTab} />
               ) : isTeacher ? (
                 <TeacherDashboard sessionData={sessionData} onNavigate={handleSelectTab} />
               ) : (

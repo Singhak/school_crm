@@ -56,6 +56,14 @@ export async function getPrincipalSummary() {
   return api.get('/principal/summary');
 }
 
+export async function getAccountantSummary() {
+  return api.get('/accountant/summary');
+}
+
+export async function getReceptionistSummary() {
+  return api.get('/receptionist/summary');
+}
+
 export async function migrateRole(payload) {
   return api.post('/admin/migrate-role', payload);
 }
