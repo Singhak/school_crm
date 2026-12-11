@@ -1,5 +1,6 @@
 const API_ORIGIN = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:5000/api';
 const DASHBOARD_API = `${API_ORIGIN.replace(/\/$/, '')}/dashboard`;
+const NOTICES_API = `${API_ORIGIN.replace(/\/$/, '')}/notices`;
 
 function getAuthHeaders() {
   const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : '';
@@ -69,6 +70,49 @@ export async function getCharts({ days = 7, date = '' } = {}) {
   const res = await safeFetch(url, {
     method: 'GET',
     headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function createNotice(payload) {
+  const res = await safeFetch(NOTICES_API, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload || {}),
+  });
+  return parseResponse(res);
+}
+
+export async function getNotices({ className = '', priority = '', status = '' } = {}) {
+  const params = new URLSearchParams();
+  if (className && String(className).trim()) params.set('class', String(className).trim());
+  if (priority && String(priority).trim()) params.set('priority', String(priority).trim());
+  if (status && String(status).trim()) params.set('status', String(status).trim());
+
+  const query = params.toString();
+  const url = query ? `${NOTICES_API}?${query}` : NOTICES_API;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getNotice(id) {
+  const url = `${NOTICES_API}/${encodeURIComponent(id)}`;
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function updateNotice(id, payload) {
+  const url = `${NOTICES_API}/${encodeURIComponent(id)}`;
+  const res = await safeFetch(url, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload || {}),
   });
   return parseResponse(res);
 }

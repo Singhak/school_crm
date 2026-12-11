@@ -1,0 +1,273 @@
+const mongoose = require('mongoose');
+const { Notice, NOTICE_PRIORITIES, NOTICE_STATUSES } = require('./notice-model');
+
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function sendError(res, status, code, message) {
+  return res.status(status).json({
+    success: false,
+    message,
+    error: {
+      code,
+      message,
+    },
+  });
+}
+
+function parsePublishDate(val) {
+  if (!val) return new Date();
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return null;
+  return d;
+}
+
+function createNoticeController({ NoticeModel = Notice } = {}) {
+  async function createNotice(req, res) {
+    try {
+      const body = req.body || {};
+      const title = typeof body.title === 'string' ? body.title.trim() : '';
+      const message = typeof body.message === 'string' ? body.message.trim() : '';
+
+      if (!title || !message) {
+        return sendError(res, 400, 'VALIDATION_ERROR', 'Title / Message required hai');
+      }
+
+      const className =
+        typeof body.className === 'string' && body.className.trim()
+          ? body.className.trim()
+          : 'All';
+
+      const priority =
+        typeof body.priority === 'string' && NOTICE_PRIORITIES.includes(body.priority.trim())
+          ? body.priority.trim()
+          : body.priority
+            ? null
+            : 'Normal';
+
+      if (!priority) {
+        return sendError(res, 400, 'VALIDATION_ERROR', 'Priority Normal ya Important honi chahiye');
+      }
+
+      const status =
+        typeof body.status === 'string' && NOTICE_STATUSES.includes(body.status.trim())
+          ? body.status.trim()
+          : body.status
+            ? null
+            : 'Active';
+
+      if (!status) {
+        return sendError(res, 400, 'VALIDATION_ERROR', 'Status Active ya Inactive hona chahiye');
+      }
+
+      const publishDate = parsePublishDate(body.publishDate);
+      if (!publishDate) {
+        return sendError(res, 400, 'VALIDATION_ERROR', 'Publish Date sahi nahi hai');
+      }
+
+      const createdBy =
+        typeof body.createdBy === 'string' && body.createdBy.trim()
+          ? body.createdBy.trim()
+          : 'Admin';
+
+      const created = await NoticeModel.create({
+        title,
+        message,
+        className,
+        publishDate,
+        priority,
+        createdBy,
+        status,
+      });
+
+      return res.status(201).json({
+        success: true,
+        message: 'Notice save ho gaya',
+        data: created,
+      });
+    } catch (err) {
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Notice save karne me error aaya');
+    }
+  }
+
+  async function listNotices(req, res) {
+    try {
+      const rawClass =
+        typeof req.query.class === 'string'
+          ? req.query.class.trim()
+          : typeof req.query.className === 'string'
+            ? req.query.className.trim()
+            : '';
+      const rawPriority = typeof req.query.priority === 'string' ? req.query.priority.trim() : '';
+      const rawStatus = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+
+      const filter = {};
+
+      if (rawClass) {
+        if (rawClass.toLowerCase() === 'all') {
+          filter.className = { $regex: new RegExp('^all$', 'i') };
+        } else {
+          filter.$or = [
+            { className: { $regex: new RegExp(`^${escapeRegex(rawClass)}$`, 'i') } },
+            { className: { $regex: new RegExp('^all$', 'i') } },
+          ];
+        }
+      }
+
+      if (rawPriority) {
+        if (!NOTICE_PRIORITIES.includes(rawPriority)) {
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Priority Normal ya Important honi chahiye');
+        }
+        filter.priority = rawPriority;
+      }
+
+      if (rawStatus) {
+        if (!NOTICE_STATUSES.includes(rawStatus)) {
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Status Active ya Inactive hona chahiye');
+        }
+        filter.status = rawStatus;
+      }
+
+      const [notices, allNotices] = await Promise.all([
+        NoticeModel.find(filter).sort({ priority: 1, publishDate: -1, created_at: -1 }),
+        NoticeModel.find({}, { priority: 1, status: 1 }),
+      ]);
+
+      const stats = {
+        total: allNotices.length,
+        important: allNotices.filter((n) => n.priority === 'Important' && n.status === 'Active').length,
+        active: allNotices.filter((n) => n.status === 'Active').length,
+        inactive: allNotices.filter((n) => n.status === 'Inactive').length,
+      };
+
+      return res.status(200).json({
+        success: true,
+        data: notices,
+        stats,
+      });
+    } catch (err) {
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Notices load karne me error aaya');
+    }
+  }
+
+  async function getNoticeById(req, res) {
+    try {
+      const { id } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return sendError(res, 400, 'INVALID_ID', 'Notice ID sahi nahi hai');
+      }
+
+      const notice = await NoticeModel.findById(id);
+      if (!notice) {
+        return sendError(res, 404, 'NOT_FOUND', 'Notice nahi mila');
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: notice,
+      });
+    } catch (err) {
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Notice load karne me error aaya');
+    }
+  }
+
+  async function updateNotice(req, res) {
+    try {
+      const { id } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return sendError(res, 400, 'INVALID_ID', 'Notice ID sahi nahi hai');
+      }
+
+      const existing = await NoticeModel.findById(id);
+      if (!existing) {
+        return sendError(res, 404, 'NOT_FOUND', 'Notice nahi mila');
+      }
+
+      const body = req.body || {};
+      const updates = {};
+
+      if (Object.prototype.hasOwnProperty.call(body, 'title')) {
+        const title = typeof body.title === 'string' ? body.title.trim() : '';
+        if (!title) {
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Title / Message required hai');
+        }
+        updates.title = title;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(body, 'message')) {
+        const message = typeof body.message === 'string' ? body.message.trim() : '';
+        if (!message) {
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Title / Message required hai');
+        }
+        updates.message = message;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(body, 'className')) {
+        const className = typeof body.className === 'string' ? body.className.trim() : '';
+        updates.className = className || 'All';
+      }
+
+      if (Object.prototype.hasOwnProperty.call(body, 'publishDate')) {
+        const publishDate = parsePublishDate(body.publishDate);
+        if (!publishDate) {
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Publish Date sahi nahi hai');
+        }
+        updates.publishDate = publishDate;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(body, 'priority')) {
+        const priority = typeof body.priority === 'string' ? body.priority.trim() : '';
+        if (!NOTICE_PRIORITIES.includes(priority)) {
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Priority Normal ya Important honi chahiye');
+        }
+        updates.priority = priority;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(body, 'status')) {
+        const status = typeof body.status === 'string' ? body.status.trim() : '';
+        if (!NOTICE_STATUSES.includes(status)) {
+          return sendError(res, 400, 'VALIDATION_ERROR', 'Status Active ya Inactive hona chahiye');
+        }
+        updates.status = status;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(body, 'createdBy')) {
+        const createdBy = typeof body.createdBy === 'string' ? body.createdBy.trim() : '';
+        if (createdBy) updates.createdBy = createdBy;
+      }
+
+      const updated = await NoticeModel.findByIdAndUpdate(id, updates, {
+        new: true,
+        runValidators: true,
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: 'Notice update ho gaya',
+        data: updated,
+      });
+    } catch (err) {
+      return sendError(res, 500, 'SERVER_ERROR', err.message || 'Notice update karne me error aaya');
+    }
+  }
+
+  async function deleteNoticeBlocked(req, res) {
+    return sendError(
+      res,
+      405,
+      'DELETE_NOT_ALLOWED',
+      'Notice delete nahi kar sakte, sirf Inactive kar sakte hain'
+    );
+  }
+
+  return {
+    createNotice,
+    listNotices,
+    getNoticeById,
+    updateNotice,
+    deleteNoticeBlocked,
+  };
+}
+
+module.exports = { createNoticeController };

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Dashboard from './pages/Dashboard';
+import NoticeList from './pages/NoticeList';
 import EnquiryList from './pages/EnquiryList';
 import StudentDetail from './pages/StudentDetail';
 import StudentEdit from './pages/StudentEdit';
@@ -43,6 +44,7 @@ import {
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', Icon: HomeIcon },
+  { id: 'notices', label: 'Notice Board', title: 'Notice Board & Announcements', Icon: BellIcon },
   { id: 'enquiries', label: 'Enquiry List', title: 'Enquiry List', Icon: ClipboardListIcon },
   { id: 'students', label: 'Student List', title: 'Student List', Icon: UsersIcon },
   { id: 'teachers', label: 'Teacher List', title: 'Teacher Management', Icon: UsersIcon },
@@ -229,6 +231,8 @@ export default function App() {
           <div className="max-w-[1280px] mx-auto">
             {activeTab === 'dashboard' ? (
               <Dashboard onNavigate={handleSelectTab} />
+            ) : activeTab === 'notices' ? (
+              <NoticeList />
             ) : activeTab === 'enquiries' ? (
               <EnquiryList hideHeader externalSearch={topbarSearch} />
             ) : activeTab === 'attendance' ? (
