@@ -113,9 +113,88 @@ function AttendanceLedgerRow({ entry, onCorrect }) {
   );
 }
 
+function formatMarksDisplay(value, totalMarks) {
+  if (value === null || value === undefined) return '-';
+  const num = Number(value);
+  if (num === -1) return 'Absent';
+  if (!Number.isFinite(num)) return '-';
+  return totalMarks ? `${num} / ${totalMarks}` : String(num);
+}
+
+function MarksLedgerRow({ entry, onCorrect }) {
+  const isCorrection = entry.type === 'correction';
+
+  return (
+    <tr
+      className={`border-b border-slate-100 transition-colors ${
+        isCorrection ? 'bg-amber-50/40 hover:bg-amber-50/70' : 'bg-white hover:bg-slate-50'
+      }`}
+      data-testid="marks-ledger-row"
+    >
+      <td className="px-4 py-3.5 text-sm font-medium text-slate-900 whitespace-nowrap">
+        <div>{formatDate(entry.date)}</div>
+        <div className="text-xs text-slate-500 mt-0.5">{formatDateTime(entry.date)}</div>
+      </td>
+
+      <td className="px-4 py-3.5 text-sm font-medium text-slate-900 whitespace-nowrap">
+        <div>{entry.subject || '-'}</div>
+        {entry.examName ? (
+          <div className="text-xs text-slate-500 mt-0.5">{entry.examName}</div>
+        ) : null}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm text-slate-700 whitespace-nowrap">
+        {formatMarksDisplay(entry.originalMarks, entry.totalMarks)}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm font-semibold text-slate-900 whitespace-nowrap">
+        {formatMarksDisplay(entry.newMarks, entry.totalMarks)}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm whitespace-nowrap">
+        {isCorrection ? (
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+            Correction
+          </span>
+        ) : (
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+            Original
+          </span>
+        )}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm text-slate-700 min-w-[180px]">
+        {isCorrection ? entry.reason || '-' : 'Initial Marks Entry'}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm text-slate-700 whitespace-nowrap">
+        {entry.correctedBy || 'Admin'}
+      </td>
+
+      <td className="px-4 py-3.5 text-sm whitespace-nowrap">
+        {!isCorrection && onCorrect ? (
+          <button
+            type="button"
+            onClick={() => onCorrect(entry)}
+            className="h-[36px] px-3 rounded-[10px] bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold cursor-pointer transition-colors"
+            data-testid="marks-correction-row-btn"
+          >
+            Correction
+          </button>
+        ) : (
+          <span className="text-xs text-slate-400">Audit Entry</span>
+        )}
+      </td>
+    </tr>
+  );
+}
+
 export default function LedgerRow({ variant = 'fee', entry, onReprint, onCorrect, reprintingId }) {
   if (variant === 'attendance') {
     return <AttendanceLedgerRow entry={entry} onCorrect={onCorrect} />;
+  }
+  if (variant === 'marks') {
+    return <MarksLedgerRow entry={entry} onCorrect={onCorrect} />;
   }
 
   const isCorrection = entry.type === 'correction';

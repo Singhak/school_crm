@@ -138,3 +138,38 @@ export async function publishResult(examId) {
   });
   return parseResponse(res);
 }
+
+export async function getAnalysis(examId) {
+  const res = await safeFetch(`${EXAMS_API}/${encodeURIComponent(examId)}/analysis`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function getMarksLedger({ studentId = '', examId = '' } = {}) {
+  const params = new URLSearchParams();
+  if (studentId && String(studentId).trim()) {
+    params.set('studentId', String(studentId).trim());
+  }
+  if (examId && String(examId).trim()) {
+    params.set('examId', String(examId).trim());
+  }
+  const query = params.toString();
+  const url = query ? `${EXAMS_API}/marks/ledger?${query}` : `${EXAMS_API}/marks/ledger`;
+
+  const res = await safeFetch(url, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  return parseResponse(res);
+}
+
+export async function createMarksCorrection(payload) {
+  const res = await safeFetch(`${EXAMS_API}/marks/correction`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return parseResponse(res);
+}

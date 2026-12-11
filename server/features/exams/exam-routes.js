@@ -9,8 +9,14 @@ function createExamRouter(deps) {
 
   router.post('/', authCheck, roleCheck(allowedRoles), controller.createExam);
   router.get('/', authCheck, roleCheck(allowedRoles), controller.listExams);
+  router.post('/marks/correction', authCheck, roleCheck(allowedRoles), controller.createMarksCorrection);
+  router.get('/marks/ledger', authCheck, roleCheck(allowedRoles), controller.getMarksLedger);
+  router.delete('/marks/:marksId', authCheck, roleCheck(allowedRoles), controller.blockMarksDelete);
+  router.get('/:id/analysis', authCheck, roleCheck(allowedRoles), controller.getExamAnalysis);
   router.get('/:id/marks', authCheck, roleCheck(allowedRoles), controller.getExamMarks);
   router.post('/:id/marks', authCheck, roleCheck(allowedRoles), controller.saveExamMarks);
+  router.delete('/:id/marks', authCheck, roleCheck(allowedRoles), controller.blockMarksDelete);
+  router.delete('/:id/marks/:marksId', authCheck, roleCheck(allowedRoles), controller.blockMarksDelete);
   router.get('/:id/result/class-wise', authCheck, roleCheck(allowedRoles), controller.getClassWiseResult);
   router.get('/:id/result', authCheck, roleCheck(allowedRoles), controller.getExamResult);
   router.get('/:id/report-card/:studentId', authCheck, roleCheck(allowedRoles), controller.getReportCard);

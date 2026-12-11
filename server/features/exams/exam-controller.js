@@ -3,8 +3,16 @@ const { Exam } = require('./exam-model');
 const { Marks } = require('./marks-model');
 const { ResultNotification } = require('./result-notification-model');
 const { Student } = require('../student/student-model');
-const { validateExamInput, validateMarksInput } = require('./exam-validator');
-const { calculateClassResults } = require('./result-calculator');
+const {
+  validateExamInput,
+  validateMarksInput,
+  validateMarksCorrectionInput,
+} = require('./exam-validator');
+const {
+  calculateClassResults,
+  resolveEffectiveMarks,
+  calculateExamAnalysis,
+} = require('./result-calculator');
 const { MAX_BULK_NOTIFY, buildResultNotificationMessage } = require('./result-notify-helper');
 
 function escapeRegex(str) {
@@ -284,11 +292,11 @@ function createExamController({
         query.studentId = studentId;
       }
 
-      const marksList = await MarksModel.find(query).sort({ enteredAt: 1, created_at: 1 });
+      const marksList = await MarksModel.find(query).sort({ enteredAt: 1, created_at: 1 }).lean();
 
       return res.status(200).json({
         success: true,
-        data: marksList,
+        data: resolveEffectiveMarks(marksList),
       });
     } catch (err) {
       return res.status(500).json({
@@ -939,6 +947,300 @@ function createExamController({
     }
   }
 
+  async function createMarksCorrection(req, res) {
+    try {
+      const validation = validateMarksCorrectionInput(req.body);
+      if (!validation.valid) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: validation.code || 'VALIDATION_ERROR',
+            message: validation.message,
+          },
+        });
+      }
+
+      const { examId, studentId, subject, newMarks, reason } = validation.sanitized;
+
+      const exam = await ExamModel.findById(examId).lean();
+      if (!exam) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Exam nahi mila',
+          },
+        });
+      }
+
+      const subjectRegex = new RegExp(`^${escapeRegex(subject)}$`, 'i');
+      const allSubjectMarks = await MarksModel.find({
+        examId: exam._id,
+        studentId,
+        subject: subjectRegex,
+      })
+        .sort({ correctedAt: 1, enteredAt: 1, created_at: 1 })
+        .lean();
+
+      if (allSubjectMarks.length === 0) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Original Marks entry nahi mili',
+          },
+        });
+      }
+
+      const originalMark =
+        allSubjectMarks.find((m) => m.type !== 'correction') || allSubjectMarks[0];
+      const effectiveMarks = resolveEffectiveMarks(allSubjectMarks);
+      const currentEffective = effectiveMarks[0] || originalMark;
+
+      if (newMarks < 0 || newMarks > originalMark.totalMarks) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Marks 0 se Total Marks ke beech me hone chahiye',
+          },
+        });
+      }
+
+      const correctedBy = (req.user && (req.user.name || req.user.id)) || 'Admin';
+      const now = new Date();
+
+      const correctionDoc = await MarksModel.create({
+        examId: originalMark.examId,
+        studentId: originalMark.studentId,
+        subject: originalMark.subject,
+        marksObtained: newMarks,
+        originalMarks: currentEffective.isAbsent ? -1 : currentEffective.marksObtained,
+        totalMarks: originalMark.totalMarks,
+        isAbsent: false,
+        type: 'correction',
+        linkedMarksId: originalMark._id,
+        reason,
+        correctedBy,
+        correctedAt: now,
+        enteredBy: correctedBy,
+        enteredAt: now,
+      });
+
+      const outcome = await loadExamAndCalculatedResults(examId);
+      const updatedStudentResult =
+        outcome && !outcome.error
+          ? outcome.results.find((r) => r.studentId === String(studentId)) || null
+          : null;
+
+      return res.status(201).json({
+        success: true,
+        message: 'Marks correction save ho gaya',
+        data: {
+          correction: correctionDoc,
+          updatedResult: updatedStudentResult,
+        },
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Marks correction save karne me error aaya',
+        },
+      });
+    }
+  }
+
+  async function getMarksLedger(req, res) {
+    try {
+      const studentId = String(req.query.studentId || '').trim();
+      const examId = String(req.query.examId || '').trim();
+
+      const filter = {};
+      if (studentId) {
+        if (!mongoose.Types.ObjectId.isValid(studentId)) {
+          return res.status(400).json({
+            success: false,
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Student ID sahi nahi hai',
+            },
+          });
+        }
+        filter.studentId = studentId;
+      }
+
+      if (examId) {
+        if (!mongoose.Types.ObjectId.isValid(examId)) {
+          return res.status(400).json({
+            success: false,
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Exam ID sahi nahi hai',
+            },
+          });
+        }
+        filter.examId = examId;
+      }
+
+      const marksDocs = await MarksModel.find(filter)
+        .sort({ correctedAt: 1, enteredAt: 1, created_at: 1 })
+        .lean();
+
+      const examIds = [...new Set(marksDocs.map((m) => String(m.examId)))];
+      const studentIds = [...new Set(marksDocs.map((m) => String(m.studentId)))];
+
+      const [exams, students] = await Promise.all([
+        examIds.length > 0 ? ExamModel.find({ _id: { $in: examIds } }).lean() : [],
+        studentIds.length > 0 ? StudentModel.find({ _id: { $in: studentIds } }).lean() : [],
+      ]);
+
+      const examsById = new Map(exams.map((e) => [String(e._id), e]));
+      const studentsById = new Map(students.map((s) => [String(s._id), s]));
+
+      const originalByKey = new Map();
+      for (const doc of marksDocs) {
+        if (doc.type !== 'correction') {
+          const key = `${String(doc.examId)}::${String(doc.studentId)}::${String(doc.subject).toLowerCase()}`;
+          originalByKey.set(key, doc);
+        }
+      }
+
+      let originalCount = 0;
+      let correctionCount = 0;
+
+      const entries = marksDocs.map((doc) => {
+        const isCorrection = doc.type === 'correction';
+        if (isCorrection) {
+          correctionCount += 1;
+        } else {
+          originalCount += 1;
+        }
+
+        const exam = examsById.get(String(doc.examId)) || null;
+        const student = studentsById.get(String(doc.studentId)) || null;
+        const key = `${String(doc.examId)}::${String(doc.studentId)}::${String(doc.subject).toLowerCase()}`;
+        const origDoc = originalByKey.get(key) || null;
+
+        const origMarksVal = isCorrection
+          ? (doc.originalMarks !== null && doc.originalMarks !== undefined
+              ? doc.originalMarks
+              : origDoc
+                ? origDoc.marksObtained
+                : null)
+          : doc.isAbsent
+            ? -1
+            : doc.marksObtained;
+
+        return {
+          _id: doc._id,
+          examId: doc.examId,
+          examName: exam ? exam.name : '',
+          className: exam ? exam.className : '',
+          studentId: doc.studentId,
+          studentName: student ? student.student_name : '',
+          admissionNo: student ? student.admission_no : '',
+          subject: doc.subject,
+          totalMarks: doc.totalMarks,
+          originalMarks: origMarksVal,
+          newMarks: doc.isAbsent ? -1 : doc.marksObtained,
+          marksObtained: doc.marksObtained,
+          isAbsent: Boolean(doc.isAbsent),
+          type: isCorrection ? 'correction' : 'original',
+          linkedMarksId: doc.linkedMarksId || null,
+          reason: isCorrection ? doc.reason || '' : 'Initial Marks Entry',
+          correctedBy: isCorrection
+            ? doc.correctedBy || doc.enteredBy || 'Admin'
+            : doc.enteredBy || 'Teacher',
+          date: isCorrection
+            ? doc.correctedAt || doc.enteredAt || doc.created_at
+            : doc.enteredAt || doc.created_at,
+        };
+      });
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          entries,
+          summary: {
+            totalEntries: entries.length,
+            originalCount,
+            correctionCount,
+          },
+        },
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Marks ledger lane me error aaya',
+        },
+      });
+    }
+  }
+
+  async function getExamAnalysis(req, res) {
+    try {
+      const { id } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Exam nahi mila',
+          },
+        });
+      }
+
+      const exam = await ExamModel.findById(id).lean();
+      if (!exam) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Exam nahi mila',
+          },
+        });
+      }
+
+      const allMarks = await MarksModel.find({ examId: exam._id }).lean();
+      const studentIds = [...new Set(allMarks.map((m) => String(m.studentId)))];
+      const students =
+        studentIds.length > 0 ? await StudentModel.find({ _id: { $in: studentIds } }).lean() : [];
+      const studentsById = new Map(students.map((s) => [String(s._id), s]));
+
+      const analysis = calculateExamAnalysis(exam, allMarks, studentsById);
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          exam,
+          ...analysis,
+        },
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Exam analysis lane me error aaya',
+        },
+      });
+    }
+  }
+
+  function blockMarksDelete(_req, res) {
+    return res.status(405).json({
+      success: false,
+      error: {
+        code: 'METHOD_NOT_ALLOWED',
+        message: 'Marks delete karna allowed nahi hai, sirf Correction Entry kar sakte hain',
+      },
+    });
+  }
+
   return {
     createExam,
     listExams,
@@ -953,6 +1255,10 @@ function createExamController({
     notifyStudentResult,
     bulkNotifyResult,
     getResultNotifyHistory,
+    createMarksCorrection,
+    getMarksLedger,
+    getExamAnalysis,
+    blockMarksDelete,
   };
 }
 

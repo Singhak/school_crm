@@ -184,7 +184,55 @@ function validateMarksInput(body, exam) {
   };
 }
 
+function validateMarksCorrectionInput(body = {}) {
+  const examId = cleanString(String(body.examId || ''));
+  const studentId = cleanString(String(body.studentId || ''));
+  const subject = cleanString(body.subject);
+  const reason = cleanString(body.reason);
+  const rawMarks = body.newMarks !== undefined ? body.newMarks : body.marksObtained;
+
+  if (!examId || !mongoose.Types.ObjectId.isValid(examId)) {
+    return { valid: false, code: 'VALIDATION_ERROR', message: 'Exam ID sahi nahi hai' };
+  }
+  if (!studentId || !mongoose.Types.ObjectId.isValid(studentId)) {
+    return { valid: false, code: 'VALIDATION_ERROR', message: 'Student ID sahi nahi hai' };
+  }
+  if (!subject) {
+    return { valid: false, code: 'VALIDATION_ERROR', message: 'Subject chahiye' };
+  }
+  if (!reason) {
+    return { valid: false, code: 'REASON_REQUIRED', message: 'Reason required for correction' };
+  }
+
+  const numericMarks = Number(rawMarks);
+  if (
+    rawMarks === undefined ||
+    rawMarks === null ||
+    String(rawMarks).trim() === '' ||
+    !Number.isFinite(numericMarks) ||
+    numericMarks < 0
+  ) {
+    return {
+      valid: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Marks 0 se Total Marks ke beech me hone chahiye',
+    };
+  }
+
+  return {
+    valid: true,
+    sanitized: {
+      examId,
+      studentId,
+      subject,
+      newMarks: Math.round(numericMarks * 100) / 100,
+      reason,
+    },
+  };
+}
+
 module.exports = {
   validateExamInput,
   validateMarksInput,
+  validateMarksCorrectionInput,
 };
