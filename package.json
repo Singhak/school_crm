@@ -14,7 +14,8 @@
     "test:unit": "node --test 10-tests/unit/*.test.js",
     "test:integration": "node --test 10-tests/integration/*.test.js",
     "eval": "node scripts/eval-check.js",
-    "guardrail": "node scripts/guardrail-check.js"
+    "guardrail": "node scripts/guardrail-check.js",
+    "seed:demo": "npm --prefix server run seed:demo"
   },
   "dependencies": {
     "cors": "^2.8.5",
