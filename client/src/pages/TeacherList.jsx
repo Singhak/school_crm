@@ -13,6 +13,7 @@ import {
   PlusIcon,
   SearchIcon,
   UsersIcon,
+  XCircleIcon,
 } from '../components/Icons';
 import { SERVER_ERROR_MSG } from '../services/api';
 import { MESSAGES } from '../constants/messages';
@@ -356,23 +357,34 @@ export default function TeacherList({ onSelectTeacher }) {
         </div>
       </div>
 
-      {/* Add Teacher Form */}
+      {/* Add Teacher Pop-up Modal */}
       {showAddForm ? (
-        <form
-          onSubmit={handleSubmit}
-          className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5"
-          noValidate
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-teacher-modal-title"
         >
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="text-lg font-semibold text-slate-900">{MESSAGES.TEACHER_ADD_BUTTON}</h2>
-            <button
-              type="button"
-              onClick={() => setShowAddForm(false)}
-              className="text-sm font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
-            >
-              Cancel
-            </button>
-          </div>
+          <form
+            onSubmit={handleSubmit}
+            className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
+            noValidate
+          >
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+              <h2 id="add-teacher-modal-title" className="text-lg font-bold text-slate-900">
+                {MESSAGES.TEACHER_ADD_BUTTON}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowAddForm(false)}
+                aria-label="Close modal"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <XCircleIcon className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-5">
 
           {formError ? (
             <div
@@ -521,23 +533,26 @@ export default function TeacherList({ onSelectTeacher }) {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setShowAddForm(false)}
-              className="w-full sm:w-auto h-[44px] px-5 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full sm:w-auto h-[44px] px-6 rounded-[10px] bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors"
-            >
-              {saving ? 'Saving...' : 'Save Teacher'}
-            </button>
-          </div>
-        </form>
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row justify-end gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowAddForm(false)}
+                className="w-full sm:w-auto h-[44px] px-5 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="w-full sm:w-auto h-[44px] px-6 rounded-[10px] bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer transition-colors"
+              >
+                {saving ? 'Saving...' : 'Save Teacher'}
+              </button>
+            </div>
+          </form>
+        </div>
       ) : null}
 
       {/* List / Loading / Empty State */}
