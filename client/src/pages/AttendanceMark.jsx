@@ -582,7 +582,7 @@ export default function AttendanceMark() {
           )}
 
           {/* Sticky Bottom Save Bar */}
-          <div className="sticky bottom-3 z-20 bg-white rounded-2xl border border-slate-200 shadow-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="sticky bottom-20 md:bottom-3 z-20 bg-white rounded-2xl border border-slate-200 shadow-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-medium text-slate-700">
               <span>
                 Present: <strong className="text-green-700">{presentCount}</strong>

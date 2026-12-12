@@ -118,22 +118,22 @@ export default function Layout({
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Topbar 64px */}
-        <header className="print:hidden sticky top-0 z-30 h-16 bg-[var(--bg-card)] border-b border-[var(--border-color)] px-4 md:px-6 flex items-center justify-between gap-3 transition-colors duration-200">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="print:hidden sticky top-0 z-30 h-16 bg-[var(--bg-card)] border-b border-[var(--border-color)] px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 sm:gap-3 transition-colors duration-200">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="md:hidden h-10 w-10 rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-secondary)] flex items-center justify-center cursor-pointer shrink-0"
+              className="md:hidden h-9 w-9 sm:h-10 sm:w-10 rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-secondary)] flex items-center justify-center cursor-pointer shrink-0"
               aria-label="Toggle menu"
             >
               <MenuIcon className="w-5 h-5" />
             </button>
-            <h1 className="text-lg md:text-2xl font-bold text-[var(--text-primary)] truncate">
+            <h1 className="text-base sm:text-lg md:text-2xl font-bold text-[var(--text-primary)] truncate">
               {currentNav.title}
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -163,13 +163,14 @@ export default function Layout({
               onClick={toggleDensity}
               aria-label={isCompact ? 'Switch to standard view' : 'Switch to compact view'}
               title={isCompact ? 'View: Compact (click for Standard)' : 'View: Standard (click for Compact)'}
-              className={`h-10 px-2.5 rounded-[10px] border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+              className={`h-9 sm:h-10 px-2 sm:px-2.5 rounded-[10px] border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
                 isCompact
                   ? 'border-blue-500 bg-blue-50 text-blue-700'
                   : 'border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <span>{isCompact ? 'Compact' : 'Standard'}</span>
+              <span className="hidden sm:inline">{isCompact ? 'Compact' : 'Standard'}</span>
+              <span className="sm:hidden">{isCompact ? 'Cmp' : 'Std'}</span>
             </button>
 
             {/* Theme Toggle Button */}
@@ -178,7 +179,7 @@ export default function Layout({
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               title={isDark ? 'Light mode' : 'Dark mode'}
-              className="h-10 w-10 rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-colors"
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-colors"
             >
               {isDark ? (
                 <SunIcon className="w-[18px] h-[18px] text-amber-400" />

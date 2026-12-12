@@ -180,8 +180,12 @@ export default function FeeCollect() {
     <div className="space-y-5">
       {/* 2-Column Split Workspace */}
       <div className="print:hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Panel: Student Search & List */}
-        <section className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+        {/* Left Panel: Student Search & List (hidden on mobile when a student is selected) */}
+        <section
+          className={`lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4 ${
+            selectedStudentId ? 'hidden lg:block' : 'block'
+          }`}
+        >
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
               <h2 className="text-base font-bold text-slate-900">Select Student</h2>
@@ -189,7 +193,7 @@ export default function FeeCollect() {
                 Search by name or admission number
               </p>
             </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 whitespace-nowrap shrink-0">
               {students.length} found
             </span>
           </div>
@@ -292,7 +296,11 @@ export default function FeeCollect() {
         </section>
 
         {/* Right Panel: Fee Summary, Collect Form & History */}
-        <section className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <section
+          className={`lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 ${
+            !selectedStudentId ? 'hidden lg:block' : 'block'
+          }`}
+        >
           {!selectedStudentId ? (
             <div className="py-16 px-4 text-center space-y-3">
               <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
@@ -332,6 +340,13 @@ export default function FeeCollect() {
               {/* Student Header */}
               <div className="border-b border-slate-200 pb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedStudentId('')}
+                    className="lg:hidden mb-2 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
+                  >
+                    ← Back to Students
+                  </button>
                   <h3 className="text-lg font-bold text-slate-900">
                     {feeDetail.student.student_name}
                   </h3>
