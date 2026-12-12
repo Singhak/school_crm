@@ -393,11 +393,12 @@ export default function Sidebar({
             const isCollapsible = Boolean(section.collapsible);
             const hasActiveChild = section.items.some((item) => item.id === activeTab);
             const isOpen = !isCollapsible || Boolean(openGroups[section.group]) || hasActiveChild;
+            const showItems = collapsed || isOpen;
 
             return (
               <div key={section.group}>
                 {collapsed ? (
-                  groupIdx > 0 ? (
+                  groupIdx > 0 && section.items.length > 0 ? (
                     <div className="hidden md:block my-2 border-t border-[var(--border-color)]" />
                   ) : null
                 ) : null}
@@ -421,7 +422,7 @@ export default function Sidebar({
                   </p>
                 )}
 
-                {isOpen ? (
+                {showItems ? (
                   <div className="space-y-1">
                     {section.items.map((item) => {
                       const Icon = item.Icon;
