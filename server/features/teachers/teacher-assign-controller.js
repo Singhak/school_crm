@@ -289,6 +289,127 @@ function createTeacherAssignController({
     }
   }
 
+  async function updateAssign(req, res) {
+    try {
+      const { id } = req.params;
+      const existing = await TeacherAssignModel.findById(id);
+      if (!existing) {
+        return res.status(404).json({
+          success: false,
+          message: 'Assignment not found.',
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Assignment not found.',
+          },
+        });
+      }
+
+      const { valid, errors, sanitized } = validateAssignCreate(req.body || {});
+      if (!valid) {
+        return res.status(400).json({
+          success: false,
+          message: errors[0],
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: errors[0],
+            details: errors,
+          },
+        });
+      }
+
+      const teacher = await TeacherModel.findById(sanitized.teacherId);
+      if (!teacher) {
+        return res.status(404).json({
+          success: false,
+          message: 'Teacher not found.',
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Teacher not found.',
+          },
+        });
+      }
+
+      if (String(teacher.status || 'Active').toLowerCase() !== 'active') {
+        return res.status(400).json({
+          success: false,
+          message: 'Cannot assign an inactive teacher.',
+          error: {
+            code: 'INACTIVE_TEACHER',
+            message: 'Cannot assign an inactive teacher.',
+          },
+        });
+      }
+
+      const teacherOverlap = await TeacherAssignModel.findOne({
+        _id: { $ne: id },
+        teacherId: sanitized.teacherId,
+        day: sanitized.day,
+        period: sanitized.period,
+      });
+
+      if (teacherOverlap) {
+        return res.status(409).json({
+          success: false,
+          message: 'Teacher is already assigned at this time.',
+          error: {
+            code: 'TEACHER_OVERLAP',
+            message: 'Teacher is already assigned at this time.',
+          },
+        });
+      }
+
+      const classOverlap = await TeacherAssignModel.findOne({
+        _id: { $ne: id },
+        className: sanitized.className,
+        day: sanitized.day,
+        period: sanitized.period,
+      });
+
+      if (classOverlap) {
+        return res.status(409).json({
+          success: false,
+          message: 'A teacher is already assigned to this class and period.',
+          error: {
+            code: 'CLASS_PERIOD_OVERLAP',
+            message: 'A teacher is already assigned to this class and period.',
+          },
+        });
+      }
+
+      const updated = await TeacherAssignModel.findByIdAndUpdate(
+        id,
+        { $set: sanitized },
+        { new: true, runValidators: true }
+      );
+      const formatted = formatAssignRecord(updated, new Map([[String(teacher._id), teacher]]));
+
+      return res.status(200).json({
+        success: true,
+        data: formatted,
+        message: 'Timetable slot updated successfully.',
+      });
+    } catch (err) {
+      if (err && err.name === 'CastError') {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid assignment ID.',
+          error: {
+            code: 'INVALID_ID',
+            message: 'Invalid assignment ID.',
+          },
+        });
+      }
+      return res.status(500).json({
+        success: false,
+        message: err.message || 'Unable to update assignment.',
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Unable to update assignment.',
+        },
+      });
+    }
+  }
+
   async function deleteAssign(req, res) {
     try {
       const { id } = req.params;
@@ -335,6 +456,7 @@ function createTeacherAssignController({
     createAssign,
     listAssigns,
     getTimetable,
+    updateAssign,
     deleteAssign,
   };
 }

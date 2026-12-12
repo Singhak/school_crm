@@ -51,6 +51,10 @@ export async function getTimetable({ className = '', day = '', teacherId = '' } 
   return api.get(url);
 }
 
+export async function updateAssign(id, payload) {
+  return api.put(`/teachers/assign/${encodeURIComponent(id)}`, payload);
+}
+
 export async function deleteAssign(id) {
   return api.delete(`/teachers/assign/${encodeURIComponent(id)}`);
 }

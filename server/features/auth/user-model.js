@@ -15,6 +15,7 @@ const EXTRA_ROLE_VALUES = [
   'Teacher',
   'Principal',
   'Owner',
+  'TimetableManager',
 ];
 
 const USER_ROLES = [
