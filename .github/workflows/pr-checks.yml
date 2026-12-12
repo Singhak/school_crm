@@ -28,4 +28,7 @@ jobs:
       - name: Eval Check
         run: node scripts/eval-check.js
       - name: Unit Test
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017/school_crm
+          MONGODB_URI: mongodb://127.0.0.1:27017/school_crm
         run: npm test
