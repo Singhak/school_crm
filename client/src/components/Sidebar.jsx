@@ -216,14 +216,21 @@ export function getNavGroupsForRole(userRole, extraRoles = []) {
       },
     ];
   }
-  if (normalized === 'superadmin' || normalized === 'admin' || normalized === 'schooladmin') {
+  if (normalized === 'superadmin') {
+    const superAdminAllowed = new Set(['super-admin-leads', 'notifications']);
+    return NAV_GROUPS.map((section) => ({
+      ...section,
+      items: section.items.filter((item) => superAdminAllowed.has(item.id)),
+    })).filter((section) => section.items.length > 0);
+  }
+  if (normalized === 'admin' || normalized === 'schooladmin') {
     return NAV_GROUPS.map((section) => ({
       ...section,
       items: section.items.filter(
         (item) =>
           item.id !== 'my-classes' &&
           item.id !== 'teacher-profile' &&
-          (normalized === 'superadmin' || item.id !== 'super-admin-leads') &&
+          item.id !== 'super-admin-leads' &&
           !PARENT_ONLY_TABS.has(item.id)
       ),
     })).filter((section) => section.items.length > 0);

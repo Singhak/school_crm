@@ -66,7 +66,23 @@ function createStudentController({
       const filter = {};
 
       if (class_name) {
-        filter.class_name = class_name;
+        const dashMatch = !section ? String(class_name).trim().match(/^(.+?)-([A-Za-z0-9]+)$/) : null;
+        if (dashMatch) {
+          const baseClass = dashMatch[1].trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const parsedSection = dashMatch[2].trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          filter.$and = filter.$and || [];
+          filter.$and.push({
+            $or: [
+              { class_name },
+              {
+                class_name: new RegExp(`^${baseClass}$`, 'i'),
+                section: new RegExp(`^${parsedSection}$`, 'i'),
+              },
+            ],
+          });
+        } else {
+          filter.class_name = class_name;
+        }
       }
       if (section) {
         filter.section = section;

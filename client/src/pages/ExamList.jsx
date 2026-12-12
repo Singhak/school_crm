@@ -62,6 +62,7 @@ export default function ExamList() {
   const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState('');
   const [className, setClassName] = useState('');
+  const [section, setSection] = useState('');
   const [academicYear, setAcademicYear] = useState('2026-27');
   const [examDate, setExamDate] = useState('');
   const [status, setStatus] = useState('Draft');
@@ -129,6 +130,7 @@ export default function ExamList() {
     setEditingId(null);
     setName('');
     setClassName('');
+    setSection('');
     setAcademicYear('2026-27');
     setExamDate('');
     setStatus('Draft');
@@ -161,7 +163,15 @@ export default function ExamList() {
 
     setEditingId(exam._id || exam.id);
     setName(exam.name || '');
-    setClassName(exam.className || '');
+    const rawClass = String(exam.className || '').trim();
+    const secMatch = rawClass.match(/^(.+?)-([A-Za-z0-9]+)$/);
+    if (secMatch && CLASS_OPTIONS.includes(secMatch[1].trim())) {
+      setClassName(secMatch[1].trim());
+      setSection(secMatch[2].trim().toUpperCase());
+    } else {
+      setClassName(rawClass);
+      setSection('');
+    }
     setAcademicYear(exam.academicYear || '2026-27');
     setExamDate(toDateInputValue(exam.examDate));
     setStatus(exam.status || 'Draft');
@@ -239,9 +249,13 @@ export default function ExamList() {
     setSuccessMsg('');
     setIsSaving(true);
 
+    const effectiveClassName = section
+      ? `${className.trim()}-${section.trim()}`
+      : className.trim();
+
     const payload = {
       name: name.trim(),
-      className: className.trim(),
+      className: effectiveClassName,
       academicYear: academicYear.trim(),
       examDate: examDate || null,
       subjects: preparedSubjects,
@@ -383,26 +397,47 @@ export default function ExamList() {
               ) : null}
             </div>
 
-            <div>
-              <label htmlFor="exam-class" className={LABEL_CLASS}>
-                Class <span className="text-red-600">*</span>
-              </label>
-              <select
-                id="exam-class"
-                value={className}
-                onChange={(e) => setClassName(e.target.value)}
-                className={INPUT_CLASS}
-              >
-                <option value="">Select Class</option>
-                {CLASS_OPTIONS.map((cls) => (
-                  <option key={cls} value={cls}>
-                    {cls}
-                  </option>
-                ))}
-              </select>
-              {fieldErrors.className ? (
-                <p className="mt-1 text-xs text-red-600">{fieldErrors.className}</p>
-              ) : null}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <label htmlFor="exam-class" className={LABEL_CLASS}>
+                  Class <span className="text-red-600">*</span>
+                </label>
+                <select
+                  id="exam-class"
+                  value={className}
+                  onChange={(e) => setClassName(e.target.value)}
+                  className={INPUT_CLASS}
+                >
+                  <option value="">Select Class</option>
+                  {CLASS_OPTIONS.map((cls) => (
+                    <option key={cls} value={cls}>
+                      {cls}
+                    </option>
+                  ))}
+                </select>
+                {fieldErrors.className ? (
+                  <p className="mt-1 text-xs text-red-600">{fieldErrors.className}</p>
+                ) : null}
+              </div>
+
+              <div>
+                <label htmlFor="exam-section" className={LABEL_CLASS}>
+                  Section <span className="text-xs font-normal text-slate-400">(Optional)</span>
+                </label>
+                <select
+                  id="exam-section"
+                  value={section}
+                  onChange={(e) => setSection(e.target.value)}
+                  className={INPUT_CLASS}
+                >
+                  <option value="">No Section (All)</option>
+                  {['A', 'B', 'C', 'D', 'E'].map((sec) => (
+                    <option key={sec} value={sec}>
+                      Section {sec}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div>
