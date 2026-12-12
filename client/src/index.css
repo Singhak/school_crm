@@ -122,6 +122,17 @@ body {
   color-scheme: dark;
 }
 
+/* Dark-mode Modal Elevation & Backdrop Contrast */
+.dark .bg-slate-900\/50 {
+  background-color: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(3px);
+}
+.dark [role="dialog"] > .bg-white {
+  background-color: #253349;
+  border-color: #475569;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
