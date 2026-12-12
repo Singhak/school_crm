@@ -32,7 +32,7 @@ export default function Layout({
   extraRoles = [],
   children,
 }) {
-  const { isDark, toggleTheme } = useTheme();
+  const { isDark, toggleTheme, isCompact, toggleDensity } = useTheme();
   const [collapsed, setCollapsed] = useState(getInitialCollapsed);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [switchingRole, setSwitchingRole] = useState(false);
@@ -156,6 +156,21 @@ export default function Layout({
 
             {/* Notification Bell */}
             <BellIcon onViewAll={() => handleSelect('notifications')} />
+
+            {/* View Density Toggle (Standard / Compact) */}
+            <button
+              type="button"
+              onClick={toggleDensity}
+              aria-label={isCompact ? 'Switch to standard view' : 'Switch to compact view'}
+              title={isCompact ? 'View: Compact (click for Standard)' : 'View: Standard (click for Compact)'}
+              className={`h-10 px-2.5 rounded-[10px] border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                isCompact
+                  ? 'border-blue-500 bg-blue-50 text-blue-700'
+                  : 'border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <span>{isCompact ? 'Compact' : 'Standard'}</span>
+            </button>
 
             {/* Theme Toggle Button */}
             <button

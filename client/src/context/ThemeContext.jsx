@@ -5,9 +5,14 @@ const ThemeContext = createContext({
   isDark: false,
   toggleTheme: () => {},
   setTheme: () => {},
+  density: 'standard',
+  isCompact: false,
+  toggleDensity: () => {},
+  setDensity: () => {},
 });
 
 const STORAGE_KEY = 'theme';
+const DENSITY_STORAGE_KEY = 'ui_density';
 
 function getInitialTheme() {
   if (typeof window === 'undefined') return 'light';
@@ -22,8 +27,22 @@ function getInitialTheme() {
   return 'light';
 }
 
+function getInitialDensity() {
+  if (typeof window === 'undefined') return 'standard';
+  try {
+    const saved = window.localStorage.getItem(DENSITY_STORAGE_KEY);
+    if (saved === 'compact' || saved === 'standard') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'standard';
+}
+
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(getInitialTheme);
+  const [density, setDensityState] = useState(getInitialDensity);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -39,12 +58,34 @@ export function ThemeProvider({ children }) {
     }
   }, [theme]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    if (density === 'compact') {
+      root.classList.add('compact');
+    } else {
+      root.classList.remove('compact');
+    }
+    try {
+      window.localStorage.setItem(DENSITY_STORAGE_KEY, density);
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [density]);
+
   function setTheme(nextTheme) {
     setThemeState(nextTheme === 'dark' ? 'dark' : 'light');
   }
 
   function toggleTheme() {
     setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }
+
+  function setDensity(nextDensity) {
+    setDensityState(nextDensity === 'compact' ? 'compact' : 'standard');
+  }
+
+  function toggleDensity() {
+    setDensityState((prev) => (prev === 'compact' ? 'standard' : 'compact'));
   }
 
   return (
@@ -54,6 +95,10 @@ export function ThemeProvider({ children }) {
         isDark: theme === 'dark',
         toggleTheme,
         setTheme,
+        density,
+        isCompact: density === 'compact',
+        toggleDensity,
+        setDensity,
       }}
     >
       {children}
