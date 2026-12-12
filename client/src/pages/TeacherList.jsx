@@ -322,12 +322,12 @@ export default function TeacherList({ onSelectTeacher }) {
               onClick={() => {
                 setFormError('');
                 setFieldErrors({});
-                setShowAddForm((prev) => !prev);
+                setShowAddForm(true);
               }}
               className="w-full h-[44px] px-4 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
               <PlusIcon className="w-4 h-4" />
-              <span>{showAddForm ? 'Close' : 'Add Teacher'}</span>
+              <span>Add Teacher</span>
             </button>
           </div>
         </div>
@@ -471,7 +471,7 @@ export default function TeacherList({ onSelectTeacher }) {
               </div>
             </div>
 
-            <div>
+            <div className="md:col-span-2">
               <label htmlFor="teacher-salary" className={LABEL_CLASS}>
                 Salary (Optional)
               </label>
