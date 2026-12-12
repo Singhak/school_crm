@@ -115,6 +115,12 @@ export default function HomeworkList({ onOpenHomework }) {
 
   // Assign Form State
   const [className, setClassName] = useState('Class 1');
+
+  useEffect(() => {
+    if (classOptions.length > 0 && !classOptions.includes(className)) {
+      setClassName(classOptions[0]);
+    }
+  }, [classOptions, className]);
   const [subject, setSubject] = useState('Maths');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');

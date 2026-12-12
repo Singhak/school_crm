@@ -75,9 +75,12 @@ const INPUT_WITH_ICON_CLASS =
 
 const LABEL_CLASS = 'block text-sm font-medium text-slate-700 mb-1';
 
+const SECTION_OPTIONS = ['A', 'B', 'C', 'D', 'E'];
+
 const INITIAL_FORM = {
   teacherId: '',
   className: '',
+  section: '',
   subject: '',
   day: 'Monday',
   period: 1,
@@ -226,9 +229,12 @@ export default function TeacherAssign({ onOpenTimetable }) {
 
     setSaving(true);
     try {
+      const effectiveClassName = form.section
+        ? `${form.className}-${form.section}`
+        : form.className;
       const res = await assignTeacher({
         teacherId: form.teacherId,
-        className: form.className,
+        className: effectiveClassName,
         subject: form.subject,
         day: form.day,
         period: Number(form.period),
@@ -367,32 +373,54 @@ export default function TeacherAssign({ onOpenTimetable }) {
             </div>
 
             {/* Class Select */}
-            <div>
-              <label htmlFor="assign-class" className={LABEL_CLASS}>
-                Class <span className="text-red-600">*</span>
-              </label>
-              <div className="relative">
-                <LayersIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            {/* Class Select + Optional Section */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <label htmlFor="assign-class" className={LABEL_CLASS}>
+                  Class <span className="text-red-600">*</span>
+                </label>
+                <div className="relative">
+                  <LayersIcon className="w-[18px] h-[18px] text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <select
+                    id="assign-class"
+                    value={form.className}
+                    onChange={(e) => {
+                      setForm((prev) => ({ ...prev, className: e.target.value }));
+                      setFieldErrors((prev) => ({ ...prev, className: '' }));
+                    }}
+                    className={INPUT_WITH_ICON_CLASS}
+                  >
+                    <option value="">Select Class</option>
+                    {CLASS_OPTIONS.map((cls) => (
+                      <option key={cls} value={cls}>
+                        {cls}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {fieldErrors.className ? (
+                  <p className="mt-1 text-xs text-red-600">{fieldErrors.className}</p>
+                ) : null}
+              </div>
+
+              <div>
+                <label htmlFor="assign-section" className={LABEL_CLASS}>
+                  Section <span className="text-xs font-normal text-slate-400">(Optional)</span>
+                </label>
                 <select
-                  id="assign-class"
-                  value={form.className}
-                  onChange={(e) => {
-                    setForm((prev) => ({ ...prev, className: e.target.value }));
-                    setFieldErrors((prev) => ({ ...prev, className: '' }));
-                  }}
-                  className={INPUT_WITH_ICON_CLASS}
+                  id="assign-section"
+                  value={form.section}
+                  onChange={(e) => setForm((prev) => ({ ...prev, section: e.target.value }))}
+                  className={INPUT_CLASS}
                 >
-                  <option value="">Select Class</option>
-                  {CLASS_OPTIONS.map((cls) => (
-                    <option key={cls} value={cls}>
-                      {cls}
+                  <option value="">No Section (All)</option>
+                  {SECTION_OPTIONS.map((sec) => (
+                    <option key={sec} value={sec}>
+                      Section {sec}
                     </option>
                   ))}
                 </select>
               </div>
-              {fieldErrors.className ? (
-                <p className="mt-1 text-xs text-red-600">{fieldErrors.className}</p>
-              ) : null}
             </div>
 
             {/* Subject Select */}

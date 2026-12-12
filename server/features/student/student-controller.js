@@ -1,8 +1,14 @@
+const mongoose = require('mongoose');
 const { Student } = require('./student-model');
 const { Admission } = require('../admission/admission-model');
+const { generateAdmissionNo } = require('../admission/admission-controller');
 const { TeacherAssign } = require('../teachers/teacher-assign-model');
 const { Teacher } = require('../teachers/teacher-model');
-const { validateStudentQuery, validateStudentUpdate } = require('./student-validator');
+const {
+  validateStudentQuery,
+  validateStudentInput,
+  validateStudentUpdate,
+} = require('./student-validator');
 const {
   isTeacherRole,
   getTeacherAssignments,
@@ -60,7 +66,23 @@ function createStudentController({
       const filter = {};
 
       if (class_name) {
-        filter.class_name = class_name;
+        const dashMatch = !section ? String(class_name).trim().match(/^(.+?)-([A-Za-z0-9]+)$/) : null;
+        if (dashMatch) {
+          const baseClass = dashMatch[1].trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const parsedSection = dashMatch[2].trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          filter.$and = filter.$and || [];
+          filter.$and.push({
+            $or: [
+              { class_name },
+              {
+                class_name: new RegExp(`^${baseClass}$`, 'i'),
+                section: new RegExp(`^${parsedSection}$`, 'i'),
+              },
+            ],
+          });
+        } else {
+          filter.class_name = class_name;
+        }
       }
       if (section) {
         filter.section = section;
@@ -315,9 +337,196 @@ function createStudentController({
     }
   }
 
+  async function createSingleStudentRecord(sanitized, schoolId, admissionNoOverride = '') {
+    const admissionNo =
+      admissionNoOverride || (await generateAdmissionNo(AdmissionModel, new Date()));
+    const enquiryId = new mongoose.Types.ObjectId();
+
+    const student = await StudentModel.create({
+      schoolId: schoolId || null,
+      admission_no: admissionNo,
+      enquiryId,
+      student_name: sanitized.student_name,
+      gender: sanitized.gender || '',
+      mobile: sanitized.mobile,
+      parent_name: sanitized.parent_name,
+      guardian_name: sanitized.guardian_name || '',
+      address: sanitized.address || '',
+      class_name: sanitized.class_name,
+      section: sanitized.section,
+      roll_no: sanitized.roll_no || '',
+      category: sanitized.category || '',
+      blood_group: sanitized.blood_group || '',
+      status: sanitized.status || 'active',
+    });
+
+    const admission = await AdmissionModel.create({
+      schoolId: schoolId || null,
+      admission_no: admissionNo,
+      enquiryId,
+      studentId: student._id || student.id,
+      class_name: sanitized.class_name,
+      section: sanitized.section,
+      roll_no: sanitized.roll_no || '',
+      admission_date: new Date(),
+      status: 'active',
+    });
+
+    if (typeof StudentModel.findByIdAndUpdate === 'function') {
+      await StudentModel.findByIdAndUpdate(student._id || student.id, {
+        $set: { admissionId: admission._id || admission.id },
+      });
+      student.admissionId = admission._id || admission.id;
+    }
+
+    return student;
+  }
+
+  async function createStudent(req, res) {
+    try {
+      const { valid, errors, sanitized } = validateStudentInput(req.body || {});
+      if (!valid) {
+        return res.status(400).json({
+          success: false,
+          message: errors[0],
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: errors[0],
+            details: errors,
+          },
+        });
+      }
+
+      const schoolId = req.user && req.user.schoolId ? req.user.schoolId : null;
+      const student = await createSingleStudentRecord(sanitized, schoolId);
+
+      return res.status(201).json({
+        success: true,
+        data: student,
+        message: 'Student added successfully.',
+      });
+    } catch (err) {
+      if (err && err.code === 11000) {
+        return res.status(409).json({
+          success: false,
+          error: {
+            code: 'DUPLICATE_STUDENT',
+            message: 'Student with this admission number already exists.',
+          },
+        });
+      }
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Unable to add student.',
+        },
+      });
+    }
+  }
+
+  async function bulkCreateStudents(req, res) {
+    try {
+      const rawList = Array.isArray(req.body && req.body.students)
+        ? req.body.students
+        : Array.isArray(req.body)
+        ? req.body
+        : [];
+
+      if (rawList.length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'At least one student row is required.',
+          },
+        });
+      }
+
+      const schoolId = req.user && req.user.schoolId ? req.user.schoolId : null;
+      const validRows = [];
+      const rowErrors = [];
+
+      rawList.forEach((item, idx) => {
+        const { valid, errors, sanitized } = validateStudentInput(item || {});
+        if (!valid) {
+          rowErrors.push({
+            row: idx + 1,
+            student_name: (item && item.student_name) || `Row ${idx + 1}`,
+            message: errors[0],
+          });
+          return;
+        }
+        validRows.push(sanitized);
+      });
+
+      if (validRows.length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: rowErrors[0] ? rowErrors[0].message : 'No valid student rows found.',
+            details: rowErrors,
+          },
+        });
+      }
+
+      // Generate sequential admission numbers cleanly for the batch
+      const firstAdm = await generateAdmissionNo(AdmissionModel, new Date());
+      const match = String(firstAdm).match(/^(.*-)(\d+)$/);
+      const prefix = match ? match[1] : `ADM-${new Date().getFullYear()}-`;
+      let nextSeq = match ? Number(match[2]) : 1;
+
+      const created = [];
+      let skippedCount = 0;
+
+      for (const row of validRows) {
+        const existingFilter = {
+          student_name: row.student_name,
+          mobile: row.mobile,
+          class_name: row.class_name,
+        };
+        if (schoolId) existingFilter.schoolId = schoolId;
+
+        const dup = await StudentModel.findOne(existingFilter).lean();
+        if (dup) {
+          skippedCount += 1;
+          continue;
+        }
+
+        const admNo = `${prefix}${String(nextSeq).padStart(3, '0')}`;
+        nextSeq += 1;
+        const studentDoc = await createSingleStudentRecord(row, schoolId, admNo);
+        created.push(studentDoc);
+      }
+
+      return res.status(201).json({
+        success: true,
+        data: created,
+        meta: {
+          createdCount: created.length,
+          skippedCount,
+          errorCount: rowErrors.length,
+        },
+        errors: rowErrors,
+        message: `${created.length} student(s) added${skippedCount > 0 ? `, ${skippedCount} duplicate(s) skipped` : ''}.`,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: err.message || 'Unable to bulk upload students.',
+        },
+      });
+    }
+  }
+
   return {
     listStudents,
     getStudentById,
+    createStudent,
+    bulkCreateStudents,
     updateStudent,
   };
 }

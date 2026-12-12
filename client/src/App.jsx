@@ -423,11 +423,32 @@ export default function App() {
           const isAccountant = normalizedRole === 'accountant';
           const isReceptionist = normalizedRole === 'receptionist';
           const isParent = normalizedRole === 'parent';
+          const isSuperAdmin = normalizedRole === 'superadmin';
           const needsRoleMigration = normalizedRole === 'schooladmin';
 
           if (
+            isSuperAdmin &&
+            !isSuperAdminRoute &&
+            pathname !== '/notifications' &&
+            typeof window !== 'undefined'
+          ) {
+            try {
+              window.sessionStorage.setItem(ACCESS_DENIED_KEY, MESSAGES.AUTH_ACCESS_DENIED);
+            } catch {
+              // Ignore storage errors
+            }
+            window.location.replace('/admin');
+            return null;
+          }
+
+          if (
             isTeacher &&
-            isBlockedTeacherPath &&
+            (isBlockedTeacherPath ||
+              (pathname.startsWith('/enquiries') &&
+                !hasRole('receptionist') &&
+                !hasRole('owner') &&
+                !hasRole('principal')) ||
+              (pathname.startsWith('/users') && !hasRole('owner') && !hasRole('principal'))) &&
             !(
               (pathname.startsWith('/fees') && hasRole('accountant')) ||
               (pathname.startsWith('/admin') && hasRole('superadmin'))
@@ -475,7 +496,13 @@ export default function App() {
               (pathname.startsWith('/notices') && !hasRole('principal') && !hasRole('teacher') && !hasRole('receptionist')) ||
               (pathname.startsWith('/attendance') && !hasRole('principal') && !hasRole('teacher')) ||
               (pathname.startsWith('/homework') && !hasRole('principal') && !hasRole('teacher')) ||
-              (pathname.startsWith('/teachers/assign') && !hasRole('principal'))) &&
+              (pathname.startsWith('/teachers/assign') && !hasRole('principal')) ||
+              (pathname.startsWith('/enquiries') &&
+                !hasRole('receptionist') &&
+                !hasRole('owner') &&
+                !hasRole('principal')) ||
+              (pathname.startsWith('/users') && !hasRole('owner') && !hasRole('principal')) ||
+              (pathname.startsWith('/admin') && !hasRole('superadmin'))) &&
             typeof window !== 'undefined'
           ) {
             try {
@@ -490,10 +517,12 @@ export default function App() {
           if (
             isReceptionist &&
             ((pathname === '/fees/collect' && !hasRole('accountant')) ||
-              (pathname.startsWith('/fees/structure') && !hasRole('accountant') && !hasRole('owner')) ||
+              (pathname.startsWith('/fees') && !hasRole('accountant') && !hasRole('owner')) ||
+              (pathname.startsWith('/attendance') && !hasRole('principal') && !hasRole('teacher')) ||
+              (pathname.startsWith('/homework') && !hasRole('principal') && !hasRole('teacher')) ||
               (pathname.startsWith('/exams') && !hasRole('principal')) ||
               (pathname.startsWith('/marks') && !hasRole('principal') && !hasRole('teacher')) ||
-              (pathname.startsWith('/teachers/assign') && !hasRole('principal')) ||
+              (pathname.startsWith('/teachers') && !hasRole('principal')) ||
               (pathname.startsWith('/settings') && !hasRole('owner'))) &&
             typeof window !== 'undefined'
           ) {

@@ -32,6 +32,26 @@ function buildStats(records) {
   return { total, present, absent, late };
 }
 
+function buildStudentClassFilter(className) {
+  const raw = String(className || '').trim();
+  const dashMatch = raw.match(/^(.+?)-([A-Za-z0-9]+)$/);
+  if (dashMatch) {
+    const baseClass = dashMatch[1].trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const parsedSection = dashMatch[2].trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return {
+      status: 'active',
+      $or: [
+        { class_name: raw },
+        {
+          class_name: new RegExp(`^${baseClass}$`, 'i'),
+          section: new RegExp(`^${parsedSection}$`, 'i'),
+        },
+      ],
+    };
+  }
+  return { class_name: raw, status: 'active' };
+}
+
 function createAttendanceController({
   AttendanceModel = Attendance,
   StudentModel = Student,
@@ -47,6 +67,7 @@ function createAttendanceController({
         .filter(Boolean)
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
+      let teacherAssignments = null;
       if (isTeacherRole(req)) {
         const hasDbOrMock =
           TeacherAssignModel !== TeacherAssign ||
@@ -56,8 +77,12 @@ function createAttendanceController({
             TeacherAssignModel,
             TeacherModel,
           });
-          const filtered = classes.filter((c) => isClassAssigned(assignments, c));
-          classes = filtered.length > 0 ? filtered : assignedClasses;
+          teacherAssignments = assignments;
+          if (assignedClasses.length > 0) {
+            classes = assignedClasses;
+          } else {
+            classes = classes.filter((c) => isClassAssigned(assignments, c));
+          }
         }
       }
 
@@ -70,10 +95,16 @@ function createAttendanceController({
         });
       }
 
-      const students = await StudentModel.find({
-        class_name: className,
-        status: 'active',
-      }).sort({ roll_no: 1, student_name: 1 });
+      let students = await StudentModel.find(buildStudentClassFilter(className)).sort({
+        roll_no: 1,
+        student_name: 1,
+      });
+
+      if (teacherAssignments) {
+        students = students.filter((stu) =>
+          isClassAssigned(teacherAssignments, stu.class_name, stu.section)
+        );
+      }
 
       return res.status(200).json({
         success: true,
@@ -121,10 +152,25 @@ function createAttendanceController({
         });
       }
 
-      const students = await StudentModel.find({
-        class_name: className,
-        status: 'active',
-      }).sort({ roll_no: 1, student_name: 1 });
+      let students = await StudentModel.find(buildStudentClassFilter(className)).sort({
+        roll_no: 1,
+        student_name: 1,
+      });
+
+      if (isTeacherRole(req)) {
+        const hasDbOrMock =
+          TeacherAssignModel !== TeacherAssign ||
+          (TeacherAssign.db && TeacherAssign.db.readyState === 1);
+        if (hasDbOrMock) {
+          const { assignments } = await getTeacherAssignments(req, {
+            TeacherAssignModel,
+            TeacherModel,
+          });
+          students = students.filter((stu) =>
+            isClassAssigned(assignments, stu.class_name, stu.section)
+          );
+        }
+      }
 
       const studentIds = students.map((s) => s._id);
       const rawExistingAttendance = studentIds.length
@@ -216,6 +262,21 @@ function createAttendanceController({
               res,
               'You can only mark attendance for your assigned classes.'
             );
+          }
+          const reqStudentIds = records.map((r) => r.studentId).filter(Boolean);
+          if (reqStudentIds.length > 0) {
+            const targetStudents = await StudentModel.find({ _id: { $in: reqStudentIds } })
+              .select('_id class_name section')
+              .lean();
+            const hasOutOfScopeStudent = targetStudents.some(
+              (stu) => !isClassAssigned(assignments, stu.class_name, stu.section)
+            );
+            if (hasOutOfScopeStudent) {
+              return sendScopeForbidden(
+                res,
+                'You can only mark attendance for students in your assigned class and section.'
+              );
+            }
           }
         }
       }

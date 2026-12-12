@@ -216,14 +216,21 @@ export function getNavGroupsForRole(userRole, extraRoles = []) {
       },
     ];
   }
-  if (normalized === 'superadmin' || normalized === 'admin' || normalized === 'schooladmin') {
+  if (normalized === 'superadmin') {
+    const superAdminAllowed = new Set(['super-admin-leads', 'notifications']);
+    return NAV_GROUPS.map((section) => ({
+      ...section,
+      items: section.items.filter((item) => superAdminAllowed.has(item.id)),
+    })).filter((section) => section.items.length > 0);
+  }
+  if (normalized === 'admin' || normalized === 'schooladmin') {
     return NAV_GROUPS.map((section) => ({
       ...section,
       items: section.items.filter(
         (item) =>
           item.id !== 'my-classes' &&
           item.id !== 'teacher-profile' &&
-          (normalized === 'superadmin' || item.id !== 'super-admin-leads') &&
+          item.id !== 'super-admin-leads' &&
           !PARENT_ONLY_TABS.has(item.id)
       ),
     })).filter((section) => section.items.length > 0);
@@ -393,11 +400,12 @@ export default function Sidebar({
             const isCollapsible = Boolean(section.collapsible);
             const hasActiveChild = section.items.some((item) => item.id === activeTab);
             const isOpen = !isCollapsible || Boolean(openGroups[section.group]) || hasActiveChild;
+            const showItems = collapsed || isOpen;
 
             return (
               <div key={section.group}>
                 {collapsed ? (
-                  groupIdx > 0 ? (
+                  groupIdx > 0 && section.items.length > 0 ? (
                     <div className="hidden md:block my-2 border-t border-[var(--border-color)]" />
                   ) : null
                 ) : null}
@@ -421,7 +429,7 @@ export default function Sidebar({
                   </p>
                 )}
 
-                {isOpen ? (
+                {showItems ? (
                   <div className="space-y-1">
                     {section.items.map((item) => {
                       const Icon = item.Icon;

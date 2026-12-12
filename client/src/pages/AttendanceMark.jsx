@@ -13,11 +13,34 @@ import {
   UsersIcon,
 } from '../components/Icons';
 import { getAttendance, getClassList, markAttendance } from '../services/attendanceService';
+import { getAssigns } from '../services/teacherService';
 
 const INPUT_CLASS =
   'w-full h-[44px] rounded-[10px] border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700';
 
 const LABEL_CLASS = 'block text-sm font-medium text-slate-700 mb-1';
+
+function normalizeClassBase(name) {
+  return String(name || '').replace(/-[A-Za-z0-9]+$/, '').trim().toLowerCase();
+}
+
+function getAttendanceUserRoleInfo() {
+  try {
+    const raw = window.localStorage.getItem('user');
+    const u = raw ? JSON.parse(raw) : null;
+    const primary = String((u && u.role) || '').toLowerCase();
+    const extras = Array.isArray(u && u.extraRoles)
+      ? u.extraRoles.map((r) => String(r || '').toLowerCase())
+      : [];
+    const all = new Set([primary, ...extras].filter(Boolean));
+    const isPrincipalLike =
+      all.has('principal') || all.has('admin') || all.has('schooladmin');
+    const hasTeacherRole = all.has('teacher');
+    return { isPrincipalLike, hasTeacherRole };
+  } catch {
+    return { isPrincipalLike: false, hasTeacherRole: false };
+  }
+}
 
 function getTodayYMD() {
   const now = new Date();
@@ -49,14 +72,38 @@ export default function AttendanceMark() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [compactView, setCompactView] = useState(false);
 
+  // Principal Read-Only / Override & Dual-Role (Principal + Teacher)
+  const { isPrincipalLike, hasTeacherRole } = useMemo(
+    () => getAttendanceUserRoleInfo(),
+    []
+  );
+  const [assignedClassKeys, setAssignedClassKeys] = useState(new Set());
+  const [principalOverride, setPrincipalOverride] = useState(false);
+
   const loadClassesAndInitial = useCallback(async () => {
     setLoading(true);
     setFetchError('');
     try {
-      const res = await getClassList();
+      const [res, assignRes] = await Promise.all([
+        getClassList(),
+        isPrincipalLike && hasTeacherRole
+          ? getAssigns().catch(() => ({ data: [] }))
+          : Promise.resolve(null),
+      ]);
       const dbClasses = Array.isArray(res.classes) ? res.classes : [];
       setClasses(dbClasses);
-      setSelectedClass((prev) => prev || dbClasses[0] || '');
+
+      if (assignRes && Array.isArray(assignRes.data)) {
+        const keys = new Set(
+          assignRes.data.map((a) => normalizeClassBase(a.className)).filter(Boolean)
+        );
+        setAssignedClassKeys(keys);
+        const firstAssigned = dbClasses.find((c) => keys.has(normalizeClassBase(c)));
+        setSelectedClass((prev) => prev || firstAssigned || dbClasses[0] || '');
+      } else {
+        setAssignedClassKeys(new Set());
+        setSelectedClass((prev) => prev || dbClasses[0] || '');
+      }
     } catch (err) {
       setFetchError(
         err.message || MESSAGES.SERVER_UNREACHABLE
@@ -64,7 +111,7 @@ export default function AttendanceMark() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isPrincipalLike, hasTeacherRole]);
 
   useEffect(() => {
     loadClassesAndInitial();
@@ -119,6 +166,7 @@ export default function AttendanceMark() {
   function handleClassChange(e) {
     const nextClass = e.target.value;
     setSelectedClass(nextClass);
+    setPrincipalOverride(false);
     setClassError(nextClass ? '' : MESSAGES.ATTENDANCE_CLASS_REQUIRED);
     setSaveSuccess('');
     setSaveError('');
@@ -186,6 +234,30 @@ export default function AttendanceMark() {
     }
   }
 
+  const isSelectedClassAssigned = useMemo(() => {
+    if (!selectedClass) return false;
+    if (!isPrincipalLike) return true;
+    return hasTeacherRole && assignedClassKeys.has(normalizeClassBase(selectedClass));
+  }, [selectedClass, isPrincipalLike, hasTeacherRole, assignedClassKeys]);
+
+  const isReadOnly = isPrincipalLike && !isSelectedClassAssigned && !principalOverride;
+
+  const { assignedClassesList, otherClassesList } = useMemo(() => {
+    if (!isPrincipalLike || !hasTeacherRole || assignedClassKeys.size === 0) {
+      return { assignedClassesList: [], otherClassesList: classes };
+    }
+    const assigned = [];
+    const others = [];
+    classes.forEach((cls) => {
+      if (assignedClassKeys.has(normalizeClassBase(cls))) {
+        assigned.push(cls);
+      } else {
+        others.push(cls);
+      }
+    });
+    return { assignedClassesList: assigned, otherClassesList: others };
+  }, [classes, isPrincipalLike, hasTeacherRole, assignedClassKeys]);
+
   const totalCount = records.length;
   const presentCount = records.filter((r) => (r.status || 'Present') === 'Present').length;
   const absentCount = records.filter((r) => r.status === 'Absent').length;
@@ -222,11 +294,32 @@ export default function AttendanceMark() {
                 className={INPUT_CLASS}
               >
                 <option value="">Select Class</option>
-                {classes.map((cls) => (
-                  <option key={cls} value={cls}>
-                    {cls}
-                  </option>
-                ))}
+                {assignedClassesList.length > 0 ? (
+                  <>
+                    <optgroup label="My Assigned Classes">
+                      {assignedClassesList.map((cls) => (
+                        <option key={cls} value={cls}>
+                          {cls}
+                        </option>
+                      ))}
+                    </optgroup>
+                    {otherClassesList.length > 0 ? (
+                      <optgroup label="All Other Classes (Principal View)">
+                        {otherClassesList.map((cls) => (
+                          <option key={cls} value={cls}>
+                            {cls}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null}
+                  </>
+                ) : (
+                  classes.map((cls) => (
+                    <option key={cls} value={cls}>
+                      {cls}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
             {classError ? (
@@ -334,6 +427,44 @@ export default function AttendanceMark() {
         </div>
       ) : !fetchError ? (
         <form onSubmit={handleSave} className="space-y-4 pb-20">
+          {/* Principal Read-Only / Override or Dual-Role Banner */}
+          {isPrincipalLike && selectedClass ? (
+            isSelectedClassAssigned ? (
+              <div className="bg-blue-50 border border-blue-200 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+                <p className="text-xs sm:text-sm font-medium text-blue-800">
+                  <strong>{selectedClass}</strong> is in your assigned classes (Teacher Role) — ready to mark attendance.
+                </p>
+              </div>
+            ) : (
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs sm:text-sm font-medium text-slate-700">
+                  {principalOverride ? (
+                    <>
+                      <strong>Principal Override active:</strong> You can mark or update attendance for <strong>{selectedClass}</strong>.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Principal View (Read-Only):</strong> Daily attendance is marked by the assigned class teacher. Use override only if the teacher is unavailable.
+                    </>
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setPrincipalOverride((prev) => !prev)}
+                  className={`h-[36px] px-3.5 rounded-[10px] text-xs font-semibold shrink-0 cursor-pointer transition-colors ${
+                    principalOverride
+                      ? 'border border-slate-300 bg-white hover:bg-slate-100 text-slate-700'
+                      : 'bg-blue-700 hover:bg-blue-800 text-white'
+                  }`}
+                >
+                  {principalOverride
+                    ? 'Cancel Override (Read-Only)'
+                    : 'Mark Attendance (Principal Override)'}
+                </button>
+              </div>
+            )
+          ) : null}
+
           {/* Quick Roll-Call Toolbar: Search, Filter, Bulk Actions, View Toggle */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -353,7 +484,7 @@ export default function AttendanceMark() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={saving}
+                  disabled={saving || isReadOnly}
                   onClick={() => handleMarkAll('Present')}
                   className="h-[38px] px-3 rounded-[10px] border border-green-200 bg-green-50 hover:bg-green-100 text-xs font-semibold text-green-800 cursor-pointer disabled:opacity-50 transition-colors"
                 >
@@ -361,7 +492,7 @@ export default function AttendanceMark() {
                 </button>
                 <button
                   type="button"
-                  disabled={saving}
+                  disabled={saving || isReadOnly}
                   onClick={() => handleMarkAll('Absent')}
                   className="h-[38px] px-3 rounded-[10px] border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 cursor-pointer disabled:opacity-50 transition-colors"
                 >
@@ -443,7 +574,7 @@ export default function AttendanceMark() {
                   key={student.studentId}
                   student={student}
                   onStatusChange={handleStatusChange}
-                  disabled={saving}
+                  disabled={saving || isReadOnly}
                   compact={compactView}
                 />
               ))}
@@ -451,7 +582,7 @@ export default function AttendanceMark() {
           )}
 
           {/* Sticky Bottom Save Bar */}
-          <div className="sticky bottom-3 z-20 bg-white rounded-2xl border border-slate-200 shadow-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="sticky bottom-20 md:bottom-3 z-20 bg-white rounded-2xl border border-slate-200 shadow-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-medium text-slate-700">
               <span>
                 Present: <strong className="text-green-700">{presentCount}</strong>
@@ -465,13 +596,19 @@ export default function AttendanceMark() {
                 Late: <strong className="text-amber-600">{lateCount}</strong>
               </span>
             </div>
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full sm:w-auto h-[42px] px-6 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold disabled:opacity-50 cursor-pointer transition-colors"
-            >
-              {saving ? 'Saving...' : 'Save Attendance'}
-            </button>
+            {isReadOnly ? (
+              <span className="inline-flex items-center px-3.5 py-2 rounded-[10px] bg-slate-100 text-xs font-semibold text-slate-600">
+                Read-Only Mode
+              </span>
+            ) : (
+              <button
+                type="submit"
+                disabled={saving}
+                className="w-full sm:w-auto h-[42px] px-6 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold disabled:opacity-50 cursor-pointer transition-colors"
+              >
+                {saving ? 'Saving...' : 'Save Attendance'}
+              </button>
+            )}
           </div>
         </form>
       ) : null}
