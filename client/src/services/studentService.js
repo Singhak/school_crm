@@ -24,6 +24,14 @@ export async function getStudentById(id) {
   return api.get(`/students/${encodeURIComponent(id)}`);
 }
 
+export async function createStudent(payload) {
+  return api.post('/students', payload);
+}
+
+export async function bulkCreateStudents(students) {
+  return api.post('/students/bulk', { students });
+}
+
 export async function updateStudent(id, payload) {
   return api.put(`/students/${encodeURIComponent(id)}`, payload);
 }
