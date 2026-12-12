@@ -1,14 +1,15 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import AttendanceCard from '../components/AttendanceCard';
-import ReportCard from '../components/ReportCard';
 import { MESSAGES } from '../constants/messages';
 import {
   AlertCircleIcon,
   CalendarIcon,
   CheckCircleIcon,
-  ClockIcon,
   FilterIcon,
+  LayoutGridIcon,
+  ListIcon,
   RefreshIcon,
+  SearchIcon,
   UsersIcon,
 } from '../components/Icons';
 import { getAttendance, getClassList, markAttendance } from '../services/attendanceService';
@@ -42,6 +43,11 @@ export default function AttendanceMark() {
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState('');
   const [saveError, setSaveError] = useState('');
+
+  // Teacher quick-marking controls
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [compactView, setCompactView] = useState(false);
 
   const loadClassesAndInitial = useCallback(async () => {
     setLoading(true);
@@ -130,6 +136,12 @@ export default function AttendanceMark() {
     );
   }
 
+  function handleMarkAll(nextStatus) {
+    setSaveSuccess('');
+    setSaveError('');
+    setRecords((prev) => prev.map((row) => ({ ...row, status: nextStatus })));
+  }
+
   async function handleSave(e) {
     e.preventDefault();
     setSaveSuccess('');
@@ -175,43 +187,25 @@ export default function AttendanceMark() {
   }
 
   const totalCount = records.length;
-  const presentCount = records.filter((r) => r.status === 'Present').length;
+  const presentCount = records.filter((r) => (r.status || 'Present') === 'Present').length;
   const absentCount = records.filter((r) => r.status === 'Absent').length;
   const lateCount = records.filter((r) => r.status === 'Late').length;
 
+  const filteredRecords = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return records.filter((r) => {
+      const st = r.status || 'Present';
+      if (statusFilter !== 'All' && st !== statusFilter) return false;
+      if (!q) return true;
+      const name = String(r.student_name || '').toLowerCase();
+      const adm = String(r.admission_no || '').toLowerCase();
+      const roll = String(r.roll_no || '').toLowerCase();
+      return name.includes(q) || adm.includes(q) || roll.includes(q);
+    });
+  }, [records, searchQuery, statusFilter]);
+
   return (
     <div className="space-y-6">
-      {/* 4 Stats Cards */}
-      <section
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
-        aria-label="Attendance Stats"
-      >
-        <ReportCard
-          title="Total Students"
-          value={totalCount}
-          tone="primary"
-          Icon={UsersIcon}
-        />
-        <ReportCard
-          title="Present"
-          value={presentCount}
-          tone="green"
-          Icon={CheckCircleIcon}
-        />
-        <ReportCard
-          title="Absent"
-          value={absentCount}
-          tone="red"
-          Icon={AlertCircleIcon}
-        />
-        <ReportCard
-          title="Late"
-          value={lateCount}
-          tone="amber"
-          Icon={ClockIcon}
-        />
-      </section>
-
       {/* Class + Date Selection Card */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -339,23 +333,142 @@ export default function AttendanceMark() {
           </p>
         </div>
       ) : !fetchError ? (
-        <form onSubmit={handleSave} className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {records.map((student) => (
-              <AttendanceCard
-                key={student.studentId}
-                student={student}
-                onStatusChange={handleStatusChange}
-                disabled={saving}
-              />
-            ))}
+        <form onSubmit={handleSave} className="space-y-4 pb-20">
+          {/* Quick Roll-Call Toolbar: Search, Filter, Bulk Actions, View Toggle */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              {/* Search */}
+              <div className="relative flex-1 max-w-md">
+                <SearchIcon className="w-[18px] h-[18px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search by name, roll no, or admission no..."
+                  className="w-full h-[40px] rounded-[10px] border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
+                />
+              </div>
+
+              {/* Bulk Actions & View Toggle */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleMarkAll('Present')}
+                  className="h-[38px] px-3 rounded-[10px] border border-green-200 bg-green-50 hover:bg-green-100 text-xs font-semibold text-green-800 cursor-pointer disabled:opacity-50 transition-colors"
+                >
+                  Mark All Present
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleMarkAll('Absent')}
+                  className="h-[38px] px-3 rounded-[10px] border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 cursor-pointer disabled:opacity-50 transition-colors"
+                >
+                  Mark All Absent
+                </button>
+
+                <div className="inline-flex rounded-[10px] border border-slate-200 bg-slate-50 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setCompactView(false)}
+                    title="Card View"
+                    className={`h-[32px] px-2.5 rounded-[8px] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                      !compactView
+                        ? 'bg-white text-blue-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <LayoutGridIcon className="w-3.5 h-3.5" />
+                    <span>Cards</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCompactView(true)}
+                    title="Compact Roll-Call View"
+                    className={`h-[32px] px-2.5 rounded-[8px] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                      compactView
+                        ? 'bg-white text-blue-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <ListIcon className="w-3.5 h-3.5" />
+                    <span>Compact</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Status Filter Pills */}
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+              {[
+                { key: 'All', label: `All (${totalCount})` },
+                { key: 'Present', label: `Present (${presentCount})` },
+                { key: 'Absent', label: `Absent (${absentCount})` },
+                { key: 'Late', label: `Late (${lateCount})` },
+              ].map((pill) => {
+                const active = statusFilter === pill.key;
+                return (
+                  <button
+                    key={pill.key}
+                    type="button"
+                    onClick={() => setStatusFilter(pill.key)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
+                      active
+                        ? 'bg-blue-700 text-white border-blue-700'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="flex justify-end">
+          {filteredRecords.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center text-sm text-slate-500">
+              No students match your current search or status filter.
+            </div>
+          ) : (
+            <div
+              className={
+                compactView
+                  ? 'space-y-2'
+                  : 'grid grid-cols-1 md:grid-cols-2 gap-4'
+              }
+            >
+              {filteredRecords.map((student) => (
+                <AttendanceCard
+                  key={student.studentId}
+                  student={student}
+                  onStatusChange={handleStatusChange}
+                  disabled={saving}
+                  compact={compactView}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Sticky Bottom Save Bar */}
+          <div className="sticky bottom-3 z-20 bg-white rounded-2xl border border-slate-200 shadow-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-medium text-slate-700">
+              <span>
+                Present: <strong className="text-green-700">{presentCount}</strong>
+              </span>
+              <span>•</span>
+              <span>
+                Absent: <strong className="text-red-600">{absentCount}</strong>
+              </span>
+              <span>•</span>
+              <span>
+                Late: <strong className="text-amber-600">{lateCount}</strong>
+              </span>
+            </div>
             <button
               type="submit"
               disabled={saving}
-              className="w-full md:w-auto h-[44px] px-6 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold disabled:opacity-50 cursor-pointer transition-colors"
+              className="w-full sm:w-auto h-[42px] px-6 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold disabled:opacity-50 cursor-pointer transition-colors"
             >
               {saving ? 'Saving...' : 'Save Attendance'}
             </button>

@@ -10,6 +10,8 @@ require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
 const app = require('../../index');
 const { Exam } = require('./exam-model');
 const { Marks } = require('./marks-model');
+const { Student } = require('../student/student-model');
+const { TeacherAssign } = require('../teachers/teacher-assign-model');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'change-this-in-production';
 const TEST_TAG = `TEST-502-${Date.now()}`;
@@ -190,4 +192,116 @@ test('Absent Student Marks saved with isAbsent=true and marksObtained=-1', async
   assert.equal(json.data.length, 2);
   assert.equal(json.data[0].isAbsent, true);
   assert.equal(json.data[0].marksObtained, -1);
+});
+
+test('Bulk Upload Skip Duplicate Mode skips existing and payload duplicates', async () => {
+  const studentCId = new mongoose.Types.ObjectId().toString();
+  const { status, json } = await apiRequest('POST', `/exams/${draftExamId}/marks`, {
+    duplicateMode: 'skip',
+    entries: [
+      { studentId: studentAId, subject: 'Maths', marksObtained: 99 },
+      { studentId: studentCId, subject: 'Maths', marksObtained: 75 },
+      { studentId: studentCId, subject: 'Maths', marksObtained: 88 },
+    ],
+  });
+
+  assert.equal(status, 201);
+  assert.equal(json.success, true);
+  assert.equal(json.meta.insertedCount, 1);
+  assert.equal(json.meta.skippedCount, 2);
+
+  const studentAMarks = await Marks.findOne({ examId: draftExamId, studentId: studentAId, subject: 'Maths' }).lean();
+  assert.equal(studentAMarks.marksObtained, 80);
+
+  const studentCMarks = await Marks.findOne({ examId: draftExamId, studentId: studentCId, subject: 'Maths' }).lean();
+  assert.equal(studentCMarks.marksObtained, 75);
+});
+
+test('Bulk Upload Overwrite Duplicate Mode updates existing and uses latest payload row', async () => {
+  const { status, json } = await apiRequest('POST', `/exams/${draftExamId}/marks`, {
+    duplicateMode: 'overwrite',
+    entries: [
+      { studentId: studentAId, subject: 'Maths', marksObtained: 91 },
+      { studentId: studentAId, subject: 'Maths', marksObtained: 95 },
+    ],
+  });
+
+  assert.equal(status, 201);
+  assert.equal(json.success, true);
+  assert.equal(json.meta.updatedCount, 1);
+
+  const studentAMarks = await Marks.findOne({ examId: draftExamId, studentId: studentAId, subject: 'Maths' }).lean();
+  assert.equal(studentAMarks.marksObtained, 95);
+});
+
+test('Rejects marks for a student belonging to another class', async () => {
+  const otherClassStudent = await Student.create({
+    enquiryId: new mongoose.Types.ObjectId(),
+    admission_no: `ADM-${TEST_TAG}-OTHER`,
+    student_name: 'Other Class Student',
+    class_name: 'Class 5',
+    section: 'A',
+    parent_name: 'Parent Five',
+    mobile: '9876500111',
+  });
+
+  try {
+    const { status, json } = await apiRequest('POST', `/exams/${draftExamId}/marks`, {
+      duplicateMode: 'overwrite',
+      entries: [{ studentId: otherClassStudent._id.toString(), subject: 'Maths', marksObtained: 80 }],
+    });
+
+    assert.equal(status, 400);
+    assert.equal(json.success, false);
+    assert.equal(json.error.code, 'STUDENT_CLASS_MISMATCH');
+  } finally {
+    await Student.deleteOne({ _id: otherClassStudent._id });
+  }
+});
+
+test('Teacher cannot upload marks for a student outside assigned class/section', async () => {
+  const scopedTeacherId = new mongoose.Types.ObjectId();
+  const scopedTeacherToken = jwt.sign(
+    { id: scopedTeacherId.toString(), role: 'teacher', name: 'Scoped Teacher' },
+    JWT_SECRET,
+    { expiresIn: '1h' }
+  );
+
+  const assignDoc = await TeacherAssign.create({
+    teacherId: scopedTeacherId,
+    teacherName: 'Scoped Teacher',
+    className: 'Class 1-A',
+    subject: 'Maths',
+    day: 'Monday',
+    period: 1,
+  });
+
+  const sectionBStudent = await Student.create({
+    enquiryId: new mongoose.Types.ObjectId(),
+    admission_no: `ADM-${TEST_TAG}-1B`,
+    student_name: 'Section B Student',
+    class_name: 'Class 1',
+    section: 'B',
+    parent_name: 'Parent B',
+    mobile: '9876500222',
+  });
+
+  try {
+    const { status, json } = await apiRequest(
+      'POST',
+      `/exams/${draftExamId}/marks`,
+      {
+        duplicateMode: 'overwrite',
+        entries: [{ studentId: sectionBStudent._id.toString(), subject: 'Maths', marksObtained: 85 }],
+      },
+      scopedTeacherToken
+    );
+
+    assert.equal(status, 403);
+    assert.equal(json.success, false);
+    assert.equal(json.error.code, 'FORBIDDEN_CLASS_SCOPE');
+  } finally {
+    await TeacherAssign.deleteOne({ _id: assignDoc._id });
+    await Student.deleteOne({ _id: sectionBStudent._id });
+  }
 });

@@ -129,3 +129,33 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Global Compact View Density (smaller font scale, tighter inputs & card boxes) */
+html.compact {
+  font-size: 13.5px;
+}
+html.compact .h-\[44px\] {
+  height: 36px;
+}
+html.compact .h-\[42px\] {
+  height: 35px;
+}
+html.compact .h-\[40px\] {
+  height: 34px;
+}
+html.compact .h-16 {
+  height: 3.25rem;
+}
+html.compact .p-6 {
+  padding: 1rem;
+}
+html.compact .p-5 {
+  padding: 0.75rem 0.875rem;
+}
+html.compact .p-4 {
+  padding: 0.625rem 0.75rem;
+}
+html.compact .rounded-2xl,
+html.compact .rounded-\[16px\] {
+  border-radius: 0.75rem;
+}

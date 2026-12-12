@@ -1,21 +1,37 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import MarksRow from '../components/MarksRow';
+import StudentMarksModal from '../components/StudentMarksModal';
 import {
   AlertCircleIcon,
   CheckCircleIcon,
   ClipboardListIcon,
   ClockIcon,
+  DownloadIcon,
   FilterIcon,
   RefreshIcon,
+  UploadIcon,
   UsersIcon,
 } from '../components/Icons';
 import { getExams, getMarks, saveMarks } from '../services/examService';
 import { getStudents } from '../services/studentService';
 import { getAssigns } from '../services/teacherService';
 import { MESSAGES } from '../constants/messages';
+import { downloadMarksTemplate, parseMarksExcelFile } from '../utils/marksExcel';
 
 function normalizeClassBase(name) {
   return String(name || '').replace(/-[A-Za-z0-9]+$/, '').trim();
+}
+
+function doesAssignmentMatchStudent(assignmentClass, studentClass, studentSection = '') {
+  const aKey = String(assignmentClass || '').trim().toLowerCase();
+  const sKey = String(studentClass || '').trim().toLowerCase();
+  if (!aKey || !sKey) return false;
+  if (aKey === sKey) return true;
+  if (studentSection) {
+    const sec = String(studentSection || '').trim().toLowerCase();
+    return aKey === `${sKey}-${sec}` || aKey === `${sKey} ${sec}`;
+  }
+  return aKey.startsWith(`${sKey}-`) || aKey.startsWith(`${sKey} `);
 }
 
 const CLASS_OPTIONS = [
@@ -44,6 +60,7 @@ const LABEL_CLASS = 'block text-sm font-medium text-slate-700 mb-1';
 export default function MarksEntry() {
   const [exams, setExams] = useState([]);
   const [allowedClasses, setAllowedClasses] = useState(null);
+  const [teacherAssignments, setTeacherAssignments] = useState(null);
   const [selectedClass, setSelectedClass] = useState('');
   const [selectedExamId, setSelectedExamId] = useState('');
 
@@ -63,6 +80,18 @@ export default function MarksEntry() {
   const [formError, setFormError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+
+  // Excel upload & duplicate row options
+  const fileInputRef = useRef(null);
+  const [showUploadPanel, setShowUploadPanel] = useState(false);
+  const [duplicateMode, setDuplicateMode] = useState('skip'); // 'skip' | 'overwrite'
+  const [uploadedFile, setUploadedFile] = useState(null);
+  const [uploadPreview, setUploadPreview] = useState(null);
+  const [uploadError, setUploadError] = useState('');
+  const [isParsingExcel, setIsParsingExcel] = useState(false);
+  const [isUploadingExcel, setIsUploadingExcel] = useState(false);
+  const [allowDuplicateRow, setAllowDuplicateRow] = useState(false);
+  const [modalStudentId, setModalStudentId] = useState(null);
 
   const loadExams = useCallback(async () => {
     setLoadingExams(true);
@@ -89,12 +118,14 @@ export default function MarksEntry() {
       let assignedSet = null;
       if (isTeacher && assignRes) {
         const assigns = Array.isArray(assignRes.data) ? assignRes.data : [];
+        setTeacherAssignments(assigns);
         const baseClasses = Array.from(
           new Set(assigns.map((a) => normalizeClassBase(a.className)).filter(Boolean))
         );
         assignedSet = new Set(baseClasses);
         setAllowedClasses(baseClasses);
       } else {
+        setTeacherAssignments(null);
         setAllowedClasses(null);
       }
 
@@ -147,7 +178,15 @@ export default function MarksEntry() {
         getMarks(selectedExam._id),
       ]);
 
-      const studentList = Array.isArray(studentsRes.data) ? studentsRes.data : [];
+      const rawStudentList = Array.isArray(studentsRes.data) ? studentsRes.data : [];
+      const studentList =
+        Array.isArray(teacherAssignments) && teacherAssignments.length > 0
+          ? rawStudentList.filter((st) =>
+              teacherAssignments.some((a) =>
+                doesAssignmentMatchStudent(a.className, st.class_name, st.section)
+              )
+            )
+          : rawStudentList;
       const marksList = Array.isArray(marksRes.data) ? marksRes.data : [];
       setStudents(studentList);
       setSavedMarksList(marksList);
@@ -159,7 +198,7 @@ export default function MarksEntry() {
     } finally {
       setLoadingData(false);
     }
-  }, [selectedExam]);
+  }, [selectedExam, teacherAssignments]);
 
   useEffect(() => {
     loadExamData();
@@ -355,6 +394,216 @@ export default function MarksEntry() {
     }
   }
 
+  const allowedSubjectsForExam = useMemo(() => {
+    if (!selectedExam || !Array.isArray(teacherAssignments)) return null;
+    const subjects = teacherAssignments
+      .filter((a) => doesAssignmentMatchStudent(a.className, selectedExam.className))
+      .map((a) => String(a.subject || '').trim())
+      .filter(Boolean);
+    return Array.from(new Set(subjects));
+  }, [selectedExam, teacherAssignments]);
+
+  function handleDownloadTemplate() {
+    if (!selectedExam) return;
+    downloadMarksTemplate({
+      exam: selectedExam,
+      students,
+      savedByStudent,
+      allowedSubjects: allowedSubjectsForExam,
+    });
+  }
+
+  const processExcelFile = useCallback(
+    async (file, mode) => {
+      if (!file || !selectedExam) return;
+      setIsParsingExcel(true);
+      setUploadError('');
+      try {
+        const result = await parseMarksExcelFile({
+          file,
+          exam: selectedExam,
+          students,
+          savedByStudent,
+          duplicateMode: mode,
+          allowedSubjects: allowedSubjectsForExam,
+        });
+        setUploadPreview(result);
+      } catch (err) {
+        setUploadPreview(null);
+        setUploadError(err.message || 'Unable to read Excel/CSV file.');
+      } finally {
+        setIsParsingExcel(false);
+      }
+    },
+    [selectedExam, students, savedByStudent, allowedSubjectsForExam]
+  );
+
+  function handleExcelFileChange(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    setUploadedFile(file);
+    setSuccessMsg('');
+    setFormError('');
+    processExcelFile(file, duplicateMode);
+  }
+
+  function handleDuplicateModeChange(nextMode) {
+    setDuplicateMode(nextMode);
+    if (uploadedFile) {
+      processExcelFile(uploadedFile, nextMode);
+    }
+  }
+
+  function handleApplyExcelToForm() {
+    if (!uploadPreview) return;
+    setDraftMarks((prev) => {
+      const next = { ...prev };
+      Object.entries(uploadPreview.draftUpdates || {}).forEach(([sid, subjMap]) => {
+        next[sid] = { ...(next[sid] || {}), ...subjMap };
+      });
+      return next;
+    });
+    setAbsentMap((prev) => ({
+      ...prev,
+      ...(uploadPreview.absentUpdates || {}),
+    }));
+    setSuccessMsg(
+      `Loaded ${uploadPreview.summary.entriesCount} mark entries from Excel into the form. Review and click "Save All Marks".`
+    );
+    setShowUploadPanel(false);
+  }
+
+  async function handleUploadAndSaveExcel() {
+    if (!selectedExam || !uploadPreview) return;
+    if (selectedExam.status === 'Published') {
+      setUploadError('Cannot enter marks for a published exam.');
+      return;
+    }
+    if (!uploadPreview.entries || uploadPreview.entries.length === 0) {
+      setUploadError('No valid new or updatable marks entries found to save.');
+      return;
+    }
+
+    setIsUploadingExcel(true);
+    setUploadError('');
+    setFormError('');
+    setSuccessMsg('');
+    try {
+      const res = await saveMarks(selectedExam._id, {
+        entries: uploadPreview.entries,
+        duplicateMode,
+      });
+      setSuccessMsg(
+        (res && res.message) ||
+          `Uploaded and saved ${uploadPreview.entries.length} marks entries.`
+      );
+      setUploadedFile(null);
+      setUploadPreview(null);
+      setShowUploadPanel(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      await loadExamData();
+    } catch (err) {
+      setUploadError(err.message || MESSAGES.SAVE_FAILED);
+    } finally {
+      setIsUploadingExcel(false);
+    }
+  }
+
+  function handleDuplicateRow(sourceStudentId) {
+    if (!selectedExam) return;
+    const subjects = selectedExam.subjects || [];
+    const sourceSaved = savedByStudent[sourceStudentId] || {};
+    const sourceDraft = draftMarks[sourceStudentId] || {};
+    const sourceIsSavedAbsent = Object.values(sourceSaved).some((m) => m.isAbsent);
+    const sourceIsAbsent = sourceIsSavedAbsent || Boolean(absentMap[sourceStudentId]);
+
+    const sourceValues = {};
+    subjects.forEach((sub) => {
+      const saved = sourceSaved[sub.subject];
+      if (saved && !saved.isAbsent) {
+        sourceValues[sub.subject] = String(saved.marksObtained);
+      } else if (sourceDraft[sub.subject] !== undefined && String(sourceDraft[sub.subject]).trim() !== '') {
+        sourceValues[sub.subject] = String(sourceDraft[sub.subject]);
+      }
+    });
+
+    if (!sourceIsAbsent && Object.keys(sourceValues).length === 0) {
+      setFormError('Enter marks or mark Absent in this row first before copying.');
+      return;
+    }
+
+    let copiedCount = 0;
+    const nextDraft = { ...draftMarks };
+    const nextAbsent = { ...absentMap };
+
+    students.forEach((st) => {
+      const sid = String(st._id || st.id);
+      if (sid === String(sourceStudentId)) return;
+      const targetSaved = savedByStudent[sid] || {};
+      const targetAllSaved =
+        subjects.length > 0 && subjects.every((sub) => Boolean(targetSaved[sub.subject]));
+      if (targetAllSaved) return;
+
+      const targetDraft = { ...(nextDraft[sid] || {}) };
+      const hasAnyTargetDraft = Object.values(targetDraft).some(
+        (v) => v !== undefined && String(v).trim() !== ''
+      );
+      const targetAlreadyAbsent =
+        Object.values(targetSaved).some((m) => m.isAbsent) || Boolean(nextAbsent[sid]);
+
+      if (hasAnyTargetDraft || targetAlreadyAbsent) return;
+
+      if (sourceIsAbsent) {
+        nextAbsent[sid] = true;
+        copiedCount += 1;
+      } else {
+        let rowChanged = false;
+        subjects.forEach((sub) => {
+          if (!targetSaved[sub.subject] && sourceValues[sub.subject] !== undefined) {
+            targetDraft[sub.subject] = sourceValues[sub.subject];
+            rowChanged = true;
+          }
+        });
+        if (rowChanged) {
+          nextDraft[sid] = targetDraft;
+          copiedCount += 1;
+        }
+      }
+    });
+
+    setDraftMarks(nextDraft);
+    setAbsentMap(nextAbsent);
+    setFormError('');
+    if (copiedCount > 0) {
+      setSuccessMsg(`Copied row marks to ${copiedCount} empty student row(s).`);
+    } else {
+      setSuccessMsg('No empty student rows left to copy into.');
+    }
+  }
+
+  const modalStudentIndex = useMemo(() => {
+    if (!modalStudentId) return -1;
+    return students.findIndex((st) => String(st._id || st.id) === String(modalStudentId));
+  }, [students, modalStudentId]);
+
+  const modalStudent = modalStudentIndex >= 0 ? students[modalStudentIndex] : null;
+
+  async function handleSaveStudentFromModal({ studentId, entries, advanceNext }) {
+    if (!selectedExam) return;
+    await saveMarks(selectedExam._id, {
+      entries,
+      duplicateMode: 'overwrite',
+    });
+    setSuccessMsg(`Marks saved for ${modalStudent ? modalStudent.student_name : 'student'}.`);
+    await loadExamData();
+    if (advanceNext && modalStudentIndex >= 0 && modalStudentIndex + 1 < students.length) {
+      const nextStudent = students[modalStudentIndex + 1];
+      setModalStudentId(String(nextStudent._id || nextStudent.id));
+    } else {
+      setModalStudentId(null);
+    }
+  }
+
   const isPublished = selectedExam && selectedExam.status === 'Published';
 
   return (
@@ -452,33 +701,214 @@ export default function MarksEntry() {
         </div>
 
         {selectedExam ? (
-          <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-semibold text-slate-900">{selectedExam.name}</span>
-              <span className="text-xs text-slate-500">• {selectedExam.className}</span>
-              <span
-                className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
-                  isPublished
-                    ? 'bg-green-100 text-green-800'
-                    : 'bg-amber-100 text-amber-800'
-                }`}
-              >
-                {selectedExam.status}
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {(selectedExam.subjects || []).map((sub) => (
+          <div className="mt-4 pt-4 border-t border-slate-100 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-semibold text-slate-900">{selectedExam.name}</span>
+                <span className="text-xs text-slate-500">• {selectedExam.className}</span>
                 <span
-                  key={sub.subject}
-                  className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700"
+                  className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                    isPublished
+                      ? 'bg-green-100 text-green-800'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
                 >
-                  {sub.subject}: {sub.totalMarks}
+                  {selectedExam.status}
                 </span>
-              ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(selectedExam.subjects || []).map((sub) => (
+                  <span
+                    key={sub.subject}
+                    className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700"
+                  >
+                    {sub.subject}: {sub.totalMarks}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Bulk Excel Upload & Duplicate Row Controls */}
+            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleDownloadTemplate}
+                  className="h-[40px] px-4 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 inline-flex items-center gap-2 cursor-pointer transition-colors"
+                >
+                  <DownloadIcon className="w-4 h-4 text-slate-600" />
+                  <span>Download Excel Template</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isPublished}
+                  onClick={() => setShowUploadPanel((prev) => !prev)}
+                  className="h-[40px] px-4 rounded-[10px] bg-blue-50 border border-blue-200 hover:bg-blue-100 text-xs sm:text-sm font-semibold text-blue-700 inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
+                >
+                  <UploadIcon className="w-4 h-4" />
+                  <span>{showUploadPanel ? 'Hide Excel Upload' : 'Upload Marks (Excel / CSV)'}</span>
+                </button>
+              </div>
+
+              {!isPublished ? (
+                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-[10px] border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={allowDuplicateRow}
+                    onChange={(e) => setAllowDuplicateRow(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-300 text-blue-700 focus:ring-blue-700"
+                  />
+                  <span>Duplicate Row Option (Copy to empty rows)</span>
+                </label>
+              ) : null}
             </div>
           </div>
         ) : null}
       </div>
+
+      {/* Excel / CSV Bulk Upload Panel */}
+      {selectedExam && showUploadPanel && !isPublished ? (
+        <div className="bg-white rounded-[16px] border border-blue-200 shadow-sm p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-slate-900">
+                Upload Marks from Excel / CSV
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Download the template above, fill marks (or <span className="font-semibold">AB</span> for absent), and upload to update all students at once.
+              </p>
+            </div>
+            <label className="inline-flex items-center justify-center h-[40px] px-4 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer shrink-0 transition-colors">
+              <UploadIcon className="w-4 h-4 mr-2" />
+              <span>{uploadedFile ? 'Choose Another File' : 'Select Excel / CSV File'}</span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                onChange={handleExcelFileChange}
+                className="hidden"
+              />
+            </label>
+          </div>
+
+          {/* Duplicate / Existing Row Option */}
+          <div className="bg-slate-50 rounded-[12px] border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-slate-800">
+                Duplicate / Existing Row Handling
+              </p>
+              <p className="text-xs text-slate-500">
+                Choose whether duplicate student rows in Excel or already-saved marks should be skipped or updated.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="radio"
+                  name="duplicateMode"
+                  value="skip"
+                  checked={duplicateMode === 'skip'}
+                  onChange={() => handleDuplicateModeChange('skip')}
+                  className="text-blue-700 focus:ring-blue-700"
+                />
+                <span>Skip duplicate rows</span>
+              </label>
+              <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="radio"
+                  name="duplicateMode"
+                  value="overwrite"
+                  checked={duplicateMode === 'overwrite'}
+                  onChange={() => handleDuplicateModeChange('overwrite')}
+                  className="text-blue-700 focus:ring-blue-700"
+                />
+                <span>Overwrite / update existing</span>
+              </label>
+            </div>
+          </div>
+
+          {isParsingExcel ? (
+            <p className="text-sm text-slate-500">Reading Excel file...</p>
+          ) : null}
+
+          {uploadError ? (
+            <div className="bg-red-50 border border-red-200 rounded-[12px] p-3 text-xs sm:text-sm font-medium text-red-700 flex items-center gap-2">
+              <AlertCircleIcon className="w-4 h-4 shrink-0" />
+              <span>{uploadError}</span>
+            </div>
+          ) : null}
+
+          {uploadPreview ? (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="rounded-[10px] border border-slate-200 p-3 bg-slate-50">
+                  <p className="text-xs text-slate-500">Matched Students</p>
+                  <p className="text-lg font-bold text-slate-900">
+                    {uploadPreview.summary.matchedStudents}
+                  </p>
+                </div>
+                <div className="rounded-[10px] border border-slate-200 p-3 bg-slate-50">
+                  <p className="text-xs text-slate-500">Entries Ready</p>
+                  <p className="text-lg font-bold text-blue-700">
+                    {uploadPreview.summary.entriesCount}
+                  </p>
+                </div>
+                <div className="rounded-[10px] border border-slate-200 p-3 bg-slate-50">
+                  <p className="text-xs text-slate-500">
+                    {duplicateMode === 'skip' ? 'Skipped Duplicates' : 'Existing to Update'}
+                  </p>
+                  <p className="text-lg font-bold text-amber-700">
+                    {duplicateMode === 'skip'
+                      ? uploadPreview.summary.skippedDuplicates
+                      : uploadPreview.summary.existingOverwriteCount}
+                  </p>
+                </div>
+                <div className="rounded-[10px] border border-slate-200 p-3 bg-slate-50">
+                  <p className="text-xs text-slate-500">Row Errors</p>
+                  <p className="text-lg font-bold text-red-600">
+                    {uploadPreview.summary.errorCount}
+                  </p>
+                </div>
+              </div>
+
+              {uploadPreview.errors.length > 0 ? (
+                <div className="bg-amber-50 border border-amber-200 rounded-[12px] p-3 max-h-36 overflow-y-auto">
+                  <p className="text-xs font-semibold text-amber-800 mb-1">
+                    Rows with issues (will be ignored unless fixed):
+                  </p>
+                  <ul className="text-xs text-amber-800 space-y-0.5 list-disc pl-4">
+                    {uploadPreview.errors.slice(0, 20).map((errItem, idx) => (
+                      <li key={idx}>
+                        Row {errItem.rowNumber} ({errItem.studentLabel}): {errItem.message}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={handleApplyExcelToForm}
+                  disabled={uploadPreview.summary.entriesCount === 0}
+                  className="h-[40px] px-4 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 disabled:opacity-50 cursor-pointer"
+                >
+                  Preview in Form
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUploadAndSaveExcel}
+                  disabled={isUploadingExcel || uploadPreview.summary.entriesCount === 0}
+                  className="h-[40px] px-5 rounded-[10px] bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
+                >
+                  {isUploadingExcel ? 'Uploading & Saving...' : 'Upload & Save All Now'}
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Fetch Error with Retry */}
       {fetchError ? (
@@ -592,8 +1022,11 @@ export default function MarksEntry() {
                   isSavedAbsent={isSavedAbsent}
                   isPublished={isPublished}
                   errors={rowErrors[sid] || {}}
+                  allowDuplicateRow={allowDuplicateRow}
                   onMarksChange={handleMarksChange}
                   onAbsentChange={handleAbsentChange}
+                  onDuplicateRow={handleDuplicateRow}
+                  onOpenStudentModal={(st) => setModalStudentId(String(st._id || st.id))}
                 />
               );
             })}
@@ -613,6 +1046,20 @@ export default function MarksEntry() {
           </div>
         </form>
       )}
+
+      <StudentMarksModal
+        isOpen={Boolean(modalStudent)}
+        student={modalStudent}
+        exam={selectedExam}
+        subjects={selectedExam ? selectedExam.subjects || [] : []}
+        savedMarks={modalStudent ? savedByStudent[String(modalStudent._id || modalStudent.id)] || {} : {}}
+        draftMarks={modalStudent ? draftMarks[String(modalStudent._id || modalStudent.id)] || {} : {}}
+        initialAbsent={modalStudent ? Boolean(absentMap[String(modalStudent._id || modalStudent.id)]) : false}
+        isPublished={Boolean(isPublished)}
+        hasNextStudent={modalStudentIndex >= 0 && modalStudentIndex + 1 < students.length}
+        onClose={() => setModalStudentId(null)}
+        onSaveStudent={handleSaveStudentFromModal}
+      />
     </div>
   );
 }

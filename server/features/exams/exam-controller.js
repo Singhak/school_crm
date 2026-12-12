@@ -377,7 +377,17 @@ function createExamController({
         }
       }
 
-      const { valid, code, errors, sanitized } = validateMarksInput(req.body, exam);
+      const rawMode =
+        req.body && !Array.isArray(req.body) && typeof req.body.duplicateMode === 'string'
+          ? req.body.duplicateMode.trim().toLowerCase()
+          : 'block';
+      const duplicateMode = ['skip', 'overwrite'].includes(rawMode) ? rawMode : 'block';
+
+      const { valid, code, errors, sanitized, skippedInPayload } = validateMarksInput(
+        req.body,
+        exam,
+        { duplicateMode }
+      );
       if (!valid) {
         return res.status(code === 'DUPLICATE_MARKS' ? 409 : 400).json({
           success: false,
@@ -401,39 +411,172 @@ function createExamController({
         }
       }
 
+      const uniqueStudentIds = [...new Set(sanitized.map((entry) => String(entry.studentId)))];
+      const studentDocs = await StudentModel.find({ _id: { $in: uniqueStudentIds } })
+        .select('_id student_name class_name section')
+        .lean();
+      const studentMap = new Map(studentDocs.map((s) => [String(s._id), s]));
+      const normalizedExamClass = String(exam.className || '').trim().toLowerCase();
+
+      for (const sid of uniqueStudentIds) {
+        const studentDoc = studentMap.get(sid);
+        if (!studentDoc) {
+          if (teacherAssignments) {
+            return sendScopeForbidden(
+              res,
+              'You can only enter marks for students in your assigned class.'
+            );
+          }
+          continue;
+        }
+
+        const studentClass = String(studentDoc.class_name || '').trim().toLowerCase();
+        if (studentClass !== normalizedExamClass) {
+          if (teacherAssignments) {
+            return sendScopeForbidden(
+              res,
+              `Student "${studentDoc.student_name}" does not belong to your assigned class (${exam.className}).`
+            );
+          }
+          return res.status(400).json({
+            success: false,
+            error: {
+              code: 'STUDENT_CLASS_MISMATCH',
+              message: `Student "${studentDoc.student_name}" does not belong to ${exam.className}.`,
+            },
+          });
+        }
+
+        if (
+          teacherAssignments &&
+          !isClassAssigned(teacherAssignments, studentDoc.class_name, studentDoc.section)
+        ) {
+          return sendScopeForbidden(
+            res,
+            `You can only enter marks for students in your assigned class and section.`
+          );
+        }
+      }
+
       const duplicateFilter = {
         examId: exam._id,
+        type: { $ne: 'correction' },
         $or: sanitized.map((entry) => ({
           studentId: entry.studentId,
           subject: entry.subject,
         })),
       };
 
-      const existing = await MarksModel.findOne(duplicateFilter);
-      if (existing) {
-        return res.status(409).json({
-          success: false,
-          error: {
-            code: 'DUPLICATE_MARKS',
-            message: 'Marks have already been entered.',
+      const enteredBy = (req.user && (req.user.name || req.user.id)) || 'Teacher';
+      const enteredAt = new Date();
+
+      if (duplicateMode === 'block') {
+        const existing = await MarksModel.findOne(duplicateFilter);
+        if (existing) {
+          return res.status(409).json({
+            success: false,
+            error: {
+              code: 'DUPLICATE_MARKS',
+              message: 'Marks have already been entered.',
+            },
+          });
+        }
+
+        const docsToInsert = sanitized.map((entry) => ({
+          ...entry,
+          enteredBy,
+          enteredAt,
+        }));
+
+        const created = await MarksModel.insertMany(docsToInsert);
+
+        return res.status(201).json({
+          success: true,
+          message: 'Marks saved successfully.',
+          data: created,
+        });
+      }
+
+      const existingDocs = await MarksModel.find(duplicateFilter).lean();
+      const existingMap = new Map(
+        existingDocs.map((doc) => [
+          `${String(doc.studentId)}::${String(doc.subject).toLowerCase()}`,
+          doc,
+        ])
+      );
+
+      if (duplicateMode === 'skip') {
+        const toInsert = [];
+        let skippedExisting = 0;
+
+        sanitized.forEach((entry) => {
+          const key = `${String(entry.studentId)}::${entry.subject.toLowerCase()}`;
+          if (existingMap.has(key)) {
+            skippedExisting += 1;
+          } else {
+            toInsert.push({ ...entry, enteredBy, enteredAt });
+          }
+        });
+
+        const created = toInsert.length > 0 ? await MarksModel.insertMany(toInsert) : [];
+        const totalSkipped = skippedExisting + (skippedInPayload || 0);
+
+        return res.status(201).json({
+          success: true,
+          message:
+            created.length > 0
+              ? `Marks saved: ${created.length} added${totalSkipped > 0 ? `, ${totalSkipped} duplicate(s) skipped` : ''}.`
+              : `No new marks saved (${totalSkipped} duplicate(s) skipped).`,
+          data: created,
+          meta: {
+            insertedCount: created.length,
+            updatedCount: 0,
+            skippedCount: totalSkipped,
           },
         });
       }
 
-      const enteredBy = (req.user && (req.user.name || req.user.id)) || 'Teacher';
-      const enteredAt = new Date();
-      const docsToInsert = sanitized.map((entry) => ({
-        ...entry,
-        enteredBy,
-        enteredAt,
-      }));
+      // duplicateMode === 'overwrite'
+      const toInsert = [];
+      const bulkOps = [];
 
-      const created = await MarksModel.insertMany(docsToInsert);
+      sanitized.forEach((entry) => {
+        const key = `${String(entry.studentId)}::${entry.subject.toLowerCase()}`;
+        const existingDoc = existingMap.get(key);
+        if (existingDoc) {
+          bulkOps.push({
+            updateOne: {
+              filter: { _id: existingDoc._id },
+              update: {
+                $set: {
+                  marksObtained: entry.marksObtained,
+                  totalMarks: entry.totalMarks,
+                  isAbsent: entry.isAbsent,
+                  enteredBy,
+                  enteredAt,
+                },
+              },
+            },
+          });
+        } else {
+          toInsert.push({ ...entry, enteredBy, enteredAt });
+        }
+      });
+
+      const created = toInsert.length > 0 ? await MarksModel.insertMany(toInsert) : [];
+      if (bulkOps.length > 0) {
+        await MarksModel.bulkWrite(bulkOps);
+      }
 
       return res.status(201).json({
         success: true,
-        message: 'Marks saved successfully.',
+        message: `Marks saved: ${created.length} added, ${bulkOps.length} updated.`,
         data: created,
+        meta: {
+          insertedCount: created.length,
+          updatedCount: bulkOps.length,
+          skippedCount: skippedInPayload || 0,
+        },
       });
     } catch (err) {
       if (err && err.code === 11000) {

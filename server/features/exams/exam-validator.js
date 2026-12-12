@@ -85,7 +85,7 @@ function validateExamInput(body = {}) {
   };
 }
 
-function validateMarksInput(body, exam) {
+function validateMarksInput(body, exam, options = {}) {
   let rawEntries = [];
   if (Array.isArray(body)) {
     rawEntries = body;
@@ -97,12 +97,19 @@ function validateMarksInput(body, exam) {
     rawEntries = [body];
   }
 
+  const rawMode =
+    options.duplicateMode || (body && !Array.isArray(body) ? body.duplicateMode : '') || 'block';
+  const duplicateMode = ['skip', 'overwrite'].includes(String(rawMode).toLowerCase())
+    ? String(rawMode).toLowerCase()
+    : 'block';
+
   if (rawEntries.length === 0) {
     return {
       valid: false,
       code: 'VALIDATION_ERROR',
       errors: ['At least one marks entry is required.'],
       sanitized: [],
+      skippedInPayload: 0,
     };
   }
 
@@ -117,8 +124,8 @@ function validateMarksInput(body, exam) {
   });
 
   const errors = [];
-  const sanitized = [];
-  const seenKeys = new Set();
+  const sanitizedMap = new Map();
+  let skippedInPayload = 0;
   let errorCode = 'VALIDATION_ERROR';
 
   for (let i = 0; i < rawEntries.length; i += 1) {
@@ -139,12 +146,18 @@ function validateMarksInput(body, exam) {
     }
 
     const dedupKey = `${studentId}::${matchedSubject.subject.toLowerCase()}`;
-    if (seenKeys.has(dedupKey)) {
-      errorCode = 'DUPLICATE_MARKS';
-      errors.push('Marks have already been entered.');
-      continue;
+    if (sanitizedMap.has(dedupKey)) {
+      if (duplicateMode === 'block') {
+        errorCode = 'DUPLICATE_MARKS';
+        errors.push('Marks have already been entered.');
+        continue;
+      }
+      if (duplicateMode === 'skip') {
+        skippedInPayload += 1;
+        continue;
+      }
+      // For 'overwrite', validate the new value and replace the earlier entry.
     }
-    seenKeys.add(dedupKey);
 
     let marksObtained;
     if (isAbsent) {
@@ -166,7 +179,7 @@ function validateMarksInput(body, exam) {
       marksObtained = Math.round(numericVal * 100) / 100;
     }
 
-    sanitized.push({
+    sanitizedMap.set(dedupKey, {
       examId: exam._id,
       studentId,
       subject: matchedSubject.subject,
@@ -180,7 +193,8 @@ function validateMarksInput(body, exam) {
     valid: errors.length === 0,
     code: errorCode,
     errors,
-    sanitized,
+    sanitized: Array.from(sanitizedMap.values()),
+    skippedInPayload,
   };
 }
 
