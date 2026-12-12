@@ -194,7 +194,7 @@ export default function Layout({
                 value={userRole || (storedUser && storedUser.role) || 'Owner'}
                 disabled={switchingRole}
                 onChange={(e) => handleDemoRoleSwitch(e.target.value)}
-                className="h-9 rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[var(--primary)]"
+                className="h-9 max-w-[92px] sm:max-w-none rounded-[10px] border border-[var(--border-color)] bg-[var(--bg-surface)] px-1.5 sm:px-2.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[var(--primary)]"
               >
                 <option value="Owner">Owner</option>
                 <option value="Principal">Principal</option>
@@ -206,7 +206,7 @@ export default function Layout({
               </select>
             ) : null}
 
-            <div className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-color)]">
+            <div className="inline-flex items-center gap-2 px-1.5 sm:px-3 py-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-color)]">
               <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-white text-xs font-bold flex items-center justify-center">
                 {(storedUser && storedUser.name ? storedUser.name[0] : 'U').toUpperCase()}
               </span>
