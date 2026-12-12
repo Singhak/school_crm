@@ -490,10 +490,12 @@ export default function App() {
           if (
             isReceptionist &&
             ((pathname === '/fees/collect' && !hasRole('accountant')) ||
-              (pathname.startsWith('/fees/structure') && !hasRole('accountant') && !hasRole('owner')) ||
+              (pathname.startsWith('/fees') && !hasRole('accountant') && !hasRole('owner')) ||
+              (pathname.startsWith('/attendance') && !hasRole('principal') && !hasRole('teacher')) ||
+              (pathname.startsWith('/homework') && !hasRole('principal') && !hasRole('teacher')) ||
               (pathname.startsWith('/exams') && !hasRole('principal')) ||
               (pathname.startsWith('/marks') && !hasRole('principal') && !hasRole('teacher')) ||
-              (pathname.startsWith('/teachers/assign') && !hasRole('principal')) ||
+              (pathname.startsWith('/teachers') && !hasRole('principal')) ||
               (pathname.startsWith('/settings') && !hasRole('owner'))) &&
             typeof window !== 'undefined'
           ) {
